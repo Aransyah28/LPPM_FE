@@ -69,10 +69,10 @@ export function AdminSidebar({ className }: AdminSidebarProps) {
       <div className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
         {/* Dashboard */}
         <Link
-          href="/admin/pengajuan"
+          href="/admin"
           className={cn(
             "flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium transition-colors",
-            pathname === "/admin/dashboard"
+            pathname === "/admin" || pathname === "/admin/"
               ? "bg-blue-50 text-blue-600 font-semibold"
               : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
           )}

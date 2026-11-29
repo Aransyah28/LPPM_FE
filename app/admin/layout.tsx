@@ -19,12 +19,32 @@ export default function AdminLayout({
   }
 
   const getBreadcrumb = () => {
+    if (pathname === "/admin" || pathname === "/admin/") {
+      return (
+        <div className="flex items-center gap-2">
+          <span className="font-semibold text-slate-800">Dashboard</span>
+        </div>
+      );
+    }
     if (pathname.includes("/admin/laporan")) {
       return (
         <div className="flex items-center gap-2">
           <span className="text-slate-400">Analitik</span>
           <span className="text-slate-300">/</span>
           <span className="font-semibold text-slate-800">Laporan</span>
+        </div>
+      );
+    }
+    if (pathname.startsWith("/admin/pesanan/")) {
+      return (
+        <div className="flex items-center gap-2">
+          <span className="text-slate-400">Transaksi</span>
+          <span className="text-slate-300">/</span>
+          <Link href="/admin/pesanan" className="text-slate-400 hover:text-slate-700 transition-colors">
+            Pesanan
+          </Link>
+          <span className="text-slate-300">/</span>
+          <span className="font-semibold text-slate-800">Detail Pesanan</span>
         </div>
       );
     }
