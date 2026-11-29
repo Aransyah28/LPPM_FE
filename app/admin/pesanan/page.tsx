@@ -290,7 +290,12 @@ export default function AdminPesananPage() {
                     >
                       {/* Nomor Pesanan */}
                       <td className="py-3.5 pr-4 font-semibold text-blue-600 whitespace-nowrap">
-                        {order.id}
+                        <Link
+                          href={`/admin/pesanan/${order.id}`}
+                          className="hover:underline"
+                        >
+                          {order.id}
+                        </Link>
                       </td>
 
                       {/* Tanggal & Waktu */}
@@ -350,15 +355,12 @@ export default function AdminPesananPage() {
 
                       {/* Aksi */}
                       <td className="py-3.5 pl-4 text-right whitespace-nowrap">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="h-8 rounded-md border-slate-200 px-3 text-xs text-slate-700 hover:bg-slate-50"
-                          onClick={() => { }}
+                        <Link
+                          href={`/admin/pesanan/${order.id}`}
+                          className="inline-flex h-8 items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition-colors"
                         >
                           Lihat Detail
-                        </Button>
+                        </Link>
                       </td>
                     </tr>
                   );

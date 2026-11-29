@@ -317,11 +317,10 @@ export default function KelolaProdukPage() {
               variant={appliedCategories.length > 0 || appliedMinPrice !== null ? "default" : "outline"}
               size="sm"
               onClick={() => setIsFilterModalOpen(true)}
-              className={`h-10 rounded-md px-3 text-xs ${
-                appliedCategories.length > 0 || appliedMinPrice !== null
+              className={`h-10 rounded-md px-3 text-xs ${appliedCategories.length > 0 || appliedMinPrice !== null
                   ? "bg-blue-600 text-white hover:bg-blue-700"
                   : "border-slate-200 text-slate-600 hover:bg-slate-50"
-              }`}
+                }`}
             >
               <Filter className="mr-1.5 size-3.5 text-current" />
               Filter
@@ -706,165 +705,165 @@ export default function KelolaProdukPage() {
               </div>
             </div>
 
-            {/* Rentang Harga Filter Section (Dual Thumb Range Slider) */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-800">Rentang Harga</span>
-                <span className="font-medium text-slate-500">
-                  {formatRupiah(parseInt(minPrice, 10) || 0)} –{" "}
-                  {formatRupiah(parseInt(maxPrice, 10) || maxPriceCeiling)}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-[11px] text-slate-400">Harga Minimum</label>
-                  <Input
-                    type="number"
-                    min={0}
-                    max={maxPriceCeiling}
-                    step={5000}
-                    value={minPrice}
-                    onChange={(e) => {
-                      const val = parseInt(e.target.value, 10) || 0;
-                      const currentMax = parseInt(maxPrice, 10) || maxPriceCeiling;
-                      if (val <= currentMax) {
-                        setMinPrice(String(val));
-                      } else {
-                        setMinPrice(String(currentMax));
-                      }
-                    }}
-                    className="h-9 rounded-md border-slate-200 text-xs"
-                  />
+              {/* Rentang Harga Filter Section (Dual Thumb Range Slider) */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-slate-800">Rentang Harga</span>
+                  <span className="font-medium text-slate-500">
+                    {formatRupiah(parseInt(minPrice, 10) || 0)} –{" "}
+                    {formatRupiah(parseInt(maxPrice, 10) || maxPriceCeiling)}
+                  </span>
                 </div>
-                <div className="space-y-1">
-                  <label className="text-[11px] text-slate-400">Harga Maksimum</label>
-                  <Input
-                    type="number"
-                    min={0}
-                    max={maxPriceCeiling}
-                    step={5000}
-                    value={maxPrice}
-                    onChange={(e) => {
-                      const val = parseInt(e.target.value, 10) || 0;
-                      const currentMin = parseInt(minPrice, 10) || 0;
-                      if (val >= currentMin) {
-                        setMaxPrice(String(val));
-                      } else {
-                        setMaxPrice(String(currentMin));
-                      }
-                    }}
-                    className="h-9 rounded-md border-slate-200 text-xs"
-                  />
-                </div>
-              </div>
 
-              {/* Exact Dual-Thumb Slider Container matching Figma Screenshot */}
-              <div className="pt-2">
-                <div className="relative flex h-11 w-full items-center rounded-lg border border-blue-200/80 bg-slate-50/50 px-3">
-                  {/* Track base */}
-                  <div className="relative h-1.5 w-full rounded-full bg-slate-200">
-                    {/* Active highlighted range bar */}
-                    <div
-                      className="absolute h-full rounded-full bg-blue-600"
-                      style={{
-                        left: `${Math.min(
-                          100,
-                          Math.max(0, ((parseInt(minPrice, 10) || 0) / maxPriceCeiling) * 100)
-                        )}%`,
-                        right: `${Math.min(
-                          100,
-                          Math.max(
-                            0,
-                            100 -
-                              ((parseInt(maxPrice, 10) || maxPriceCeiling) / maxPriceCeiling) * 100
-                          )
-                        )}%`,
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-[11px] text-slate-400">Harga Minimum</label>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={maxPriceCeiling}
+                      step={5000}
+                      value={minPrice}
+                      onChange={(e) => {
+                        const val = parseInt(e.target.value, 10) || 0;
+                        const currentMax = parseInt(maxPrice, 10) || maxPriceCeiling;
+                        if (val <= currentMax) {
+                          setMinPrice(String(val));
+                        } else {
+                          setMinPrice(String(currentMax));
+                        }
                       }}
+                      className="h-9 rounded-md border-slate-200 text-xs"
                     />
                   </div>
-
-                  {/* Native multi-slider inputs overlay */}
-                  <input
-                    type="range"
-                    min={0}
-                    max={maxPriceCeiling}
-                    step={5000}
-                    value={minPrice}
-                    onChange={(e) => {
-                      const val = Math.min(
-                        Number(e.target.value),
-                        (parseInt(maxPrice, 10) || maxPriceCeiling) - 5000
-                      );
-                      setMinPrice(String(val));
-                    }}
-                    className="pointer-events-none absolute inset-x-3 w-[calc(100%-24px)] appearance-none bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-blue-600 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110 [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-blue-600 [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow-md [&::-moz-range-thumb]:cursor-pointer"
-                  />
-
-                  <input
-                    type="range"
-                    min={0}
-                    max={maxPriceCeiling}
-                    step={5000}
-                    value={maxPrice}
-                    onChange={(e) => {
-                      const val = Math.max(
-                        Number(e.target.value),
-                        (parseInt(minPrice, 10) || 0) + 5000
-                      );
-                      setMaxPrice(String(val));
-                    }}
-                    className="pointer-events-none absolute inset-x-3 w-[calc(100%-24px)] appearance-none bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-blue-600 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110 [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-blue-600 [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow-md [&::-moz-range-thumb]:cursor-pointer"
-                  />
+                  <div className="space-y-1">
+                    <label className="text-[11px] text-slate-400">Harga Maksimum</label>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={maxPriceCeiling}
+                      step={5000}
+                      value={maxPrice}
+                      onChange={(e) => {
+                        const val = parseInt(e.target.value, 10) || 0;
+                        const currentMin = parseInt(minPrice, 10) || 0;
+                        if (val >= currentMin) {
+                          setMaxPrice(String(val));
+                        } else {
+                          setMaxPrice(String(currentMin));
+                        }
+                      }}
+                      className="h-9 rounded-md border-slate-200 text-xs"
+                    />
+                  </div>
                 </div>
 
-                {/* Sub-label under slider */}
-                <div className="flex justify-between text-[11px] text-slate-500 pt-1.5 px-0.5">
-                  <span>{formatRupiah(parseInt(minPrice, 10) || 0)}</span>
-                  <span>{formatRupiah(parseInt(maxPrice, 10) || maxPriceCeiling)}</span>
+                    {/* Exact Dual-Thumb Slider Container matching Figma Screenshot */}
+                    <div className="pt-2">
+                      <div className="relative flex h-11 w-full items-center rounded-lg border border-blue-200/80 bg-slate-50/50 px-3">
+                        {/* Track base */}
+                        <div className="relative h-1.5 w-full rounded-full bg-slate-200">
+                          {/* Active highlighted range bar */}
+                          <div
+                            className="absolute h-full rounded-full bg-blue-600"
+                            style={{
+                              left: `${Math.min(
+                                100,
+                                Math.max(0, ((parseInt(minPrice, 10) || 0) / maxPriceCeiling) * 100)
+                              )}%`,
+                              right: `${Math.min(
+                                100,
+                                Math.max(
+                                  0,
+                                  100 -
+                                  ((parseInt(maxPrice, 10) || maxPriceCeiling) / maxPriceCeiling) * 100
+                                )
+                              )}%`,
+                            }}
+                          />
+                        </div>
+
+                        {/* Native multi-slider inputs overlay */}
+                        <input
+                          type="range"
+                          min={0}
+                          max={maxPriceCeiling}
+                          step={5000}
+                          value={minPrice}
+                          onChange={(e) => {
+                            const val = Math.min(
+                              Number(e.target.value),
+                              (parseInt(maxPrice, 10) || maxPriceCeiling) - 5000
+                            );
+                            setMinPrice(String(val));
+                          }}
+                          className="pointer-events-none absolute inset-x-3 w-[calc(100%-24px)] appearance-none bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-blue-600 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110 [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-blue-600 [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow-md [&::-moz-range-thumb]:cursor-pointer"
+                        />
+
+                        <input
+                          type="range"
+                          min={0}
+                          max={maxPriceCeiling}
+                          step={5000}
+                          value={maxPrice}
+                          onChange={(e) => {
+                            const val = Math.max(
+                              Number(e.target.value),
+                              (parseInt(minPrice, 10) || 0) + 5000
+                            );
+                            setMaxPrice(String(val));
+                          }}
+                          className="pointer-events-none absolute inset-x-3 w-[calc(100%-24px)] appearance-none bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-blue-600 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110 [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-blue-600 [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow-md [&::-moz-range-thumb]:cursor-pointer"
+                        />
+                      </div>
+
+                      {/* Sub-label under slider */}
+                      <div className="flex justify-between text-[11px] text-slate-500 pt-1.5 px-0.5">
+                        <span>{formatRupiah(parseInt(minPrice, 10) || 0)}</span>
+                        <span>{formatRupiah(parseInt(maxPrice, 10) || maxPriceCeiling)}</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
+
+                <DialogFooter className="mt-6 flex items-center justify-between sm:justify-between gap-3 pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setSelectedFilterCategories([]);
+                      setMinPrice("50000");
+                      setMaxPrice("200000");
+                      setAppliedCategories([]);
+                      setAppliedMinPrice(null);
+                      setAppliedMaxPrice(null);
+                      setIsCategoryDropdownOpen(false);
+                      setIsFilterModalOpen(false);
+                    }}
+                    className="h-10 w-full sm:w-auto rounded-md border-slate-200 text-xs text-slate-700 hover:bg-slate-50"
+                  >
+                    Reset Filter
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      setAppliedCategories(selectedFilterCategories);
+                      setAppliedMinPrice(parseInt(minPrice, 10) || null);
+                      setAppliedMaxPrice(parseInt(maxPrice, 10) || null);
+                      setIsCategoryDropdownOpen(false);
+                      setIsFilterModalOpen(false);
+                      toast.success("Filter produk berhasil diterapkan.");
+                    }}
+                    className="h-10 w-full sm:w-auto rounded-md bg-[#2563eb] text-xs font-semibold text-white hover:bg-blue-700"
+                  >
+                    Tampilkan Hasil
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </div>
-
-          <DialogFooter className="mt-6 flex items-center justify-between sm:justify-between gap-3 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setSelectedFilterCategories([]);
-                setMinPrice("50000");
-                setMaxPrice("200000");
-                setAppliedCategories([]);
-                setAppliedMinPrice(null);
-                setAppliedMaxPrice(null);
-                setIsCategoryDropdownOpen(false);
-                setIsFilterModalOpen(false);
-              }}
-              className="h-10 w-full sm:w-auto rounded-md border-slate-200 text-xs text-slate-700 hover:bg-slate-50"
-            >
-              Reset Filter
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => {
-                setAppliedCategories(selectedFilterCategories);
-                setAppliedMinPrice(parseInt(minPrice, 10) || null);
-                setAppliedMaxPrice(parseInt(maxPrice, 10) || null);
-                setIsCategoryDropdownOpen(false);
-                setIsFilterModalOpen(false);
-                toast.success("Filter produk berhasil diterapkan.");
-              }}
-              className="h-10 w-full sm:w-auto rounded-md bg-[#2563eb] text-xs font-semibold text-white hover:bg-blue-700"
-            >
-              Tampilkan Hasil
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
+          );
 }
 

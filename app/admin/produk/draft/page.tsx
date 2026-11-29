@@ -4,11 +4,8 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
+  ChevronDown,
   Filter,
-  RotateCcw,
   Search,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -32,7 +29,7 @@ import {
 } from "@/components/ui/select";
 import { formatRupiah } from "@/lib/format";
 import { useCatalogStore } from "@/stores/catalog-store";
-import type { Book, ProductStatus } from "@/lib/types";
+import type { Book } from "@/lib/types";
 
 export default function DraftProdukPage() {
   const books = useCatalogStore((state) => state.books);
@@ -43,6 +40,27 @@ export default function DraftProdukPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [sortField, setSortField] = useState<"judul" | "harga" | "kategori">("judul");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
+
+  // Dynamic Max Price ceiling calculation based on books, rounded up
+  const maxPriceCeiling = useMemo(() => {
+    if (!books || books.length === 0) return 300000;
+    const maxVal = Math.max(...books.map((b) => b.harga || 0));
+    const rounded = Math.ceil(maxVal / 50000) * 50000;
+    return Math.max(rounded, 200000);
+  }, [books]);
+
+  // Filter Modal states (independen untuk Draft)
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [selectedFilterCategories, setSelectedFilterCategories] = useState<string[]>([]);
+  const [categorySearchQuery, setCategorySearchQuery] = useState("");
+  const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
+  const [minPrice, setMinPrice] = useState("50000");
+  const [maxPrice, setMaxPrice] = useState("200000");
+
+  // Applied Filters
+  const [appliedCategories, setAppliedCategories] = useState<string[]>([]);
+  const [appliedMinPrice, setAppliedMinPrice] = useState<number | null>(null);
+  const [appliedMaxPrice, setAppliedMaxPrice] = useState<number | null>(null);
 
   // Edit modal state
   const [editingBook, setEditingBook] = useState<Book | null>(null);
@@ -57,6 +75,8 @@ export default function DraftProdukPage() {
     return books
       .filter((book) => {
         if (book.status !== "draft") return false;
+
+        // Search query
         if (searchQuery) {
           const q = searchQuery.toLowerCase();
           const match =
@@ -65,6 +85,16 @@ export default function DraftProdukPage() {
             book.penulis.toLowerCase().includes(q);
           if (!match) return false;
         }
+
+        // Category filter
+        if (appliedCategories.length > 0) {
+          if (!appliedCategories.includes(book.kategori)) return false;
+        }
+
+        // Price range filter
+        if (appliedMinPrice !== null && book.harga < appliedMinPrice) return false;
+        if (appliedMaxPrice !== null && book.harga > appliedMaxPrice) return false;
+
         return true;
       })
       .sort((a, b) => {
@@ -77,7 +107,15 @@ export default function DraftProdukPage() {
         if (valA > valB) return sortDirection === "asc" ? 1 : -1;
         return 0;
       });
-  }, [books, searchQuery, sortField, sortDirection]);
+  }, [
+    books,
+    searchQuery,
+    sortField,
+    sortDirection,
+    appliedCategories,
+    appliedMinPrice,
+    appliedMaxPrice,
+  ]);
 
   const handleOpenEdit = (book: Book) => {
     setEditingBook(book);
@@ -157,19 +195,37 @@ export default function DraftProdukPage() {
           <div className="flex items-center gap-2">
             <Button
               type="button"
-              variant="outline"
+              variant={appliedCategories.length > 0 || appliedMinPrice !== null ? "default" : "outline"}
               size="sm"
-              className="h-10 rounded-md border-slate-200 px-3 text-xs text-slate-600 hover:bg-slate-50"
+              onClick={() => setIsFilterModalOpen(true)}
+              className={`h-10 rounded-md px-3 text-xs ${
+                appliedCategories.length > 0 || appliedMinPrice !== null
+                  ? "bg-blue-600 text-white hover:bg-blue-700"
+                  : "border-slate-200 text-slate-600 hover:bg-slate-50"
+              }`}
             >
-              <Filter className="mr-1.5 size-3.5 text-slate-400" />
+              <Filter className="mr-1.5 size-3.5 text-current" />
               Filter
+              {appliedCategories.length > 0 && (
+                <span className="ml-1.5 rounded-full bg-white/20 px-1.5 py-0.2 text-[10px] font-bold">
+                  {appliedCategories.length}
+                </span>
+              )}
             </Button>
-            {searchQuery && (
+            {(searchQuery || appliedCategories.length > 0 || appliedMinPrice !== null) && (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={() => setSearchQuery("")}
+                onClick={() => {
+                  setSearchQuery("");
+                  setAppliedCategories([]);
+                  setAppliedMinPrice(null);
+                  setAppliedMaxPrice(null);
+                  setSelectedFilterCategories([]);
+                  setMinPrice("50000");
+                  setMaxPrice("200000");
+                }}
                 className="h-10 text-xs text-slate-500 hover:text-slate-800"
               >
                 Reset
@@ -304,7 +360,7 @@ export default function DraftProdukPage() {
               <Input
                 value={formJudul}
                 onChange={(e) => setFormJudul(e.target.value)}
-                className="h-9 rounded-lg border-slate-200 text-xs"
+                className="h-9 rounded-md border-slate-200 text-xs"
                 required
               />
             </div>
@@ -314,7 +370,7 @@ export default function DraftProdukPage() {
               <Input
                 value={formPenulis}
                 onChange={(e) => setFormPenulis(e.target.value)}
-                className="h-9 rounded-lg border-slate-200 text-xs"
+                className="h-9 rounded-md border-slate-200 text-xs"
               />
             </div>
 
@@ -322,7 +378,7 @@ export default function DraftProdukPage() {
               <div className="space-y-1">
                 <label className="font-semibold text-slate-700">Kategori *</label>
                 <Select value={formKategori} onValueChange={(val) => setFormKategori(val ?? "")}>
-                  <SelectTrigger className="h-9 rounded-lg border-slate-200 text-xs">
+                  <SelectTrigger className="h-9 rounded-md border-slate-200 text-xs">
                     <SelectValue placeholder="Pilih kategori" />
                   </SelectTrigger>
                   <SelectContent>
@@ -341,7 +397,7 @@ export default function DraftProdukPage() {
                   type="number"
                   value={formHarga}
                   onChange={(e) => setFormHarga(e.target.value)}
-                  className="h-9 rounded-lg border-slate-200 text-xs"
+                  className="h-9 rounded-md border-slate-200 text-xs"
                   required
                 />
               </div>
@@ -353,14 +409,14 @@ export default function DraftProdukPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setEditingBook(null)}
-                className="rounded-lg text-xs"
+                className="rounded-md text-xs"
               >
                 Batal
               </Button>
               <Button
                 type="submit"
                 size="sm"
-                className="rounded-lg bg-blue-600 text-xs font-semibold text-white hover:bg-blue-700"
+                className="rounded-md bg-blue-600 text-xs font-semibold text-white hover:bg-blue-700"
               >
                 Simpan Draft
               </Button>
@@ -368,7 +424,253 @@ export default function DraftProdukPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Modal Filter Produk Draft (Identik dengan Katalog Produk) */}
+      <Dialog open={isFilterModalOpen} onOpenChange={setIsFilterModalOpen}>
+        <DialogContent className="sm:max-w-[460px] rounded-xl p-6">
+          <DialogHeader className="space-y-1">
+            <div className="flex items-center justify-between">
+              <DialogTitle className="text-base font-bold text-slate-900">
+                Filter Produk
+              </DialogTitle>
+            </div>
+            <DialogDescription className="text-xs text-slate-500">
+              Pilih satu atau beberapa filter untuk mempersempit daftar produk draft.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-5 pt-3">
+            {/* Kategori Filter Section */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-slate-800">Kategori</label>
+                <span className="text-[11px] text-slate-400">Opsional</span>
+              </div>
+
+              {/* Custom Multi-select Dropdown with Checkboxes */}
+              <div className="relative">
+                <div
+                  onClick={() => setIsCategoryDropdownOpen(!isCategoryDropdownOpen)}
+                  className="flex h-10 w-full cursor-pointer items-center justify-between rounded-md border border-slate-200 bg-white px-3 text-xs text-slate-700 shadow-xs hover:border-slate-300"
+                >
+                  <span className="truncate">
+                    {selectedFilterCategories.length === 0
+                      ? "Semua kategori"
+                      : `${selectedFilterCategories.length} kategori dipilih`}
+                  </span>
+                  <ChevronDown className="size-4 text-slate-400" />
+                </div>
+
+                {isCategoryDropdownOpen && (
+                  <div className="absolute left-0 top-11 z-50 w-full rounded-md border border-slate-200 bg-white p-3 shadow-lg space-y-2">
+                    {/* Search inside category dropdown */}
+                    <Input
+                      type="text"
+                      placeholder="Cari kategori..."
+                      value={categorySearchQuery}
+                      onChange={(e) => setCategorySearchQuery(e.target.value)}
+                      className="h-8 rounded-md border-blue-400 text-xs focus-visible:ring-1 focus-visible:ring-blue-500"
+                      autoFocus
+                    />
+
+                    {/* Scrollable list of categories with checkboxes */}
+                    <div className="max-h-48 overflow-y-auto space-y-2 pt-1 pr-1">
+                      {categories
+                        .filter((cat) =>
+                          cat.nama.toLowerCase().includes(categorySearchQuery.toLowerCase())
+                        )
+                        .map((cat) => {
+                          const isChecked = selectedFilterCategories.includes(cat.nama);
+                          return (
+                            <label
+                              key={cat.id}
+                              className="flex items-center gap-2.5 rounded px-2 py-1.5 text-xs text-slate-700 hover:bg-slate-50 cursor-pointer select-none"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={() => {
+                                  if (isChecked) {
+                                    setSelectedFilterCategories(
+                                      selectedFilterCategories.filter((c) => c !== cat.nama)
+                                    );
+                                  } else {
+                                    setSelectedFilterCategories([
+                                      ...selectedFilterCategories,
+                                      cat.nama,
+                                    ]);
+                                  }
+                                }}
+                                className="size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                              />
+                              <span className="truncate">{cat.nama}</span>
+                            </label>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Rentang Harga Filter Section (Dual Thumb Range Slider) */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-slate-800">Rentang Harga</span>
+                <span className="font-medium text-slate-500">
+                  {formatRupiah(parseInt(minPrice, 10) || 0)} –{" "}
+                  {formatRupiah(parseInt(maxPrice, 10) || maxPriceCeiling)}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[11px] text-slate-400">Harga Minimum</label>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={maxPriceCeiling}
+                    step={5000}
+                    value={minPrice}
+                    onChange={(e) => {
+                      const val = parseInt(e.target.value, 10) || 0;
+                      const currentMax = parseInt(maxPrice, 10) || maxPriceCeiling;
+                      if (val <= currentMax) {
+                        setMinPrice(String(val));
+                      } else {
+                        setMinPrice(String(currentMax));
+                      }
+                    }}
+                    className="h-9 rounded-md border-slate-200 text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] text-slate-400">Harga Maksimum</label>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={maxPriceCeiling}
+                    step={5000}
+                    value={maxPrice}
+                    onChange={(e) => {
+                      const val = parseInt(e.target.value, 10) || 0;
+                      const currentMin = parseInt(minPrice, 10) || 0;
+                      if (val >= currentMin) {
+                        setMaxPrice(String(val));
+                      } else {
+                        setMaxPrice(String(currentMin));
+                      }
+                    }}
+                    className="h-9 rounded-md border-slate-200 text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* Exact Dual-Thumb Slider Container matching Figma Screenshot */}
+              <div className="pt-2">
+                <div className="relative flex h-11 w-full items-center rounded-lg border border-blue-200/80 bg-slate-50/50 px-3">
+                  {/* Track base */}
+                  <div className="relative h-1.5 w-full rounded-full bg-slate-200">
+                    {/* Active highlighted range bar */}
+                    <div
+                      className="absolute h-full rounded-full bg-blue-600"
+                      style={{
+                        left: `${Math.min(
+                          100,
+                          Math.max(0, ((parseInt(minPrice, 10) || 0) / maxPriceCeiling) * 100)
+                        )}%`,
+                        right: `${Math.min(
+                          100,
+                          Math.max(
+                            0,
+                            100 -
+                            ((parseInt(maxPrice, 10) || maxPriceCeiling) / maxPriceCeiling) * 100
+                          )
+                        )}%`,
+                      }}
+                    />
+                  </div>
+
+                  {/* Native multi-slider inputs overlay */}
+                  <input
+                    type="range"
+                    min={0}
+                    max={maxPriceCeiling}
+                    step={5000}
+                    value={minPrice}
+                    onChange={(e) => {
+                      const val = Math.min(
+                        Number(e.target.value),
+                        (parseInt(maxPrice, 10) || maxPriceCeiling) - 5000
+                      );
+                      setMinPrice(String(val));
+                    }}
+                    className="pointer-events-none absolute inset-x-3 w-[calc(100%-24px)] appearance-none bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-blue-600 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110 [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-blue-600 [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow-md [&::-moz-range-thumb]:cursor-pointer"
+                  />
+
+                  <input
+                    type="range"
+                    min={0}
+                    max={maxPriceCeiling}
+                    step={5000}
+                    value={maxPrice}
+                    onChange={(e) => {
+                      const val = Math.max(
+                        Number(e.target.value),
+                        (parseInt(minPrice, 10) || 0) + 5000
+                      );
+                      setMaxPrice(String(val));
+                    }}
+                    className="pointer-events-none absolute inset-x-3 w-[calc(100%-24px)] appearance-none bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-blue-600 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110 [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-blue-600 [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow-md [&::-moz-range-thumb]:cursor-pointer"
+                  />
+                </div>
+
+                {/* Sub-label under slider */}
+                <div className="flex justify-between text-[11px] text-slate-500 pt-1.5 px-0.5">
+                  <span>{formatRupiah(parseInt(minPrice, 10) || 0)}</span>
+                  <span>{formatRupiah(parseInt(maxPrice, 10) || maxPriceCeiling)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="mt-6 flex items-center justify-between sm:justify-between gap-3 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setSelectedFilterCategories([]);
+                setMinPrice("50000");
+                setMaxPrice("200000");
+                setAppliedCategories([]);
+                setAppliedMinPrice(null);
+                setAppliedMaxPrice(null);
+                setIsCategoryDropdownOpen(false);
+                setIsFilterModalOpen(false);
+              }}
+              className="h-10 w-full sm:w-auto rounded-md border-slate-200 text-xs text-slate-700 hover:bg-slate-50"
+            >
+              Reset Filter
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                setAppliedCategories(selectedFilterCategories);
+                setAppliedMinPrice(parseInt(minPrice, 10) || null);
+                setAppliedMaxPrice(parseInt(maxPrice, 10) || null);
+                setIsCategoryDropdownOpen(false);
+                setIsFilterModalOpen(false);
+                toast.success("Filter produk draft berhasil diterapkan.");
+              }}
+              className="h-10 w-full sm:w-auto rounded-md bg-[#2563eb] text-xs font-semibold text-white hover:bg-blue-700"
+            >
+              Tampilkan Hasil
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
-
