@@ -851,9 +851,21 @@ export default function AdminDashboardPage() {
               <tbody className="divide-y divide-slate-100">
                 {submissionRows.slice(0, 5).map((item) => (
                   <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-3 font-medium text-slate-900 whitespace-nowrap">{item.id}</td>
+                    <td className="py-3 font-medium text-slate-900 whitespace-nowrap">
+                      <Link
+                        href={`/admin/pengajuan/${item.id}`}
+                        className="hover:text-blue-600 hover:underline"
+                      >
+                        {item.id}
+                      </Link>
+                    </td>
                     <td className="py-3 font-semibold text-slate-800 max-w-sm truncate" title={item.title}>
-                      {item.title}
+                      <Link
+                        href={`/admin/pengajuan/${item.id}`}
+                        className="hover:text-blue-600 transition-colors"
+                      >
+                        {item.title}
+                      </Link>
                     </td>
                     <td className="py-3 text-slate-600 whitespace-nowrap">
                       {formatDashboardDate(item.date)}
@@ -863,7 +875,7 @@ export default function AdminDashboardPage() {
                     </td>
                     <td className="py-3 text-right whitespace-nowrap">
                       <Link
-                        href={`/admin/pengajuan`}
+                        href={`/admin/pengajuan/${item.id}`}
                         className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700"
                       >
                         Lihat detail <ChevronRight className="size-3.5" />
