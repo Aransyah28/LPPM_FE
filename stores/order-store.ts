@@ -3,19 +3,25 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import type { Address, CartItem, Order, PaymentMethod } from "@/lib/types";
+import { apiRequest } from "@/lib/api";
+import type { Address, CartItem, Order, OrderStatus, PaymentMethod } from "@/lib/types";
 
 type OrderState = {
   orders: Order[];
+  isLoading: boolean;
+  error: string | null;
   checkoutAddress: Address | null;
   selectedPaymentMethod: PaymentMethod | null;
+  fetchOrders: () => Promise<void>;
+  fetchAdminOrders: () => Promise<void>;
   setCheckoutAddress: (address: Address) => void;
   setSelectedPaymentMethod: (method: PaymentMethod) => void;
   createPendingOrder: (payload: {
     items: CartItem[];
     paymentMethod: PaymentMethod;
-  }) => Order | null;
-  markOrderPaid: (orderId: string) => void;
+  }) => Promise<Order | null>;
+  markOrderPaid: (orderId: string) => Promise<void>;
+  updateOrderStatus: (orderId: string, status: OrderStatus) => Promise<{ ok: boolean; message?: string }>;
   clearCheckout: () => void;
   getOrderById: (orderId: string) => Order | undefined;
 };
@@ -167,45 +173,79 @@ export const useOrderStore = create<OrderState>()(
   persist(
     (set, get) => ({
       orders: INITIAL_MOCK_ORDERS,
+      isLoading: false,
+      error: null,
       checkoutAddress: null,
       selectedPaymentMethod: null,
+      fetchOrders: async () => {
+        set({ isLoading: true, error: null });
+        const res = await apiRequest<{ items?: Order[] } | Order[]>("/orders");
+        if (res.ok && res.data) {
+          const items = Array.isArray(res.data) ? res.data : res.data.items ?? [];
+          set({ orders: items, isLoading: false, error: null });
+        } else {
+          set({ isLoading: false, error: res.message || "Gagal memuat pesanan." });
+        }
+      },
+      fetchAdminOrders: async () => {
+        set({ isLoading: true, error: null });
+        const res = await apiRequest<{ items?: Order[] } | Order[]>("/admin/orders");
+        if (res.ok && res.data) {
+          const items = Array.isArray(res.data) ? res.data : res.data.items ?? [];
+          set({ orders: items, isLoading: false, error: null });
+        } else {
+          set({ isLoading: false, error: res.message || "Gagal memuat pesanan admin." });
+        }
+      },
       setCheckoutAddress: (address) => set({ checkoutAddress: address }),
       setSelectedPaymentMethod: (method) => set({ selectedPaymentMethod: method }),
-      createPendingOrder: ({ items, paymentMethod }) => {
+      createPendingOrder: async ({ items, paymentMethod }) => {
         const address = get().checkoutAddress;
         if (!address || items.length === 0) return null;
 
-        const subtotal = items.reduce(
-          (total, item) => total + item.hargaSnapshot * item.qty,
-          0,
-        );
-        const total = subtotal + BIAYA_LAYANAN;
+        const res = await apiRequest<Order>("/orders", {
+          method: "POST",
+          body: JSON.stringify({
+            addressId: address.id,
+            paymentMethod,
+            items: items.map((i) => ({ bookId: i.bookId, qty: i.qty })),
+          }),
+        });
 
-        const order: Order = {
-          id: `ORD-${Date.now()}`,
-          items,
-          subtotal,
-          biayaLayanan: BIAYA_LAYANAN,
-          total,
-          address,
-          paymentMethod,
-          vaNumber: generateVANumber(paymentMethod),
-          status: "pending_payment",
-          createdAt: new Date().toISOString(),
-        };
-
-        set((state) => ({
-          orders: [order, ...state.orders],
-        }));
-
-        return order;
+        if (res.ok && res.data) {
+          set((state) => ({
+            orders: [res.data!, ...state.orders],
+          }));
+          return res.data;
+        }
+        return null;
       },
-      markOrderPaid: (orderId) => {
-        set((state) => ({
-          orders: state.orders.map((order) =>
-            order.id === orderId ? { ...order, status: "paid" } : order,
-          ),
-        }));
+      markOrderPaid: async (orderId) => {
+        const res = await apiRequest<Order>(`/orders/${orderId}/pay`, {
+          method: "POST",
+        });
+        if (res.ok) {
+          set((state) => ({
+            orders: state.orders.map((order) =>
+              order.id === orderId ? { ...order, status: "paid" } : order
+            ),
+          }));
+        }
+      },
+      updateOrderStatus: async (orderId, status) => {
+        const res = await apiRequest<Order>(`/admin/orders/${orderId}/status`, {
+          method: "PATCH",
+          body: JSON.stringify({ status }),
+        });
+        if (res.ok) {
+          set((state) => ({
+            orders: state.orders.map((order) =>
+              order.id === orderId ? { ...order, status } : order
+            ),
+          }));
+          return { ok: true };
+        }
+        return { ok: false, message: res.message || "Gagal memperbarui status pesanan." };
       },
       clearCheckout: () =>
         set({
