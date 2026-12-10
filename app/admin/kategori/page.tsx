@@ -68,7 +68,7 @@ export default function KelolaKategoriPage() {
     setIsModalOpen(true);
   };
 
-  const handleSaveCategory = (e: React.FormEvent) => {
+  const handleSaveCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!namaKategori.trim()) {
       toast.error("Nama kategori wajib diisi.");
@@ -76,13 +76,14 @@ export default function KelolaKategoriPage() {
     }
 
     if (editingCategory) {
-      const res = updateCategory(editingCategory.id, {
+      const res = await updateCategory(editingCategory.id, {
         nama: namaKategori.trim(),
         deskripsi: deskripsiKategori.trim(),
       });
       if (res.ok) toast.success(res.message);
+      else toast.error(res.message);
     } else {
-      const res = addCategory({
+      const res = await addCategory({
         nama: namaKategori.trim(),
         deskripsi: deskripsiKategori.trim(),
       });
@@ -96,9 +97,9 @@ export default function KelolaKategoriPage() {
     setIsModalOpen(false);
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!deletingCategory) return;
-    const res = deleteCategory(deletingCategory.id);
+    const res = await deleteCategory(deletingCategory.id);
     if (!res.ok) {
       toast.error(res.message);
     } else {

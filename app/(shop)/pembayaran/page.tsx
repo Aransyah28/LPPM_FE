@@ -40,12 +40,12 @@ export default function PaymentPage() {
     }
   }, [checkoutAddress, router]);
 
-  const onContinue = () => {
+  const onContinue = async () => {
     if (!selectedPaymentMethod) {
       toast.error("Pilih metode pembayaran terlebih dulu.");
       return;
     }
-    const order = createPendingOrder({ items, paymentMethod: selectedPaymentMethod });
+    const order = await createPendingOrder({ items, paymentMethod: selectedPaymentMethod });
     if (!order) {
       toast.error("Pesanan gagal dibuat. Periksa data checkout.");
       return;

@@ -2,7 +2,8 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import type { PublishSubmission } from "@/lib/types";
+import { apiRequest } from "@/lib/api";
+import type { PublishSubmission, PublishSubmissionStatus } from "@/lib/types";
 
 const INITIAL_SUBMISSIONS: PublishSubmission[] = [
   {
@@ -232,21 +233,83 @@ const INITIAL_SUBMISSIONS: PublishSubmission[] = [
 
 type SubmissionState = {
   submissions: PublishSubmission[];
+  isLoading: boolean;
+  error: string | null;
+  fetchAdminSubmissions: () => Promise<void>;
+  fetchMySubmissions: () => Promise<void>;
   getSubmissionById: (id: string) => PublishSubmission | undefined;
-  markAsProcessed: (id: string) => void;
+  markAsProcessed: (id: string) => Promise<{ ok: boolean; message?: string }>;
+  updateSubmissionStatus: (
+    id: string,
+    status: PublishSubmissionStatus
+  ) => Promise<{ ok: boolean; message?: string }>;
 };
 
 export const useSubmissionStore = create<SubmissionState>()(
   persist(
     (set, get) => ({
       submissions: INITIAL_SUBMISSIONS,
+      isLoading: false,
+      error: null,
+
+      fetchAdminSubmissions: async () => {
+        set({ isLoading: true, error: null });
+        const res = await apiRequest<{ items?: PublishSubmission[] } | PublishSubmission[]>(
+          "/admin/submissions"
+        );
+        if (res.ok && res.data) {
+          const items = Array.isArray(res.data) ? res.data : res.data.items ?? [];
+          set({ submissions: items, isLoading: false, error: null });
+        } else {
+          set({ isLoading: false, error: res.message || "Gagal memuat data pengajuan." });
+        }
+      },
+
+      fetchMySubmissions: async () => {
+        set({ isLoading: true, error: null });
+        const res = await apiRequest<{ items?: PublishSubmission[] } | PublishSubmission[]>(
+          "/submissions"
+        );
+        if (res.ok && res.data) {
+          const items = Array.isArray(res.data) ? res.data : res.data.items ?? [];
+          set({ submissions: items, isLoading: false, error: null });
+        } else {
+          set({ isLoading: false, error: res.message || "Gagal memuat pengajuan saya." });
+        }
+      },
+
       getSubmissionById: (id) => get().submissions.find((s) => s.id === id),
-      markAsProcessed: (id) =>
-        set((state) => ({
-          submissions: state.submissions.map((s) =>
-            s.id === id ? { ...s, status: "diproses" } : s
-          ),
-        })),
+
+      markAsProcessed: async (id) => {
+        const res = await apiRequest<PublishSubmission>(`/admin/submissions/${id}/process`, {
+          method: "PATCH",
+        });
+        if (res.ok) {
+          set((state) => ({
+            submissions: state.submissions.map((s) =>
+              s.id === id ? { ...s, status: "diproses" } : s
+            ),
+          }));
+          return { ok: true };
+        }
+        return { ok: false, message: res.message || "Gagal memproses pengajuan." };
+      },
+
+      updateSubmissionStatus: async (id, status) => {
+        const res = await apiRequest<PublishSubmission>(`/admin/submissions/${id}/status`, {
+          method: "PATCH",
+          body: JSON.stringify({ status }),
+        });
+        if (res.ok) {
+          set((state) => ({
+            submissions: state.submissions.map((s) =>
+              s.id === id ? { ...s, status } : s
+            ),
+          }));
+          return { ok: true };
+        }
+        return { ok: false, message: res.message || "Gagal memperbarui status pengajuan." };
+      },
     }),
     {
       name: "lppm-admin-submissions-v2",
