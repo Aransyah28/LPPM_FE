@@ -133,9 +133,9 @@ export default function CheckoutPage() {
     setIsEditSheetOpen(true);
   };
 
-  const onEditSubmit = async (values: AddressInput) => {
+  const onEditSubmit = (values: AddressInput) => {
     if (!editingAddress) return;
-    const result = await updateAddress({ ...values, id: editingAddress.id });
+    const result = updateAddress({ ...values, id: editingAddress.id });
     if (!result.ok) {
       toast.error(result.message);
       return;

@@ -53,8 +53,8 @@ export default function RegisterPage() {
     },
   });
 
-  const onSubmit = async (values: RegisterInput) => {
-    const result = await register({
+  const onSubmit = (values: RegisterInput) => {
+    const result = register({
       nama: values.nama,
       email: values.email,
       password: values.password,

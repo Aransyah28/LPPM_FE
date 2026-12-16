@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Calendar,
@@ -28,12 +28,7 @@ import type { PublishSubmission } from "@/lib/types";
 
 export default function PengajuanPublishPage() {
   const submissions = useSubmissionStore((state) => state.submissions);
-  const fetchAdminSubmissions = useSubmissionStore((state) => state.fetchAdminSubmissions);
   const markAsProcessed = useSubmissionStore((state) => state.markAsProcessed);
-
-  useEffect(() => {
-    void fetchAdminSubmissions();
-  }, [fetchAdminSubmissions]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [startDate, setStartDate] = useState("");
