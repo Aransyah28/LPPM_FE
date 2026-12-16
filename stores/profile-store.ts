@@ -9,25 +9,24 @@ import { useAuthStore } from "@/stores/auth-store";
 type ProfilePayload = {
   nama: string;
   email: string;
-  passwordSaatIni?: string;
   passwordBaru?: string;
 };
 
 type ProfileState = {
   lastUpdatedAt: string | null;
-  updateProfile: (payload: ProfilePayload) => Promise<{ ok: boolean; message: string }>;
-  addAddress: (address: Omit<Address, "id">) => Promise<{ ok: boolean; message: string }>;
-  updateAddress: (address: Address) => Promise<{ ok: boolean; message: string }>;
-  removeAddress: (addressId: string) => Promise<{ ok: boolean; message: string }>;
+  updateProfile: (payload: ProfilePayload) => { ok: boolean; message: string };
+  addAddress: (address: Omit<Address, "id">) => { ok: boolean; message: string };
+  updateAddress: (address: Address) => { ok: boolean; message: string };
+  removeAddress: (addressId: string) => { ok: boolean; message: string };
 };
 
 export const useProfileStore = create<ProfileState>()(
   persist(
     (set) => ({
       lastUpdatedAt: null,
-      updateProfile: async (payload) => {
+      updateProfile: (payload) => {
         const authState = useAuthStore.getState();
-        const result = await authState.updateCurrentUserProfile({
+        const result = authState.updateCurrentUserProfile({
           nama: payload.nama,
           email: payload.email,
         });
@@ -35,9 +34,8 @@ export const useProfileStore = create<ProfileState>()(
         if (!result.ok) return result;
 
         if (payload.passwordBaru) {
-          const passwordResult = await authState.updateCurrentUserPassword(
+          const passwordResult = authState.updateCurrentUserPassword(
             payload.passwordBaru,
-            payload.passwordSaatIni,
           );
           if (!passwordResult.ok) return passwordResult;
         }
@@ -45,14 +43,17 @@ export const useProfileStore = create<ProfileState>()(
         set({ lastUpdatedAt: new Date().toISOString() });
         return { ok: true, message: "Profil berhasil disimpan." };
       },
-      addAddress: async (address) => {
-        return useAuthStore.getState().addAddress(address);
+      addAddress: (address) => {
+        const result = useAuthStore.getState().addAddress(address);
+        return result;
       },
-      updateAddress: async (address) => {
-        return useAuthStore.getState().updateAddress(address);
+      updateAddress: (address) => {
+        const result = useAuthStore.getState().updateAddress(address);
+        return result;
       },
-      removeAddress: async (addressId) => {
-        return useAuthStore.getState().removeAddress(addressId);
+      removeAddress: (addressId) => {
+        const result = useAuthStore.getState().removeAddress(addressId);
+        return result;
       },
     }),
     {

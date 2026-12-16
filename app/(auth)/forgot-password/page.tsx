@@ -41,8 +41,8 @@ export default function ForgotPasswordPage() {
     },
   });
 
-  const onSubmit = async (values: ForgotInput) => {
-    const result = await requestPasswordReset(values.email);
+  const onSubmit = (values: ForgotInput) => {
+    const result = requestPasswordReset(values.email);
     if (!result.ok) {
       toast.error(result.message);
       return;

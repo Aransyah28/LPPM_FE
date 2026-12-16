@@ -48,14 +48,14 @@ export default function VerifyOtpPage() {
     },
   });
 
-  const onSubmit = async (values: OtpInput) => {
+  const onSubmit = (values: OtpInput) => {
     if (!initialEmail) {
       toast.error("Email tidak ditemukan. Silakan ulangi dari halaman lupa kata sandi.");
       router.push("/forgot-password");
       return;
     }
 
-    const result = await verifyOtp(initialEmail, values.otp);
+    const result = verifyOtp(initialEmail, values.otp);
     if (!result.ok) {
       toast.error(result.message);
       return;

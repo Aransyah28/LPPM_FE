@@ -183,8 +183,8 @@ export default function ProfilePage() {
     setIsAddressSheetOpen(true);
   };
 
-  const onBasicInfoSubmit = async (values: BasicInfoInput) => {
-    const result = await updateProfile({ nama: values.nama, email: values.email });
+  const onBasicInfoSubmit = (values: BasicInfoInput) => {
+    const result = updateProfile({ nama: values.nama, email: values.email });
     if (!result.ok) {
       toast.error(result.message);
       return;
@@ -194,11 +194,20 @@ export default function ProfilePage() {
     basicInfoForm.reset({ nama: values.nama, email: values.email });
   };
 
-  const onKeamananSubmit = async (values: KeamananInput) => {
-    const result = await updateProfile({
+  const onKeamananSubmit = (values: KeamananInput) => {
+    if (values.passwordBaru) {
+      const currentHash = `mock_hash:${values.passwordSaatIni}`;
+      if (currentHash !== user?.passwordHashMock) {
+        keamananForm.setError("passwordSaatIni", {
+          message: "Password saat ini salah.",
+        });
+        return;
+      }
+    }
+
+    const result = updateProfile({
       nama: user!.nama,
       email: user!.email,
-      passwordSaatIni: values.passwordSaatIni?.trim() || undefined,
       passwordBaru: values.passwordBaru?.trim() || undefined,
     });
 
@@ -212,10 +221,10 @@ export default function ProfilePage() {
     keamananForm.reset();
   };
 
-  const onAddressSubmit = async (values: AddressInput) => {
+  const onAddressSubmit = (values: AddressInput) => {
     const result = editingAddress
-      ? await updateAddress({ ...values, id: editingAddress.id })
-      : await addAddress(values);
+      ? updateAddress({ ...values, id: editingAddress.id })
+      : addAddress(values);
 
     if (!result.ok) {
       toast.error(result.message);
@@ -226,8 +235,8 @@ export default function ProfilePage() {
     setIsAddressSheetOpen(false);
   };
 
-  const handleRemoveAddress = async (addressId: string) => {
-    const result = await removeAddress(addressId);
+  const handleRemoveAddress = (addressId: string) => {
+    const result = removeAddress(addressId);
     if (!result.ok) {
       toast.error(result.message);
       return;
