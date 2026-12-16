@@ -12,7 +12,7 @@ type CatalogState = {
   categories: Category[];
   isLoading: boolean;
   error: string | null;
-  fetchBooks: (params?: { search?: string; category?: string }) => Promise<void>;
+  fetchBooks: (params?: { search?: string; category?: string; limit?: number }) => Promise<void>;
   fetchAdminBooks: () => Promise<void>;
   fetchCategories: () => Promise<void>;
   getBookById: (bookId: string) => Book | undefined;
@@ -40,6 +40,7 @@ export const useCatalogStore = create<CatalogState>()(
         const qs = new URLSearchParams();
         if (params?.search) qs.set("search", params.search);
         if (params?.category) qs.set("category", params.category);
+        qs.set("limit", String(params?.limit ?? 100));
         const query = qs.toString() ? `?${qs.toString()}` : "";
         const res = await apiRequest<{ items?: Book[] } | Book[]>(`/books${query}`);
         if (res.ok && res.data) {

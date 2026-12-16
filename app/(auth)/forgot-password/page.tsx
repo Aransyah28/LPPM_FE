@@ -94,8 +94,12 @@ export default function ForgotPasswordPage() {
                 </FormItem>
               )}
             />
-            <Button type="submit" className="h-10 w-full rounded-lg">
-              Kirim OTP
+            <Button
+              type="submit"
+              disabled={form.formState.isSubmitting}
+              className="h-10 w-full rounded-lg"
+            >
+              {form.formState.isSubmitting ? "Mengirim..." : "Kirim OTP"}
             </Button>
           </form>
         </Form>

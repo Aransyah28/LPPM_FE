@@ -1,30 +1,54 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Info, Share, ShoppingCart, User, X } from "lucide-react";
-import { notFound, useParams } from "next/navigation";
-import { useState } from "react";
+import { notFound, useParams, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { BackNavLink } from "@/components/shared/back-nav-link";
 import { BookTypeIcon } from "@/components/shop/book-type-icon";
 import { ProductCard } from "@/components/shop/product-card";
 import { Button } from "@/components/ui/button";
+import { getAuthToken } from "@/lib/api";
 import { formatRupiah } from "@/lib/format";
 import { buildBookImageGallery } from "@/lib/mock-content";
+import { useAuthStore } from "@/stores/auth-store";
 import { useCartStore } from "@/stores/cart-store";
 import { useCatalogStore } from "@/stores/catalog-store";
 import { DISCOUNT_BY_BOOK_ID } from "@/lib/discounts";
 
 export default function BookDetailsPage() {
+  const router = useRouter();
   const params = useParams();
   const bookId = ((params.slug ?? params.id) as string) || "";
   const book = useCatalogStore((state) => state.getBookById(bookId));
   const allBooks = useCatalogStore((state) => state.books);
+  const isLoading = useCatalogStore((state) => state.isLoading);
+  const fetchBooks = useCatalogStore((state) => state.fetchBooks);
+  const currentUserId = useAuthStore((state) => state.currentUserId);
   const addItem = useCartStore((state) => state.addItem);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [hasFetched, setHasFetched] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void fetchBooks().finally(() => {
+      if (active) setHasFetched(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [fetchBooks]);
 
   if (!book) {
+    if (!hasFetched || isLoading) {
+      return (
+        <div className="flex min-h-[40vh] items-center justify-center text-sm text-muted-foreground">
+          Memuat detail buku...
+        </div>
+      );
+    }
     return notFound();
   }
 
@@ -32,7 +56,17 @@ export default function BookDetailsPage() {
   const hasDiscount = Boolean(discount?.originalPrice && discount.originalPrice > book.harga);
 
   const onAddToCart = () => {
-    addItem(book);
+    if (!currentUserId || !getAuthToken()) {
+      toast.info("Silakan masuk terlebih dahulu untuk menambahkan buku ke keranjang.");
+      router.push("/login");
+      return;
+    }
+    const result = addItem(book);
+    if (!result.ok) {
+      toast.error(result.message);
+      return;
+    }
+    toast.success(result.message);
   };
 
   const onShare = async () => {

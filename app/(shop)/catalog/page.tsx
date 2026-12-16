@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { BookTypeIcon } from "@/components/shop/book-type-icon";
 import { ProductCard } from "@/components/shop/product-card";
@@ -21,6 +21,14 @@ type SortOption = "newest" | "judul-asc" | "judul-desc" | "harga-asc" | "harga-d
 
 export default function EtalasePage() {
   const books = useCatalogStore((state) => state.books);
+  const fetchBooks = useCatalogStore((state) => state.fetchBooks);
+  const fetchCategories = useCatalogStore((state) => state.fetchCategories);
+
+  useEffect(() => {
+    void fetchBooks();
+    void fetchCategories();
+  }, [fetchBooks, fetchCategories]);
+
   const publishedBooks = useMemo(
     () => books.filter((b) => b.status === "published"),
     [books]

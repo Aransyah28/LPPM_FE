@@ -31,6 +31,51 @@ export const CATEGORY_LIST: Category[] = [
     nama: "Komunikasi",
     deskripsi: "Komunikasi strategis dan media digital.",
   },
+  {
+    id: "cat-7",
+    nama: "Kedokteran & Ilmu Kesehatan",
+    deskripsi: "Kajian kedokteran, kesehatan masyarakat, keperawatan, dan farmasi.",
+  },
+  {
+    id: "cat-8",
+    nama: "Teknik & Rekayasa",
+    deskripsi: "Inovasi rekayasa sipil, mesin, elektro, dan sistem industri.",
+  },
+  {
+    id: "cat-9",
+    nama: "Informatika & Sains Data",
+    deskripsi: "Komputasi, rekayasa perangkat lunak, kecerdasan buatan, dan sains data.",
+  },
+  {
+    id: "cat-10",
+    nama: "Ilmu Politik & Pemerintahan",
+    deskripsi: "Kajian politik, tata kelola pemerintahan, dan kebijakan strategis.",
+  },
+  {
+    id: "cat-11",
+    nama: "Hubungan Internasional",
+    deskripsi: "Studi diplomasi, geopolitik, keamanan global, dan kerja sama antarbangsa.",
+  },
+  {
+    id: "cat-12",
+    nama: "Psikologi",
+    deskripsi: "Riset psikologi klinis, perkembangan, pendidikan, dan perilaku organisasi.",
+  },
+  {
+    id: "cat-13",
+    nama: "Bahasa & Sastra",
+    deskripsi: "Kajian linguistik, kesusastraan, filologi, dan penerjemahan.",
+  },
+  {
+    id: "cat-14",
+    nama: "Matematika & Ilmu Alam",
+    deskripsi: "Penelitian matematika terapan, fisika, kimia, dan ilmu hayati.",
+  },
+  {
+    id: "cat-15",
+    nama: "Pertanian & Lingkungan",
+    deskripsi: "Agronomi, ketahanan pangan, ekologi, dan pengelolaan lingkungan berkelanjutan.",
+  },
 ];
 
 export const BOOK_LIST: Book[] = [

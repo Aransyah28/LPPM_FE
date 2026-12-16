@@ -118,8 +118,12 @@ export default function LoginPage() {
                 </FormItem>
               )}
             />
-            <Button type="submit" className="h-10 w-full rounded-lg">
-              Masuk
+            <Button
+              type="submit"
+              disabled={form.formState.isSubmitting}
+              className="h-10 w-full rounded-lg"
+            >
+              {form.formState.isSubmitting ? "Memproses..." : "Masuk"}
             </Button>
           </form>
         </Form>

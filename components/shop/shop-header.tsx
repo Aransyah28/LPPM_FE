@@ -26,8 +26,8 @@ export function ShopHeader() {
   // Sum quantities so badge reflects total units, not just distinct titles.
   const cartItemCount = cartItems.reduce((total, item) => total + item.qty, 0);
 
-  const doLogout = () => {
-    logout();
+  const doLogout = async () => {
+    await logout();
     router.replace("/login");
   };
 

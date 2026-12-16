@@ -2,11 +2,14 @@
 
 import { ShoppingCart } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { BookTypeIcon } from "@/components/shop/book-type-icon";
+import { getAuthToken } from "@/lib/api";
 import { formatRupiah } from "@/lib/format";
 import type { Book } from "@/lib/types";
+import { useAuthStore } from "@/stores/auth-store";
 import { useCartStore } from "@/stores/cart-store";
 
 type ProductCardProps = {
@@ -24,10 +27,17 @@ export function ProductCard({
   originalPrice,
   discountLabel,
 }: ProductCardProps) {
+  const router = useRouter();
+  const currentUserId = useAuthStore((state) => state.currentUserId);
   const addItem = useCartStore((state) => state.addItem);
   const hasDiscount = Boolean(originalPrice && originalPrice > book.harga);
 
   const onAdd = () => {
+    if (!currentUserId || !getAuthToken()) {
+      toast.info("Silakan masuk terlebih dahulu untuk menambahkan buku ke keranjang.");
+      router.push("/login");
+      return;
+    }
     const result = addItem(book);
     // Keep only error notification based on current UX decision.
     if (!result.ok) toast.error(result.message);

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Filter, Percent, Plus, RotateCcw } from "lucide-react";
+import { Filter, Percent, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -526,12 +526,13 @@ export default function KelolaProdukPage() {
           {hasSelectedDiscount && (
             <Button
               type="button"
-              variant="outline"
+              variant="destructive"
               size="sm"
               disabled={isSubmittingBulkDiscount}
               onClick={() => void handleRemoveBulkDiscount()}
             >
-              Hapus Diskon
+              <Trash2 className="size-3.5" aria-hidden="true" />
+              <span>Hapus Diskon</span>
             </Button>
           )}
         </AdminSelectionBar>

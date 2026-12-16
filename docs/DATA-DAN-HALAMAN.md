@@ -18,9 +18,9 @@ Halaman / komponen
 
 | State / Store | Penyimpanan & masa hidup | Catatan perilaku |
 | --- | --- | --- |
-| Auth toko (`auth-store`) | `localStorage` (`lppm-auth` & `lppm-auth-token`) | Login, registrasi, lupa password/OTP, profil, dan alamat terhubung ke endpoint `/auth/*`, `/profile*`, dan `/addresses*`. |
+| Auth toko (`auth-store`) | `localStorage` (`lppm-auth-v1` & `lppm-auth-token`) | Login, registrasi, lupa password/OTP, profil, dan alamat terhubung ke endpoint `/auth/*`, `/profile*`, dan `/addresses*`. `ensureValidSession()` memvalidasi keberadaan JWT (`getAuthToken`) dan `/auth/me` saat inisialisasi sesi guard agar state `localStorage` yang kedaluwarsa otomatis dibersihkan. |
 | Admin (`admin-store`) | Memori proses tab + token `lppm-admin-session` di `sessionStorage` | `loadAdminPage` memuat resource sesuai `getPageRequirements(path)` dengan cache TTL `30_000 ms` (`hasCachedAdminData`). Pada respons `401`/`403`, sesi otomatis dihapus (`logoutAdmin`). |
-| Katalog toko (`catalog-store`) | `localStorage` (fallback data awal `BOOK_LIST` / `CATEGORY_LIST`) | `/dashboard` mengambil `GET /books` dan `GET /categories` saat mount; halaman `/catalog` memfilter buku `published` di sisi klien. |
+| Katalog toko (`catalog-store`) | `localStorage` (fallback data awal `BOOK_LIST` / `CATEGORY_LIST`) | `/dashboard` dan `/catalog` mengambil `GET /books?limit=100` dan `GET /categories` saat mount; `/catalog` memfilter buku `published` di sisi klien. |
 | Keranjang (`cart-store`) | `localStorage` (`lppm-cart`) | Operasi tambah/ubah/hapus item di sisi toko masih bersifat lokal di browser (belum memanggil `/cart` BE). |
 | Pesanan toko (`order-store`) | `localStorage` (`lppm-order-v2`, diinisialisasi dengan `INITIAL_MOCK_ORDERS`) | Checkout membuat pesanan nyata via `POST /orders` dan konfirmasi VA memanggil `POST /orders/:id/pay`. Fungsi `fetchOrders` tersedia di store tetapi belum dipanggil otomatis saat membuka `/orders`. |
 | Profil (`profile-store`) | Memori + delegasi ke `auth-store` | Perubahan profil (`PATCH /profile`) dan password (`PATCH /profile/password`) dikirim berurutan. |
@@ -32,12 +32,12 @@ Halaman / komponen
 
 | Route Halaman | Sumber data, endpoint, dan perilaku utama |
 | --- | --- |
-| `/` | Mengecek `auth-store.currentUserId` untuk mengarahkan pengguna ke `/dashboard` atau `/login`. |
-| `/login`, `/register` | Memanggil `POST /auth/login` atau `POST /auth/register`, menyimpan profil user dan `lppm-auth-token`. |
-| `/forgot-password`, `/verify-otp`, `/reset-password` | Menjalankan alur `POST /auth/forgot-password` → `POST /auth/verify-otp` → `POST /auth/reset-password` dengan tombol kembali ikon `BackNavLink`. |
-| `/dashboard` | Memuat katalog terbaru via `GET /books` dan `GET /categories` ke `catalog-store`. |
-| `/catalog` | Menampilkan daftar buku `published` dari `catalog-store` dengan pencarian, filter kategori, dan pengurutan di browser (`lib/discounts.ts`). |
-| `/catalog/[slug]` | Mencari buku berdasarkan `slug` (atau `id`) di `catalog-store` dan menambahkan buku ke `cart-store`. |
+| `/` | Mengarahkan seluruh pengunjung (tamu maupun pengguna login) langsung ke `/dashboard` sebagai endpoint awal publik. |
+| `/login`, `/register` | Memanggil `POST /auth/login` atau `POST /auth/register`, menyimpan profil user dan `lppm-auth-token`, dengan state loading tombol submit serta `GuestGuard` tervalidasi JWT (`/auth/me`). |
+| `/forgot-password`, `/verify-otp`, `/reset-password` | Menjalankan alur `POST /auth/forgot-password` → `POST /auth/verify-otp` → `POST /auth/reset-password` dengan tombol kembali ikon `BackNavLink` serta state loading tombol submit. |
+| `/dashboard` | Terbuka untuk publik tanpa login (`ShopRouteGuard` whitelist); memuat katalog terbaru via `GET /books?limit=100` dan `GET /categories` ke `catalog-store`. |
+| `/catalog` | Terbuka untuk publik tanpa login (`ShopRouteGuard` whitelist); memuat `GET /books?limit=100` & `GET /categories` saat mount dan menampilkan buku `published` dengan pencarian, filter kategori, serta pengurutan (`lib/discounts.ts`). Tambah ke keranjang saat belum login mengarahkan ke `/login`. |
+| `/catalog/[slug]` | Terbuka untuk publik tanpa login (`ShopRouteGuard` whitelist); memuat buku via `fetchBooks()` jika perlu lalu mencari berdasarkan `slug` (atau `id`). Tombol tambah ke keranjang mengarahkan tamu ke `/login`, atau menambahkan ke `cart-store` bila sudah login. |
 | `/cart` | Membaca item keranjang dari `cart-store` dan mencocokkan detail buku dari `catalog-store`. |
 | `/checkout` | Menggabungkan alamat pengguna (`auth-store`) dan item keranjang (`cart-store` + `catalog-store`), lalu menyimpan pilihan alamat checkout ke `order-store`. |
 | `/payment` | Mengirim alamat checkout, metode pembayaran (`BCA_VA`/`BNI_VA`/`BRI_VA`), dan daftar item ke `POST /orders`, menyimpan pesanan ke `order-store`, lalu mengosongkan `cart-store`. |

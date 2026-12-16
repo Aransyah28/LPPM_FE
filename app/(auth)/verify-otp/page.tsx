@@ -100,8 +100,12 @@ export default function VerifyOtpPage() {
                 </FormItem>
               )}
             />
-            <Button type="submit" className="h-10 w-full rounded-lg">
-              Verifikasi OTP
+            <Button
+              type="submit"
+              disabled={form.formState.isSubmitting}
+              className="h-10 w-full rounded-lg"
+            >
+              {form.formState.isSubmitting ? "Memverifikasi..." : "Verifikasi OTP"}
             </Button>
           </form>
         </Form>

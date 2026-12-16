@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import { apiRequest, setAuthToken } from "@/lib/api";
+import { apiRequest, getAuthToken, setAuthToken } from "@/lib/api";
 import type { Address, ForgotPasswordToken, User } from "@/lib/types";
 
 type Result = { ok: boolean; message: string };
@@ -40,6 +40,8 @@ type AuthState = {
   users: User[];
   currentUserId: string | null;
   forgotPasswordToken: ForgotPasswordToken | null;
+  sessionValidated: boolean;
+  ensureValidSession: () => Promise<boolean>;
   register: (payload: RegisterInput) => Promise<Result>;
   login: (email: string, password: string) => Promise<Result>;
   loginAdmin: (email: string, password: string) => Promise<Result>;
@@ -56,12 +58,61 @@ type AuthState = {
   getCurrentUser: () => User | null;
 };
 
+let pendingSessionCheck: Promise<boolean> | null = null;
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
       users: [],
       currentUserId: null,
       forgotPasswordToken: null,
+      sessionValidated: false,
+
+      ensureValidSession: async () => {
+        const token = getAuthToken();
+        if (!token) {
+          if (get().currentUserId !== null || !get().sessionValidated) {
+            set({ currentUserId: null, sessionValidated: true });
+          }
+          return false;
+        }
+
+        if (get().sessionValidated && get().currentUserId) {
+          return true;
+        }
+
+        if (pendingSessionCheck) {
+          return pendingSessionCheck;
+        }
+
+        pendingSessionCheck = (async () => {
+          try {
+            const res = await apiRequest<BackendUser>("/auth/me");
+            if (res.ok && res.data) {
+              const mapped = mapBackendUser(res.data);
+              set((state) => ({
+                users: [...state.users.filter((u) => u.id !== mapped.id), mapped],
+                currentUserId: mapped.id,
+                sessionValidated: true,
+              }));
+              return true;
+            }
+
+            if (res.status === 401 || res.status === 403 || !res.status) {
+              setAuthToken(null);
+              set({ currentUserId: null, sessionValidated: true });
+              return false;
+            }
+
+            set({ sessionValidated: true });
+            return Boolean(get().currentUserId);
+          } finally {
+            pendingSessionCheck = null;
+          }
+        })();
+
+        return pendingSessionCheck;
+      },
 
       register: async ({ nama, email, password }) => {
         const res = await apiRequest<{ user: BackendUser; token: string }>("/auth/register", {
@@ -76,6 +127,7 @@ export const useAuthStore = create<AuthState>()(
         set((state) => ({
           users: [...state.users.filter((u) => u.id !== mapped.id), mapped],
           currentUserId: mapped.id,
+          sessionValidated: true,
         }));
         return { ok: true, message: res.message || "Pendaftaran berhasil." };
       },
@@ -93,6 +145,7 @@ export const useAuthStore = create<AuthState>()(
         set((state) => ({
           users: [...state.users.filter((u) => u.id !== mapped.id), mapped],
           currentUserId: mapped.id,
+          sessionValidated: true,
         }));
         return { ok: true, message: res.message || "Login berhasil." };
       },
@@ -110,14 +163,18 @@ export const useAuthStore = create<AuthState>()(
         set((state) => ({
           users: [...state.users.filter((u) => u.id !== mapped.id), mapped],
           currentUserId: mapped.id,
+          sessionValidated: true,
         }));
         return { ok: true, message: res.message || "Login admin berhasil." };
       },
 
       logout: async () => {
-        await apiRequest("/auth/logout", { method: "POST" });
-        setAuthToken(null);
-        set({ currentUserId: null });
+        try {
+          await apiRequest("/auth/logout", { method: "POST" });
+        } finally {
+          setAuthToken(null);
+          set({ currentUserId: null, sessionValidated: false });
+        }
       },
 
       requestPasswordReset: async (email) => {
@@ -278,6 +335,11 @@ export const useAuthStore = create<AuthState>()(
     {
       name: "lppm-auth-v1",
       storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        users: state.users,
+        currentUserId: state.currentUserId,
+        forgotPasswordToken: state.forgotPasswordToken,
+      }),
     }
   )
 );

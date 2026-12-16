@@ -11,6 +11,15 @@ export const REPORT_CATALOG_CATEGORIES: ReportCatalogCategory[] = [
   { id: 4, name: 'Ilmu Sosial', description: 'Kajian sosial, kebijakan publik, dan masyarakat.' },
   { id: 5, name: 'Komunikasi', description: 'Komunikasi strategis dan media digital.' },
   { id: 6, name: 'Teknologi & Pendidikan', description: 'Karya mengenai teknologi, inovasi, dan pendidikan tinggi.' },
+  { id: 7, name: 'Kedokteran & Ilmu Kesehatan', description: 'Kajian kedokteran, kesehatan masyarakat, keperawatan, dan farmasi.' },
+  { id: 8, name: 'Teknik & Rekayasa', description: 'Inovasi rekayasa sipil, mesin, elektro, dan sistem industri.' },
+  { id: 9, name: 'Informatika & Sains Data', description: 'Komputasi, rekayasa perangkat lunak, kecerdasan buatan, dan sains data.' },
+  { id: 10, name: 'Ilmu Politik & Pemerintahan', description: 'Kajian politik, tata kelola pemerintahan, dan kebijakan strategis.' },
+  { id: 11, name: 'Hubungan Internasional', description: 'Studi diplomasi, geopolitik, keamanan global, dan kerja sama antarbangsa.' },
+  { id: 12, name: 'Psikologi', description: 'Riset psikologi klinis, perkembangan, pendidikan, dan perilaku organisasi.' },
+  { id: 13, name: 'Bahasa & Sastra', description: 'Kajian linguistik, kesusastraan, filologi, dan penerjemahan.' },
+  { id: 14, name: 'Matematika & Ilmu Alam', description: 'Penelitian matematika terapan, fisika, kimia, dan ilmu hayati.' },
+  { id: 15, name: 'Pertanian & Lingkungan', description: 'Agronomi, ketahanan pangan, ekologi, dan pengelolaan lingkungan berkelanjutan.' },
 ]
 
 export const REPORT_CATALOG_PRODUCTS: ReportCatalogProduct[] = [

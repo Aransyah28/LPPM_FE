@@ -130,8 +130,12 @@ export default function ResetPasswordPage() {
                 </FormItem>
               )}
             />
-            <Button type="submit" className="h-10 w-full rounded-lg">
-              Simpan Kata Sandi Baru
+            <Button
+              type="submit"
+              disabled={form.formState.isSubmitting}
+              className="h-10 w-full rounded-lg"
+            >
+              {form.formState.isSubmitting ? "Menyimpan..." : "Simpan Kata Sandi Baru"}
             </Button>
           </form>
         </Form>
