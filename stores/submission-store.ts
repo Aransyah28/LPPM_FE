@@ -281,8 +281,9 @@ export const useSubmissionStore = create<SubmissionState>()(
       getSubmissionById: (id) => get().submissions.find((s) => s.id === id),
 
       markAsProcessed: async (id) => {
-        const res = await apiRequest<PublishSubmission>(`/admin/submissions/${id}/process`, {
+        const res = await apiRequest<PublishSubmission>(`/admin/submissions/${id}/status`, {
           method: "PATCH",
+          body: JSON.stringify({ status: "diproses" }),
         });
         if (res.ok) {
           set((state) => ({

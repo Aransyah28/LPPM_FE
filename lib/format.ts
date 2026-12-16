@@ -30,6 +30,29 @@ export function getInitialName(nama: string): string {
     .join("");
 }
 
+/**
+ * Formats multiple authors cleanly for list display while safely falling back to primary author.
+ */
+export function formatAuthors(daftarPenulis?: string[], fallback?: string): string {
+  const unique = Array.from(
+    new Set(
+      (daftarPenulis ?? [])
+        .map((author) => author.trim())
+        .filter(Boolean)
+    )
+  );
+  if (unique.length > 0) return unique.join(", ");
+  return fallback?.trim() || "—";
+}
+
+/**
+ * Rounds numeric dimensions (e.g. Postgres float4/real) to 2 decimal places for form & display use.
+ */
+export function formatDimensionValue(value?: number | null): string {
+  if (value === undefined || value === null || Number.isNaN(value)) return "";
+  return String(Math.round(value * 100) / 100);
+}
+
 const MONTH_INDEX: Record<string, number> = {
   jan: 0,
   januari: 0,

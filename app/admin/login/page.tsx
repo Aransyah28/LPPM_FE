@@ -59,7 +59,7 @@ export default function AdminLoginPage() {
       return;
     }
     toast.success("Login berhasil. Selamat datang di Panel Admin.");
-    router.push("/admin/pengajuan");
+    router.push("/admin");
   };
 
   return (

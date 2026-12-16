@@ -68,6 +68,11 @@ export interface OrderBuyerInfo {
 }
 
 export interface PrototypeOrder {
+  orderNumber?: string
+  subtotal?: number
+  shippingFee?: number
+  adminFee?: number
+  discountTotal?: number
   total?: number
   id: string
   orderedAt: string
@@ -80,7 +85,9 @@ export interface PrototypeOrder {
 
 export interface ReportCatalogProduct {
   id: string | number
+  slug?: string
   title: string
+  author?: string
   category: string
   isbn: string
   publicationYear: number
@@ -112,6 +119,7 @@ export interface TrendBucket {
 export interface ProductPerformanceRow {
   productId: string | number | null
   title: string
+  author?: string
   category: string
   isbn: string
   cover: string
@@ -157,6 +165,11 @@ export interface ReportAnalytics {
   granularityLabel: string
   summary: {
     totalSales: number
+    productSalesTotal: number
+    totalShippingFee: number
+    totalAdminFee: number
+    totalDiscount: number
+    netNonProductCharges: number
     totalOrders: number
     paidOrders: number
     unpaidOrFailedOrders: number
@@ -298,6 +311,24 @@ export function buildReportAnalytics(
   const completedRecords = filteredRecords.filter((record) => record.order.status === 'Selesai')
 
   const totalSales = paidRecords.reduce((sum, record) => sum + record.totalAmount, 0)
+  const productSalesTotal = paidRecords.reduce(
+    (sum, record) =>
+      sum + record.order.items.reduce((itemSum, item) => itemSum + item.unitPrice * item.quantity, 0),
+    0,
+  )
+  const totalShippingFee = paidRecords.reduce(
+    (sum, record) => sum + (record.order.shippingFee ?? 0),
+    0,
+  )
+  const totalAdminFee = paidRecords.reduce(
+    (sum, record) => sum + (record.order.adminFee ?? 0),
+    0,
+  )
+  const totalDiscount = paidRecords.reduce(
+    (sum, record) => sum + (record.order.discountTotal ?? 0),
+    0,
+  )
+  const netNonProductCharges = totalSales - productSalesTotal
   const totalOrders = filteredRecords.length
   const paidOrders = paidRecords.length
   const unpaidOrFailedOrders = totalOrders - paidOrders
@@ -323,6 +354,7 @@ export function buildReportAnalytics(
     productPerfMap.set(String(product.id), {
       productId: product.id,
       title: product.title,
+      author: product.author,
       category: product.category,
       isbn: product.isbn,
       cover: product.cover,
@@ -375,7 +407,7 @@ export function buildReportAnalytics(
   const productPerformance = Array.from(productPerfMap.values())
     .map((row) => ({
       ...row,
-      contributionPct: totalSales > 0 ? (row.totalSales / totalSales) * 100 : 0,
+      contributionPct: productSalesTotal > 0 ? (row.totalSales / productSalesTotal) * 100 : 0,
     }))
     .sort((a, b) => b.totalSales - a.totalSales || b.unitsSold - a.unitsSold || a.title.localeCompare(b.title))
 
@@ -417,7 +449,7 @@ export function buildReportAnalytics(
   const categoryPerformance = Array.from(categoryPerfMap.values())
     .map((row) => ({
       ...row,
-      contributionPct: totalSales > 0 ? (row.totalSales / totalSales) * 100 : 0,
+      contributionPct: productSalesTotal > 0 ? (row.totalSales / productSalesTotal) * 100 : 0,
     }))
     .sort((a, b) => b.totalSales - a.totalSales || b.unitsSold - a.unitsSold || a.category.localeCompare(b.category))
 
@@ -442,6 +474,11 @@ export function buildReportAnalytics(
     granularityLabel,
     summary: {
       totalSales,
+      productSalesTotal,
+      totalShippingFee,
+      totalAdminFee,
+      totalDiscount,
+      netNonProductCharges,
       totalOrders,
       paidOrders,
       unpaidOrFailedOrders,

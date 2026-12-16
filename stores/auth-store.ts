@@ -192,7 +192,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       changeAdminPassword: async (currentPassword, newPassword) => {
-        const res = await apiRequest("/admin/password", {
+        const res = await apiRequest("/profile/password", {
           method: "PATCH",
           body: JSON.stringify({ currentPassword, newPassword }),
         });
@@ -225,7 +225,7 @@ export const useAuthStore = create<AuthState>()(
 
       updateAddress: async (address) => {
         const res = await apiRequest<Address>(`/addresses/${address.id}`, {
-          method: "PUT",
+          method: "PATCH",
           body: JSON.stringify(address),
         });
         if (!res.ok) {

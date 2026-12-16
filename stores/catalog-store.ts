@@ -69,7 +69,7 @@ export const useCatalogStore = create<CatalogState>()(
         }
       },
 
-      getBookById: (bookId) => get().books.find((book) => book.id === bookId),
+      getBookById: (bookId) => get().books.find((book) => book.id === bookId || book.slug === bookId),
 
       // Only published books are visible to consumer shop
       getPublishedBooks: () =>
@@ -89,7 +89,7 @@ export const useCatalogStore = create<CatalogState>()(
 
       updateBook: async (id, updates) => {
         const res = await apiRequest<Book>(`/admin/books/${id}`, {
-          method: "PUT",
+          method: "PATCH",
           body: JSON.stringify(updates),
         });
         if (res.ok) {
@@ -146,7 +146,7 @@ export const useCatalogStore = create<CatalogState>()(
 
       updateCategory: async (id, updates) => {
         const res = await apiRequest<Category>(`/admin/categories/${id}`, {
-          method: "PUT",
+          method: "PATCH",
           body: JSON.stringify(updates),
         });
         if (res.ok) {

@@ -111,7 +111,7 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     if (items.length === 0) {
-      router.replace("/keranjang");
+      router.replace("/cart");
     }
   }, [items.length, router]);
 
@@ -152,12 +152,12 @@ export default function CheckoutPage() {
         return;
       }
       setCheckoutAddress(addr);
-      router.push("/pembayaran");
+      router.push("/payment");
     } else {
       manualForm.handleSubmit((values) => {
         const address: Address = { id: crypto.randomUUID(), ...values };
         setCheckoutAddress(address);
-        router.push("/pembayaran");
+        router.push("/payment");
       })();
     }
   };
@@ -180,12 +180,9 @@ export default function CheckoutPage() {
   return (
     <div className="mx-auto w-full max-w-[1440px] px-5 pb-16 pt-4 md:px-8 xl:px-10">
       {/* Header */}
-      <div className="mb-8">
-        <BackNavLink
-          href="/keranjang"
-          className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-black"
-        />
-        <h1 className="mb-5 text-2xl font-semibold leading-tight tracking-[-0.01em] text-foreground md:mb-6 md:text-3xl">
+      <div className="mb-8 flex items-center gap-3">
+        <BackNavLink href="/cart" label="Kembali ke Keranjang" />
+        <h1 className="text-2xl font-semibold leading-tight tracking-[-0.01em] text-foreground md:text-3xl">
           Checkout Aman
         </h1>
       </div>

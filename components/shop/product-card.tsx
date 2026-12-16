@@ -35,7 +35,7 @@ export function ProductCard({
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-background shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.05),0px_4px_6px_-4px_rgba(0,0,0,0.05)]">
-      <Link href={`/etalase/${book.id}`} className="relative block aspect-[3/4] overflow-hidden border-b border-border bg-muted/40 p-6 group">
+      <Link href={`/catalog/${book.slug || book.id}`} className="relative block aspect-[3/4] overflow-hidden border-b border-border bg-muted/40 p-6 group">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={imageUrl}
@@ -53,7 +53,7 @@ export function ProductCard({
           <BookTypeIcon type={meta} className="size-3.5 shrink-0 align-middle" />
           <span className="leading-none">{meta}</span>
         </span>
-        <Link href={`/etalase/${book.id}`} className="line-clamp-2 min-h-12 text-base font-semibold leading-tight tracking-[-0.01em] text-foreground hover:underline hover:text-primary transition-colors">
+        <Link href={`/catalog/${book.slug || book.id}`} className="line-clamp-2 min-h-12 text-base font-semibold leading-tight tracking-[-0.01em] text-foreground hover:underline hover:text-primary transition-colors">
           {book.judul}
         </Link>
         <p className="mb-6 mt-1 text-sm text-muted-foreground">{book.penulis}</p>

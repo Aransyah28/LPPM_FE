@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { ArrowDown, ArrowUp, Plus, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
@@ -17,7 +16,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { inferUploadMimeType } from "@/lib/file";
+import { formatRupiah } from "@/lib/format";
 import type { Category, ProductStatus } from "@/lib/types";
+import { uploadAdminProductImages } from "@/stores/admin-store";
 
 export interface ProductFormInitialValues {
   judul: string;
@@ -26,6 +28,7 @@ export interface ProductFormInitialValues {
   isbn: string;
   tahunTerbit: string;
   harga: string;
+  stok: string;
   status: ProductStatus;
   berat: string;
   panjang: string;
@@ -40,6 +43,7 @@ export interface ProductFormSubmitPayload {
   judul: string;
   penulis: string;
   harga: number;
+  stok: number;
   kategori: string;
   deskripsi: string;
   isbn: string;
@@ -65,16 +69,12 @@ interface ProductFormProps {
   submitLabel: string;
   lastUpdated?: string;
   footerNote?: string;
+  submissionPrice?: number;
+  submissionCode?: string;
   categories: Category[];
   initialValues: ProductFormInitialValues;
   onSubmit: (payload: ProductFormSubmitPayload) => Promise<void>;
 }
-
-const SAMPLE_IMAGES = [
-  "/books/book-1.webp",
-  "/books/book-2.webp",
-  "/books/book-3.webp",
-];
 
 export function ProductForm({
   mode,
@@ -85,17 +85,23 @@ export function ProductForm({
   submitLabel,
   lastUpdated,
   footerNote,
+  submissionPrice,
+  submissionCode,
   categories,
   initialValues,
   onSubmit,
 }: ProductFormProps) {
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState(false);
+  const [isDraggingImages, setIsDraggingImages] = useState(false);
   const [judul, setJudul] = useState(initialValues.judul);
   const [kategori, setKategori] = useState(initialValues.kategori);
   const [deskripsi, setDeskripsi] = useState(initialValues.deskripsi);
   const [isbn, setIsbn] = useState(initialValues.isbn);
   const [tahunTerbit, setTahunTerbit] = useState(initialValues.tahunTerbit);
   const [harga, setHarga] = useState(initialValues.harga);
+  const [stok, setStok] = useState(initialValues.stok);
   const [status, setStatus] = useState<ProductStatus>(initialValues.status);
   const [berat, setBerat] = useState(initialValues.berat);
   const [panjang, setPanjang] = useState(initialValues.panjang);
@@ -149,10 +155,40 @@ export function ProductForm({
     setPenulisList((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleSimulateUpload = () => {
-    const nextImg = SAMPLE_IMAGES[gambarList.length % SAMPLE_IMAGES.length];
-    setGambarList((prev) => [...prev, nextImg]);
-    toast.success("Gambar berhasil ditambahkan ke daftar pratinjau.");
+  const handleUploadFiles = async (incoming: FileList | null) => {
+    if (!incoming || incoming.length === 0 || uploadingImages) return;
+
+    const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+    const maxBytes = 5 * 1024 * 1024;
+    const validFiles: File[] = [];
+
+    for (const file of Array.from(incoming)) {
+      const mimeType = inferUploadMimeType(file);
+      if (!allowedTypes.has(mimeType)) {
+        toast.error(`Format "${file.name}" tidak didukung. Gunakan JPG, PNG, atau WEBP.`);
+        continue;
+      }
+      if (file.size > maxBytes) {
+        toast.error(`Ukuran "${file.name}" melebihi batas 5 MB per gambar.`);
+        continue;
+      }
+      validFiles.push(file);
+    }
+
+    if (validFiles.length === 0) return;
+
+    setUploadingImages(true);
+    try {
+      const res = await uploadAdminProductImages(validFiles.slice(0, 10));
+      if (!res.ok || res.urls.length === 0) {
+        toast.error(res.message || "Gagal mengunggah gambar produk.");
+        return;
+      }
+      setGambarList((prev) => [...prev, ...res.urls]);
+      toast.success(`${res.urls.length} gambar berhasil diunggah ke Supabase Storage.`);
+    } finally {
+      setUploadingImages(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -166,6 +202,7 @@ export function ProductForm({
     if (!isbn.trim()) newErrors.isbn = true;
     if (!tahunTerbit.trim()) newErrors.tahunTerbit = true;
     if (!harga.trim()) newErrors.harga = true;
+    if (stok.trim() === "" || Number.isNaN(Number(stok)) || Number(stok) < 0) newErrors.stok = true;
     if (!berat.trim()) newErrors.berat = true;
     if (!panjang.trim()) newErrors.panjang = true;
     if (!lebar.trim()) newErrors.lebar = true;
@@ -189,17 +226,21 @@ export function ProductForm({
 
     try {
       const hargaNum = parseInt(harga.replace(/\D/g, ""), 10) || 0;
+      const stokNum = Math.max(0, parseInt(stok, 10) || 0);
       const primaryAuthor = filteredAuthors[0] || "Admin LPPM";
       const coverUrl =
         gambarList[primaryCoverIndex] ||
         gambarList[0] ||
-        initialValues.gambarProduk[0] ||
-        "/books/book-1.webp";
+        "";
+      const orderedImages = coverUrl
+        ? [coverUrl, ...gambarList.filter((_, idx) => idx !== primaryCoverIndex)]
+        : [];
 
       await onSubmit({
         judul: judul.trim(),
         penulis: primaryAuthor,
         harga: hargaNum,
+        stok: stokNum,
         kategori: kategori || "Umum",
         deskripsi: deskripsi.trim(),
         isbn: isbn.trim(),
@@ -211,7 +252,7 @@ export function ProductForm({
         tinggi: parseFloat(tinggi) || 0,
         kataKunci: kataKunciList,
         daftarPenulis: filteredAuthors,
-        gambarProduk: gambarList,
+        gambarProduk: orderedImages,
         coverUrl,
         terakhirDiubah: new Intl.DateTimeFormat("id-ID", {
           day: "2-digit",
@@ -229,23 +270,17 @@ export function ProductForm({
       <AdminPageHeader
         title={title}
         description={description}
+        backHref={backHref}
+        backLabel={backLabel}
         actions={
-          <div className="flex items-center gap-4">
-            {lastUpdated && (
-              <div className="text-right">
-                <span className="block text-xs text-slate-600">Terakhir diubah</span>
-                <span className="text-xs font-medium tabular-nums text-slate-900">
-                  {lastUpdated}
-                </span>
-              </div>
-            )}
-            <Link
-              href={backHref}
-              className="inline-flex h-9 items-center justify-center rounded-md border border-slate-300 bg-white px-4 text-xs font-medium text-slate-700 shadow-xs transition-colors hover:bg-slate-50"
-            >
-              {backLabel}
-            </Link>
-          </div>
+          lastUpdated ? (
+            <div className="text-right">
+              <span className="block text-xs text-slate-600">Terakhir diubah</span>
+              <span className="text-xs font-medium tabular-nums text-slate-900">
+                {lastUpdated}
+              </span>
+            </div>
+          ) : undefined
         }
       />
 
@@ -354,6 +389,14 @@ export function ProductForm({
                 {errors.harga && (
                   <p className="text-xs font-medium text-rose-600">Harga produk wajib diisi.</p>
                 )}
+                {submissionPrice !== undefined && (
+                  <p className="text-xs font-normal text-slate-600">
+                    Usulan harga pengajuan{submissionCode ? ` (${submissionCode})` : ""}:{" "}
+                    <span className="font-medium tabular-nums text-slate-800">
+                      {formatRupiah(submissionPrice)}
+                    </span>
+                  </p>
+                )}
               </div>
             </div>
 
@@ -438,8 +481,37 @@ export function ProductForm({
               )}
             </div>
 
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-slate-800">
+                Stok <span className="text-rose-600">*</span>
+              </label>
+              <Input
+                type="number"
+                min={0}
+                step={1}
+                placeholder="10"
+                value={stok}
+                onChange={(e) => {
+                  setStok(e.target.value);
+                  clearError("stok");
+                }}
+                className={`h-9 text-xs tabular-nums ${
+                  errors.stok ? "border-rose-500 ring-1 ring-rose-500" : ""
+                }`}
+              />
+              {errors.stok ? (
+                <p className="text-xs font-medium text-rose-600">
+                  Stok wajib diisi (minimal 0).
+                </p>
+              ) : mode === "create" ? (
+                <p className="text-xs font-normal text-slate-600">
+                  Nilai default saat membuat produk baru adalah 10 unit.
+                </p>
+              ) : null}
+            </div>
+
             {mode === "edit" && (
-              <div className="space-y-1.5 md:col-span-2 md:max-w-xs">
+              <div className="space-y-1.5">
                 <label className="text-xs font-medium text-slate-800">Status Publikasi</label>
                 <Select
                   value={status}
@@ -657,23 +729,55 @@ export function ProductForm({
         contentClassName="space-y-4"
       >
         <div
-          onClick={handleSimulateUpload}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setIsDraggingImages(true);
+          }}
+          onDragLeave={() => setIsDraggingImages(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setIsDraggingImages(false);
+            void handleUploadFiles(e.dataTransfer.files);
+          }}
+          onClick={() => {
+            if (!uploadingImages) imageInputRef.current?.click();
+          }}
           role="button"
           tabIndex={0}
           onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
+            if ((e.key === "Enter" || e.key === " ") && !uploadingImages) {
               e.preventDefault();
-              handleSimulateUpload();
+              imageInputRef.current?.click();
             }
           }}
-          className="flex min-h-[120px] cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 p-6 text-center transition-colors hover:border-blue-500 hover:bg-blue-50/40"
+          className={`flex min-h-[120px] cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed p-6 text-center transition-colors ${
+            isDraggingImages
+              ? "border-blue-500 bg-blue-50/70"
+              : "border-slate-300 bg-slate-50 hover:border-blue-500 hover:bg-blue-50/40"
+          }`}
         >
+          <Upload className="mb-2 size-5 text-blue-700" aria-hidden="true" />
           <span className="text-xs font-medium text-blue-700">
-            {mode === "create" ? "Pilih Beberapa Gambar" : "Tambah Beberapa Gambar"}
+            {uploadingImages
+              ? "Mengunggah gambar ke Supabase Storage..."
+              : mode === "create"
+                ? "Pilih atau Seret Beberapa Gambar"
+                : "Tambah atau Seret Beberapa Gambar"}
           </span>
           <p className="mt-1 text-xs text-slate-600">
-            JPG, PNG, atau WEBP — maksimum 5 MB per gambar
+            JPG, PNG, atau WEBP — maksimum 5 MB per gambar (disimpan ke Supabase Storage)
           </p>
+          <input
+            ref={imageInputRef}
+            type="file"
+            multiple
+            accept=".jpg,.jpeg,.png,.webp"
+            onChange={(e) => {
+              void handleUploadFiles(e.target.files);
+              e.target.value = "";
+            }}
+            className="hidden"
+          />
         </div>
 
         {gambarList.length > 0 && (

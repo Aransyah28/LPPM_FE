@@ -27,32 +27,23 @@ import { useAdminReport } from "@/hooks/use-admin-report";
 import {
   REPORT_REFERENCE_DATE,
   buildReportAnalytics,
-  formatCompactRupiah,
   formatCurrency,
   formatDateRangeLabel,
   type PrototypeOrder,
   type ReportCatalogProduct,
 } from "@/lib/report-utils";
-import { useAdminStore } from "@/stores/admin-store";
 
-export type DashboardSubmissionStatus = "Diterima" | "Diproses" | "Selesai";
 export type DashboardPeriod = 7 | 30 | 90;
+type ProductPerformanceTab = "bestseller" | "latest";
 
-interface DashboardSubmissionRow {
-  id: string;
-  kode: string;
-  title: string;
-  date: string;
-  author: string;
-  category: string;
-  status: DashboardSubmissionStatus;
+interface DashboardProductRowItem {
+  id: string | number;
+  product: ReportCatalogProduct;
+  statusLabel: "Dipublikasikan" | "Diarsipkan" | "Draft";
+  unitsSold: number;
+  totalSales: number;
+  updated: string;
 }
-
-const dashboardSubmissionPriority: Record<DashboardSubmissionStatus, number> = {
-  Diproses: 1,
-  Diterima: 2,
-  Selesai: 3,
-};
 
 function dashboardShiftDate(isoDate: string, offset: number) {
   const [year, month, day] = isoDate.split("-").map(Number);
@@ -79,66 +70,17 @@ function getOrderTotal(order: PrototypeOrder): number {
   );
 }
 
-function DashboardProductRow({
-  product,
-  metricLabel,
-  metricValue,
-  helper,
-}: {
-  product: ReportCatalogProduct;
-  metricLabel: string;
-  metricValue: string;
-  helper: string;
-}) {
-  const statusLabel =
-    product.status === "Published"
-      ? "Dipublikasikan"
-      : product.status === "Archived"
-        ? "Diarsipkan"
-        : "Draft";
-
-  return (
-    <div className="flex items-center justify-between gap-4 border-b border-slate-200/80 py-3 last:border-b-0">
-      <div className="flex min-w-0 items-center gap-3">
-        <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded border border-slate-200 bg-slate-100">
-          <BookCover
-            src={product.cover}
-            alt={`Sampul ${product.title}`}
-            fill
-            className="object-cover"
-            sizes="40px"
-          />
-        </div>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <strong
-            className="line-clamp-1 text-sm font-medium text-slate-900"
-            title={product.title}
-          >
-            {product.title}
-          </strong>
-          <span className="text-xs text-slate-600">{product.category}</span>
-          <div className="mt-0.5 flex items-center gap-2">
-            <StatusBadge status={statusLabel} domain="product" showDot={false} />
-            <span className="text-xs text-slate-600">{helper}</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="shrink-0 text-right">
-        <div className="text-sm font-medium tabular-nums text-slate-900">{metricValue}</div>
-        <div className="text-xs text-slate-600">{metricLabel}</div>
-      </div>
-    </div>
-  );
+function toProductStatusLabel(status: ReportCatalogProduct["status"]) {
+  if (status === "Published") return "Dipublikasikan" as const;
+  if (status === "Archived") return "Diarsipkan" as const;
+  return "Draft" as const;
 }
 
 export default function AdminDashboardPage() {
   const { products, categories, orders } = useAdminReport();
-  const submissions = useAdminStore((s) => s.submissions);
 
   const [period, setPeriod] = useState<DashboardPeriod>(30);
-  const [subSortField, setSubSortField] = useState<"priority" | "kode" | "title" | "date" | "status">("priority");
-  const [subSortDir, setSubSortDir] = useState<"asc" | "desc">("asc");
+  const [productTab, setProductTab] = useState<ProductPerformanceTab>("bestseller");
   const [orderSortField, setOrderSortField] = useState<"id" | "buyer" | "date" | "total" | "payment">("date");
   const [orderSortDir, setOrderSortDir] = useState<"asc" | "desc">("desc");
   const startDate = dashboardShiftDate(REPORT_REFERENCE_DATE, -(period - 1));
@@ -169,50 +111,6 @@ export default function AdminDashboardPage() {
   const pendingPayments = orders.filter((o) => o.payment.status === "Belum dibayar");
   const totalVerifiedSales = allTimeAnalytics.summary.totalSales;
 
-  const submissionRows = useMemo<DashboardSubmissionRow[]>(() => {
-    const mapped = submissions.map((item) => ({
-      id: item.id,
-      kode: item.kode || item.id,
-      title: item.judulKarya,
-      date: item.createdAt?.slice(0, 10) || "",
-      author: item.penulis || "—",
-      category: item.kategori,
-      status: ({
-        menunggu: "Diterima",
-        diproses: "Diproses",
-        selesai: "Selesai",
-      } as const)[item.status],
-    }));
-
-    return [...mapped].sort((a, b) => {
-      if (subSortField === "priority") {
-        return (
-          dashboardSubmissionPriority[a.status] - dashboardSubmissionPriority[b.status] ||
-          b.date.localeCompare(a.date)
-        );
-      }
-
-      let cmp = 0;
-      if (subSortField === "kode") cmp = a.kode.localeCompare(b.kode, "id", { numeric: true });
-      else if (subSortField === "title") cmp = a.title.localeCompare(b.title, "id");
-      else if (subSortField === "date") cmp = a.date.localeCompare(b.date);
-      else if (subSortField === "status") {
-        cmp = dashboardSubmissionPriority[a.status] - dashboardSubmissionPriority[b.status];
-      }
-
-      return subSortDir === "asc" ? cmp : -cmp;
-    });
-  }, [submissions, subSortField, subSortDir]);
-
-  const submissionCounts = useMemo(
-    () => ({
-      Diterima: submissionRows.filter((item) => item.status === "Diterima").length,
-      Diproses: submissionRows.filter((item) => item.status === "Diproses").length,
-      Selesai: submissionRows.filter((item) => item.status === "Selesai").length,
-    }),
-    [submissionRows]
-  );
-
   const recentOrders = useMemo(() => {
     const latest = [...orders]
       .sort((a, b) => b.orderedAt.localeCompare(a.orderedAt))
@@ -220,7 +118,11 @@ export default function AdminDashboardPage() {
 
     return [...latest].sort((a, b) => {
       let cmp = 0;
-      if (orderSortField === "id") cmp = a.id.localeCompare(b.id, "id", { numeric: true });
+      if (orderSortField === "id") {
+        cmp = (a.orderNumber || a.id).localeCompare(b.orderNumber || b.id, "id", {
+          numeric: true,
+        });
+      }
       else if (orderSortField === "buyer") cmp = a.buyer.name.localeCompare(b.buyer.name, "id");
       else if (orderSortField === "date") cmp = a.orderedAt.localeCompare(b.orderedAt);
       else if (orderSortField === "total") cmp = getOrderTotal(a) - getOrderTotal(b);
@@ -230,16 +132,6 @@ export default function AdminDashboardPage() {
       return orderSortDir === "asc" ? cmp : -cmp;
     });
   }, [orders, orderSortField, orderSortDir]);
-
-  const handleSortSubmissions = (key: string) => {
-    const field = key as "kode" | "title" | "date" | "status";
-    if (subSortField === field) {
-      setSubSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
-    } else {
-      setSubSortField(field);
-      setSubSortDir(field === "date" ? "desc" : "asc");
-    }
-  };
 
   const handleSortOrders = (key: string) => {
     const field = key as "id" | "buyer" | "date" | "total" | "payment";
@@ -251,74 +143,127 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const bestSellingProducts = useMemo(
-    () => allTimeAnalytics.productPerformance.filter((item) => item.unitsSold > 0).slice(0, 3),
-    [allTimeAnalytics]
-  );
+  const bestSellingProductRows = useMemo<DashboardProductRowItem[]>(() => {
+    return allTimeAnalytics.productPerformance
+      .filter((item) => item.unitsSold > 0)
+      .slice(0, 5)
+      .flatMap((item) => {
+        const product = products.find((p) => p.id === item.productId);
+        if (!product) return [];
+        return [
+          {
+            id: product.id,
+            product,
+            statusLabel: toProductStatusLabel(product.status),
+            unitsSold: item.unitsSold,
+            totalSales: item.totalSales,
+            updated: product.updated || "",
+          },
+        ];
+      });
+  }, [allTimeAnalytics, products]);
 
-  const latestPublishedProducts = useMemo(
-    () =>
-      [...publishedProducts]
-        .sort((a, b) => (b.updated || "").localeCompare(a.updated || ""))
-        .slice(0, 3),
-    [publishedProducts]
-  );
+  const latestPublishedProductRows = useMemo<DashboardProductRowItem[]>(() => {
+    return [...publishedProducts]
+      .sort((a, b) => (b.updated || "").localeCompare(a.updated || ""))
+      .slice(0, 5)
+      .map((product) => {
+        const performance = allTimeAnalytics.productPerformance.find(
+          (item) => item.productId === product.id
+        );
+        return {
+          id: product.id,
+          product,
+          statusLabel: toProductStatusLabel(product.status),
+          unitsSold: performance?.unitsSold ?? 0,
+          totalSales: performance?.totalSales ?? 0,
+          updated: product.updated || "",
+        };
+      });
+  }, [publishedProducts, allTimeAnalytics]);
 
-  const submissionColumns: AdminTableColumn<DashboardSubmissionRow>[] = [
+  const activeProductRows =
+    productTab === "bestseller" ? bestSellingProductRows : latestPublishedProductRows;
+
+  const productPerformanceColumns: AdminTableColumn<DashboardProductRowItem>[] = [
     {
-      key: "kode",
-      header: "ID Pengajuan",
-      sortKey: "kode",
-      cellClassName: "whitespace-nowrap font-medium text-slate-900",
-      render: (item) => (
-        <Link
-          href={`/admin/pengajuan/${item.id}`}
-          className="text-slate-900 hover:text-blue-700 hover:underline"
-        >
-          {item.kode}
-        </Link>
+      key: "product",
+      header: "Produk",
+      cellClassName: "min-w-[260px]",
+      render: ({ product }) => (
+        <div className="flex items-center gap-3">
+          <div className="relative h-12 w-9 shrink-0 overflow-hidden rounded border border-slate-200 bg-slate-100">
+            <BookCover
+              src={product.cover}
+              alt={`Sampul ${product.title}`}
+              fill
+              className="object-cover"
+              sizes="36px"
+            />
+          </div>
+          <div className="min-w-0">
+            <Link
+              href={`/admin/products/${product.slug || product.id}/edit`}
+              className="line-clamp-1 font-medium text-slate-900 transition-colors hover:text-blue-700"
+              title={product.title}
+            >
+              {product.title}
+            </Link>
+            <p className="line-clamp-1 text-xs text-slate-600">{product.author || "—"}</p>
+          </div>
+        </div>
       ),
     },
     {
-      key: "title",
-      header: "Judul Karya",
-      sortKey: "title",
-      cellClassName: "max-w-sm",
-      render: (item) => (
-        <Link
-          href={`/admin/pengajuan/${item.id}`}
-          className="line-clamp-1 font-medium text-slate-900 transition-colors hover:text-blue-700"
-          title={item.title}
-        >
-          {item.title}
-        </Link>
-      ),
-    },
-    {
-      key: "date",
-      header: "Tanggal Pengajuan",
-      sortKey: "date",
-      cellClassName: "whitespace-nowrap tabular-nums text-slate-700",
-      render: (item) => formatDashboardDate(item.date),
+      key: "category",
+      header: "Kategori",
+      cellClassName: "whitespace-nowrap text-slate-700",
+      render: ({ product }) => product.category || "—",
     },
     {
       key: "status",
-      header: "Status Pengajuan",
-      sortKey: "status",
+      header: "Status",
       cellClassName: "whitespace-nowrap",
-      render: (item) => <StatusBadge status={item.status} domain="submission" />,
+      render: ({ statusLabel }) => <StatusBadge status={statusLabel} domain="product" />,
+    },
+    {
+      key: "price",
+      header: "Harga",
+      numeric: true,
+      cellClassName: "whitespace-nowrap font-medium text-slate-900",
+      render: ({ product }) => formatCurrency(product.price),
+    },
+    {
+      key: "unitsSold",
+      header: "Terjual",
+      numeric: true,
+      cellClassName: "whitespace-nowrap font-medium text-slate-900",
+      render: ({ unitsSold }) => `${unitsSold} unit`,
+    },
+    {
+      key: productTab === "bestseller" ? "totalSales" : "updated",
+      header: productTab === "bestseller" ? "Nilai Penjualan" : "Diperbarui",
+      numeric: productTab === "bestseller",
+      cellClassName:
+        productTab === "bestseller"
+          ? "whitespace-nowrap font-medium text-slate-900"
+          : "whitespace-nowrap tabular-nums text-slate-700",
+      render: (item) =>
+        productTab === "bestseller"
+          ? formatCurrency(item.totalSales)
+          : formatDashboardDate(item.updated),
     },
     {
       key: "aksi",
       header: "Aksi",
       align: "right",
       cellClassName: "whitespace-nowrap",
-      render: (item) => (
+      render: ({ product }) => (
         <Link
-          href={`/admin/pengajuan/${item.id}`}
+          href={`/admin/products/${product.slug || product.id}/edit`}
           className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 hover:underline"
         >
-          Lihat detail <ChevronRight className="size-3.5" />
+          Ubah <ChevronRight className="size-3.5" />
         </Link>
       ),
     },
@@ -332,10 +277,11 @@ export default function AdminDashboardPage() {
       cellClassName: "whitespace-nowrap",
       render: (order) => (
         <Link
-          href={`/admin/pesanan/${order.id}`}
+          href={`/admin/orders/${order.orderNumber || order.id}`}
+          title={order.id}
           className="font-mono text-xs font-medium text-blue-700 hover:underline"
         >
-          {order.id}
+          {order.orderNumber || order.id}
         </Link>
       ),
     },
@@ -388,7 +334,7 @@ export default function AdminDashboardPage() {
       cellClassName: "whitespace-nowrap",
       render: (order) => (
         <Link
-          href={`/admin/pesanan/${order.id}`}
+          href={`/admin/orders/${order.orderNumber || order.id}`}
           className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 hover:underline"
         >
           Detail <ChevronRight className="size-3.5" />
@@ -440,7 +386,7 @@ export default function AdminDashboardPage() {
           />
           <KpiStatCard
             label="Total Penjualan"
-            value={formatCompactRupiah(totalVerifiedSales)}
+            value={formatCurrency(totalVerifiedSales)}
             helper="Pembayaran terverifikasi"
             icon={TrendingUp}
             iconTone="emerald"
@@ -455,50 +401,7 @@ export default function AdminDashboardPage() {
         </div>
       </section>
 
-      {/* Section 2: Ringkasan Pengajuan */}
-      <section aria-label="Ringkasan pengajuan publikasi" className="space-y-4">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-base font-medium leading-6 text-slate-900">
-              Ringkasan Pengajuan Publikasi
-            </h2>
-            <p className="text-xs leading-5 text-slate-600">
-              Pengajuan karya dari LPPM, diprioritaskan berdasarkan kebutuhan tindak lanjut.
-            </p>
-          </div>
-          <Link
-            href="/admin/pengajuan"
-            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 hover:underline"
-          >
-            Lihat semua pengajuan <ChevronRight className="size-3.5" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <KpiStatCard label="Total Pengajuan" value={submissionRows.length} />
-          <KpiStatCard label="Diterima" value={submissionCounts.Diterima} />
-          <KpiStatCard label="Diproses" value={submissionCounts.Diproses} />
-          <KpiStatCard label="Selesai" value={submissionCounts.Selesai} />
-        </div>
-
-        <SectionCard
-          title="Pengajuan Terbaru"
-          description="Pengajuan yang memerlukan perhatian admin ditampilkan lebih dahulu."
-        >
-          <AdminDataTable
-            columns={submissionColumns}
-            data={submissionRows.slice(0, 5)}
-            rowKey={(item) => item.id}
-            sortField={subSortField === "priority" ? undefined : subSortField}
-            sortDirection={subSortDir}
-            onSort={handleSortSubmissions}
-            emptyMessage="Belum ada pengajuan publikasi."
-            striped
-          />
-        </SectionCard>
-      </section>
-
-      {/* Section 3: Performa Penjualan */}
+      {/* Section 2: Performa Penjualan */}
       <section aria-label="Performa penjualan" className="space-y-4">
         <div>
           <h2 className="text-base font-medium leading-6 text-slate-900">Performa Penjualan</h2>
@@ -614,7 +517,7 @@ export default function AdminDashboardPage() {
             </p>
           </div>
           <Link
-            href="/admin/pesanan"
+            href="/admin/orders"
             className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 hover:underline"
           >
             Kelola pesanan <ChevronRight className="size-3.5" />
@@ -638,7 +541,7 @@ export default function AdminDashboardPage() {
         </SectionCard>
       </section>
 
-      {/* Section 5: Performa Produk */}
+      {/* Section 4: Performa Produk */}
       <section aria-label="Performa produk" className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div>
@@ -648,67 +551,73 @@ export default function AdminDashboardPage() {
             </p>
           </div>
           <Link
-            href="/admin/produk"
+            href="/admin/products"
             className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 hover:underline"
           >
             Lihat katalog <ChevronRight className="size-3.5" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <SectionCard
-            title="Produk Terlaris"
-            description="Berdasarkan unit dari transaksi terverifikasi."
-          >
+        <SectionCard className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
             <div>
-              {bestSellingProducts.map((item) => {
-                const product = products.find((p) => p.id === item.productId);
-                if (!product) return null;
-                return (
-                  <DashboardProductRow
-                    key={product.id}
-                    product={product}
-                    metricValue={`${item.unitsSold} unit`}
-                    metricLabel="terjual"
-                    helper={`${formatCurrency(item.totalSales)} nilai penjualan`}
-                  />
-                );
-              })}
-              {bestSellingProducts.length === 0 && (
-                <p className="py-6 text-center text-xs text-slate-600">
-                  Belum ada data penjualan terverifikasi.
-                </p>
-              )}
+              <h3 className="text-sm font-medium text-slate-900">
+                {productTab === "bestseller" ? "Produk Terlaris" : "Terbaru Dipublikasikan"}
+              </h3>
+              <p className="text-xs text-slate-600">
+                {productTab === "bestseller"
+                  ? "Urutan unit terjual terbanyak dari transaksi terverifikasi."
+                  : "Produk publikasi aktif dengan pembaruan paling baru."}
+              </p>
             </div>
-          </SectionCard>
 
-          <SectionCard
-            title="Terbaru Dipublikasikan"
-            description="Produk dengan status publikasi aktif dan tanggal pembaruan terbaru."
-          >
-            <div>
-              {latestPublishedProducts.map((product) => {
-                const performance = allTimeAnalytics.productPerformance.find(
-                  (item) => item.productId === product.id
-                );
-                return (
-                  <DashboardProductRow
-                    key={product.id}
-                    product={product}
-                    metricValue={`${performance?.unitsSold ?? 0} unit`}
-                    metricLabel="terjual"
-                    helper={`Diperbarui ${formatDashboardDate(product.updated || "")}`}
-                  />
-                );
-              })}
-              {latestPublishedProducts.length === 0 && (
-                <p className="py-6 text-center text-xs text-slate-600">
-                  Belum ada produk yang dipublikasikan.
-                </p>
-              )}
+            <div
+              className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1 text-xs font-medium"
+              role="tablist"
+              aria-label="Pilih tampilan performa produk"
+            >
+              {(
+                [
+                  {
+                    key: "bestseller",
+                    label: `Terlaris (${bestSellingProductRows.length})`,
+                  },
+                  {
+                    key: "latest",
+                    label: `Terbaru Dipublikasikan (${latestPublishedProductRows.length})`,
+                  },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={productTab === tab.key}
+                  onClick={() => setProductTab(tab.key)}
+                  className={`rounded-md px-3 py-1.5 transition-all ${
+                    productTab === tab.key
+                      ? "bg-white font-medium text-blue-700 shadow-xs"
+                      : "text-slate-700 hover:text-slate-900"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
-          </SectionCard>
-        </div>
+          </div>
+
+          <AdminDataTable
+            columns={productPerformanceColumns}
+            data={activeProductRows}
+            rowKey={(item) => String(item.id)}
+            emptyMessage={
+              productTab === "bestseller"
+                ? "Belum ada data penjualan terverifikasi."
+                : "Belum ada produk yang dipublikasikan."
+            }
+            striped
+          />
+        </SectionCard>
       </section>
 
       {/* Section 6: Akses Cepat */}
@@ -722,11 +631,11 @@ export default function AdminDashboardPage() {
 
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
           {[
-            { href: "/admin/produk/buat", label: "Tambah Produk", icon: Plus },
-            { href: "/admin/produk", label: "Kelola Produk", icon: BookOpen },
-            { href: "/admin/kategori", label: "Kelola Kategori", icon: FolderTree },
-            { href: "/admin/pesanan", label: "Kelola Pesanan", icon: ShoppingBag },
-            { href: "/admin/laporan", label: "Laporan Penjualan", icon: TrendingUp },
+            { href: "/admin/products/new", label: "Tambah Produk", icon: Plus },
+            { href: "/admin/products", label: "Kelola Produk", icon: BookOpen },
+            { href: "/admin/categories", label: "Kelola Kategori", icon: FolderTree },
+            { href: "/admin/orders", label: "Kelola Pesanan", icon: ShoppingBag },
+            { href: "/admin/reports", label: "Laporan Penjualan", icon: TrendingUp },
           ].map((item) => {
             const Icon = item.icon;
             return (

@@ -6,7 +6,12 @@ import {
   AdminContentSkeleton,
   AdminShellSkeleton,
 } from "@/components/admin/admin-loading-skeleton";
-import { adminToken, loadAdminPage, useAdminStore } from "@/stores/admin-store";
+import {
+  adminToken,
+  hasCachedAdminData,
+  loadAdminPage,
+  useAdminStore,
+} from "@/stores/admin-store";
 
 interface AdminGuardProps {
   children: React.ReactNode;
@@ -20,6 +25,7 @@ export function AdminGuard({ children, renderShell }: AdminGuardProps) {
   const [errorState, setErrorState] = useState<{ path: string; message: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const user = useAdminStore((state) => state.user);
+  const hasCache = useAdminStore((state) => hasCachedAdminData(path, state));
   const error = errorState?.path === path ? errorState.message : "";
 
   useEffect(() => {
@@ -38,7 +44,9 @@ export function AdminGuard({ children, renderShell }: AdminGuardProps) {
       .catch((err) => {
         if (controller.signal.aborted) return;
         if (!adminToken()) router.replace("/admin/login");
-        else setErrorState({ path, message: err.message });
+        else if (!hasCachedAdminData(path, useAdminStore.getState())) {
+          setErrorState({ path, message: err.message });
+        }
       });
     return () => controller.abort();
   }, [path, router, attempt]);
@@ -70,7 +78,9 @@ export function AdminGuard({ children, renderShell }: AdminGuardProps) {
     return <AdminShellSkeleton path={path} />;
   }
 
-  const mainContent = error ? (
+  const isReady = hasCache || loadedPath === path;
+
+  const mainContent = error && !hasCache ? (
     <div
       role="alert"
       className="rounded-xl border border-rose-200 bg-white p-6 text-sm text-slate-700"
@@ -87,7 +97,7 @@ export function AdminGuard({ children, renderShell }: AdminGuardProps) {
         Coba lagi
       </button>
     </div>
-  ) : loadedPath !== path ? (
+  ) : !isReady ? (
     <AdminContentSkeleton path={path} />
   ) : (
     children

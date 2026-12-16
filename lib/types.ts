@@ -7,6 +7,7 @@ export interface SubmissionAsset {
   tipe: string;
   ukuran: string;
   url?: string;
+  isPreview?: boolean;
 }
 
 export interface PublishSubmission {
@@ -57,6 +58,7 @@ export interface Category {
 
 export interface Book {
   id: string;
+  slug?: string;
   judul: string;
   penulis: string;
   harga: number;
@@ -107,9 +109,13 @@ export interface OrderItemProduct {
 
 export interface Order {
   id: string;
+  orderNumber?: string;
   items: CartItem[];
   subtotal: number;
+  shippingFee?: number;
+  adminFee?: number;
   biayaLayanan: number;
+  discountTotal?: number;
   shipping?: {status?: string; courier?: string; trackingNumber?: string; history: {time: string; label: string; location?: string}[]};
   payment?: { status: string; paidAt?: string };
   paidAt?: string;

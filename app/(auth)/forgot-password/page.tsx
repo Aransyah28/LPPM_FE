@@ -2,11 +2,12 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Mail } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+
+import { BackNavLink } from "@/components/shared/back-nav-link";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -48,19 +49,22 @@ export default function ForgotPasswordPage() {
       return;
     }
 
-    router.push(`/verifikasi-otp?email=${encodeURIComponent(values.email)}`);
+    router.push(`/verify-otp?email=${encodeURIComponent(values.email)}`);
   };
 
   return (
     <Card className="w-full rounded-xl border border-border bg-background shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.05),0px_4px_6px_-4px_rgba(0,0,0,0.05)]">
       <CardContent className="space-y-8 p-8">
-        <div className="space-y-2 text-center">
-          <h1 className="text-3xl font-semibold tracking-[-0.01em] text-foreground">
-            Lupa Kata Sandi
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Masukkan email untuk mendapatkan kode OTP reset kata sandi
-          </p>
+        <div className="flex items-start gap-3">
+          <BackNavLink href="/login" label="Kembali ke Login" className="mt-1" />
+          <div className="flex-1 space-y-2 pr-9 text-center">
+            <h1 className="text-3xl font-semibold tracking-[-0.01em] text-foreground">
+              Lupa Kata Sandi
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Masukkan email untuk mendapatkan kode OTP reset kata sandi
+            </p>
+          </div>
         </div>
         <Alert>
           <AlertTitle>Mode Simulasi</AlertTitle>
@@ -95,11 +99,6 @@ export default function ForgotPasswordPage() {
             </Button>
           </form>
         </Form>
-        <p className="text-center text-sm text-muted-foreground">
-          <Link href="/login" className="font-medium text-primary hover:underline">
-            Kembali
-          </Link>
-        </p>
       </CardContent>
     </Card>
   );

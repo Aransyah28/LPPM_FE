@@ -3,17 +3,17 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
 function getSkeletonVariant(path: string): "dashboard" | "detail" | "form" | "table" {
-  if (path === "/admin" || path === "/admin/" || path.startsWith("/admin/laporan")) {
+  if (path === "/admin" || path === "/admin/" || path.startsWith("/admin/reports")) {
     return "dashboard";
   }
   if (
-    path.startsWith("/admin/produk/buat") ||
-    path.startsWith("/admin/produk/ubah") ||
-    path.startsWith("/admin/pengaturan")
+    path.startsWith("/admin/products/new") ||
+    /^\/admin\/products\/[^/]+\/edit/.test(path) ||
+    path.startsWith("/admin/settings")
   ) {
     return "form";
   }
-  if (path.startsWith("/admin/pengajuan/") || path.startsWith("/admin/pesanan/")) {
+  if (path.startsWith("/admin/submissions/") || path.startsWith("/admin/orders/")) {
     return "detail";
   }
   return "table";

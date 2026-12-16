@@ -3,6 +3,8 @@
 import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 
+import { cn } from "@/lib/utils";
+
 type BackNavLinkProps = {
     href: string;
     label?: string;
@@ -25,12 +27,14 @@ export function BackNavLink({ href, label = "Kembali", className }: BackNavLinkP
         <button
             type="button"
             onClick={handleBack}
-            className={
-                className ?? "inline-flex items-center gap-1 text-sm font-medium text-black"
-            }
+            aria-label={label}
+            title={label}
+            className={cn(
+                "inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 shadow-xs transition-colors hover:bg-slate-50 hover:text-slate-900",
+                className
+            )}
         >
-            <ArrowLeft className="size-4" />
-            {label}
+            <ArrowLeft className="size-4" aria-hidden="true" />
         </button>
     );
 }

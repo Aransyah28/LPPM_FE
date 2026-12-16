@@ -125,7 +125,7 @@ export default function LoginPage() {
         </Form>
         <div className="text-center text-sm text-muted-foreground">
           Belum punya akun?{" "}
-          <Link href="/daftar" className="font-medium text-primary hover:underline">
+          <Link href="/register" className="font-medium text-primary hover:underline">
             Daftar sekarang
           </Link>
         </div>

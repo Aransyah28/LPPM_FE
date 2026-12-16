@@ -13,7 +13,7 @@ export function AdminGuestGuard({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (hydrated && signedIn) {
-      router.replace("/admin/pengajuan");
+      router.replace("/admin");
     }
   }, [signedIn, hydrated, router]);
 

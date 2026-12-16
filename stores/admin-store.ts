@@ -2,11 +2,22 @@
 
 import { create } from "zustand";
 import { apiRequest } from "@/lib/api";
-import type { Book, Category, Order, PublishSubmission } from "@/lib/types";
+import { fileToBase64, inferUploadMimeType } from "@/lib/file";
+import type { Book, Category, Order, PublishSubmission, PublishSubmissionStatus } from "@/lib/types";
 
 type Profile = { id: string; nama: string; email: string; role: "admin" | "user" };
+type ResourceKey = "books" | "categories" | "orders" | "submissions";
+
+const CACHE_TTL_MS = 30_000;
 const sessionKey = "lppm-admin-session";
-const empty = { user: null as Profile | null, books: [] as Book[], categories: [] as Category[], orders: [] as Order[], submissions: [] as PublishSubmission[] };
+const empty = {
+  user: null as Profile | null,
+  books: [] as Book[],
+  categories: [] as Category[],
+  orders: [] as Order[],
+  submissions: [] as PublishSubmission[],
+  fetchedAt: {} as Partial<Record<ResourceKey, number>>,
+};
 export const useAdminStore = create(() => ({ ...empty }));
 
 export function adminToken() {
@@ -15,7 +26,7 @@ export function adminToken() {
 
 export function logoutAdmin() {
   sessionStorage.removeItem(sessionKey);
-  useAdminStore.setState(empty);
+  useAdminStore.setState({ ...empty, fetchedAt: {} });
 }
 
 async function adminRequest<T>(path: string, method = "GET", body?: unknown, signal?: AbortSignal) {
@@ -37,7 +48,7 @@ export async function loginAdmin(email: string, password: string) {
     return {ok:false, message:res.message || "Login admin gagal."};
   }
   sessionStorage.setItem(sessionKey, res.data.token);
-  useAdminStore.setState({ ...empty, user: res.data.user });
+  useAdminStore.setState({ ...empty, fetchedAt: {}, user: res.data.user });
   return {ok:true, message:"Login berhasil."};
 }
 
@@ -53,53 +64,255 @@ async function loadList<T>(path: string, paged: boolean, signal: AbortSignal) {
   }
 }
 
-export async function loadAdminPage(path: string, signal: AbortSignal) {
+function getPageRequirements(path: string): Record<ResourceKey, boolean> {
+  const overview = path === "/admin" || path === "/admin/reports";
+  const products = path.startsWith("/admin/products");
+  const productEdit = /^\/admin\/products\/[^/]+\/edit/.test(path);
+  return {
+    books: overview || (products && path !== "/admin/products/new"),
+    categories: overview || products || path === "/admin/categories",
+    orders: overview || path.startsWith("/admin/orders"),
+    submissions:
+      path.startsWith("/admin/submissions") ||
+      path === "/admin/products/new" ||
+      productEdit,
+  };
+}
+
+export function hasCachedAdminData(
+  path: string,
+  state: ReturnType<typeof useAdminStore.getState>,
+): boolean {
+  if (state.user?.role !== "admin") return false;
+  const reqs = getPageRequirements(path);
+  return (Object.keys(reqs) as ResourceKey[]).every(
+    (key) => !reqs[key] || Boolean(state.fetchedAt[key]),
+  );
+}
+
+export async function loadAdminPage(path: string, signal: AbortSignal, force = false) {
   const token = adminToken();
-  const profile = await adminRequest<Profile>("/auth/me","GET",undefined,signal);
-  if (!profile.ok || !("data" in profile) || profile.data?.role !== "admin") {
-    if (profile.ok) logoutAdmin();
-    throw new Error(profile.message);
+  const state = useAdminStore.getState();
+  const reqs = getPageRequirements(path);
+  const now = Date.now();
+  const shouldFetch = (key: ResourceKey) =>
+    reqs[key] && (force || !state.fetchedAt[key] || now - (state.fetchedAt[key] ?? 0) > CACHE_TTL_MS);
+
+  const needsProfile = state.user?.role !== "admin";
+  const fetchBooks = shouldFetch("books");
+  const fetchCategories = shouldFetch("categories");
+  const fetchOrders = shouldFetch("orders");
+  const fetchSubmissions = shouldFetch("submissions");
+
+  if (!needsProfile && !fetchBooks && !fetchCategories && !fetchOrders && !fetchSubmissions) {
+    return;
   }
-  const overview = path === "/admin" || path === "/admin/laporan";
-  const products = path.startsWith("/admin/produk");
-  const needsBooks = overview || (products && path !== "/admin/produk/buat");
-  const needsCategories = overview || products || path === "/admin/kategori";
-  const [books, categories, orders, submissions] = await Promise.all([
-    needsBooks && loadList<Book>("/admin/books", true, signal),
-    needsCategories && loadList<Category>("/admin/categories", false, signal),
-    (overview || path.startsWith("/admin/pesanan")) && loadList<Order>("/admin/orders", true, signal),
-    (path === "/admin" || path.startsWith("/admin/pengajuan") || path === "/admin/produk/buat") && loadList<PublishSubmission>("/admin/submissions", true, signal),
+
+  const [profileRes, books, categories, orders, submissions] = await Promise.all([
+    needsProfile ? adminRequest<Profile>("/auth/me", "GET", undefined, signal) : Promise.resolve(null),
+    fetchBooks ? loadList<Book>("/admin/books", true, signal) : Promise.resolve(null),
+    fetchCategories ? loadList<Category>("/admin/categories", false, signal) : Promise.resolve(null),
+    fetchOrders ? loadList<Order>("/admin/orders", true, signal) : Promise.resolve(null),
+    fetchSubmissions ? loadList<PublishSubmission>("/admin/submissions", true, signal) : Promise.resolve(null),
   ]);
+
+  if (profileRes) {
+    if (!profileRes.ok || !("data" in profileRes) || profileRes.data?.role !== "admin") {
+      if (profileRes.ok) logoutAdmin();
+      throw new Error(profileRes.message);
+    }
+  }
+
   if (signal.aborted || token !== adminToken()) return;
-  useAdminStore.setState({user: profile.data, ...(books && {books}), ...(categories && {categories}),
-    ...(orders && {orders}), ...(submissions && {submissions})});
+
+  const syncedAt = Date.now();
+  useAdminStore.setState((prev) => ({
+    ...(profileRes && "data" in profileRes && profileRes.data ? { user: profileRes.data } : {}),
+    ...(books ? { books } : {}),
+    ...(categories ? { categories } : {}),
+    ...(orders ? { orders } : {}),
+    ...(submissions ? { submissions } : {}),
+    fetchedAt: {
+      ...prev.fetchedAt,
+      ...(books ? { books: syncedAt } : {}),
+      ...(categories ? { categories: syncedAt } : {}),
+      ...(orders ? { orders: syncedAt } : {}),
+      ...(submissions ? { submissions: syncedAt } : {}),
+    },
+  }));
+}
+
+export async function updateSubmissionStatus(id: string, status: PublishSubmissionStatus) {
+  const res = await adminRequest<PublishSubmission>(
+    `/admin/submissions/${id}/status`,
+    "PATCH",
+    { status },
+  );
+  if (res.ok && "data" in res && res.data) {
+    const saved = res.data;
+    useAdminStore.setState((prev) => ({
+      submissions: prev.submissions.map((item) => (item.id === saved.id ? saved : item)),
+      fetchedAt: { ...prev.fetchedAt, submissions: Date.now() },
+    }));
+  }
+  return res;
 }
 
 export const changeAdminPassword = (currentPassword: string, newPassword: string) =>
-  adminRequest("/admin/password", "PATCH", { currentPassword, newPassword });
+  adminRequest("/profile/password", "PATCH", { currentPassword, newPassword });
 
 async function saveBook(path: string, method: string, body: Partial<Book>) {
   const res = await adminRequest<Book>(path, method, body);
   if (res.ok && "data" in res && res.data) {
     const saved = res.data;
-    useAdminStore.setState(({books}) => ({books: [saved, ...books.filter(book => book.id !== saved.id)]}));
+    useAdminStore.setState((prev) => ({
+      books: [saved, ...prev.books.filter(book => book.id !== saved.id)],
+      fetchedAt: { ...prev.fetchedAt, books: Date.now() },
+    }));
   }
   return res;
 }
 export const addBook = (book: Omit<Book, "id">) => saveBook("/admin/books", "POST", book);
-export const updateBook = (id: string, updates: Partial<Book>) => saveBook("/admin/books/" + id, "PUT", updates);
+export const updateBook = (id: string, updates: Partial<Book>) => saveBook("/admin/books/" + id, "PATCH", updates);
 export const setProductStatus = (id: string, status: Book["status"]) => saveBook("/admin/books/" + id + "/status", "PATCH", {status});
+
+export async function uploadAdminProductImages(files: File[]) {
+  if (files.length === 0) {
+    return { ok: false, urls: [] as string[], message: "Tidak ada gambar yang dipilih." };
+  }
+
+  try {
+    const encodedFiles = await Promise.all(
+      files.map(async (file) => ({
+        filename: file.name,
+        mimeType: inferUploadMimeType(file),
+        contentBase64: await fileToBase64(file),
+      })),
+    );
+
+    const res = await adminRequest<{ urls: string[] }>("/admin/uploads/product-images", "POST", {
+      files: encodedFiles,
+    });
+    if (!res.ok || !("data" in res) || !res.data?.urls) {
+      return { ok: false, urls: [] as string[], message: res.message };
+    }
+    return { ok: true, urls: res.data.urls, message: res.message };
+  } catch (error) {
+    return {
+      ok: false,
+      urls: [] as string[],
+      message: error instanceof Error ? error.message : "Gagal membaca file gambar.",
+    };
+  }
+}
 
 async function saveCategory(id: string | null, method: string, body?: Omit<Category,"id">) {
   const res = await adminRequest<Category>("/admin/categories" + (id ? "/" + id : ""), method, body);
   if (res.ok) {
     const saved = "data" in res && res.data;
-    useAdminStore.setState(({categories}) => ({categories: [
-      ...categories.filter(category => category.id !== id), ...(saved ? [saved] : []),
-    ]}));
+    useAdminStore.setState((prev) => ({
+      categories: [
+        ...prev.categories.filter(category => category.id !== id), ...(saved ? [saved] : []),
+      ],
+      fetchedAt: { ...prev.fetchedAt, categories: Date.now() },
+    }));
   }
   return res;
 }
 export const addCategory = (data: Omit<Category,"id">) => saveCategory(null, "POST", data);
-export const updateCategory = (id: string, data: Omit<Category,"id">) => saveCategory(id, "PUT", data);
+export const updateCategory = (id: string, data: Omit<Category,"id">) => saveCategory(id, "PATCH", data);
 export const deleteCategory = (id: string) => saveCategory(id, "DELETE");
+
+export interface AdminSubmissionStreamEvent {
+  id: string;
+  kode: string;
+  judulKarya: string;
+  createdAt: string;
+}
+
+export function subscribeAdminSubmissionStream(
+  onCreated: (event: AdminSubmissionStreamEvent) => void,
+): () => void {
+  const apiBase =
+    process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:8000/api/v1";
+  let closed = false;
+  let controller: AbortController | null = null;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const scheduleReconnect = () => {
+    if (closed || retryTimer) return;
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      void connect();
+    }, 4000);
+  };
+
+  const connect = async () => {
+    if (closed) return;
+    const token = adminToken();
+    if (!token) return;
+
+    controller = new AbortController();
+    try {
+      const response = await fetch(`${apiBase}/admin/submissions/stream`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "text/event-stream",
+        },
+        signal: controller.signal,
+      });
+
+      if (!response.ok || !response.body) {
+        if (response.status === 401 || response.status === 403) return;
+        scheduleReconnect();
+        return;
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (!closed) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const blocks = buffer.split("\n\n");
+        buffer = blocks.pop() ?? "";
+
+        for (const block of blocks) {
+          let eventName = "message";
+          let dataLine = "";
+          for (const line of block.split("\n")) {
+            if (line.startsWith("event:")) {
+              eventName = line.slice(6).trim();
+            } else if (line.startsWith("data:")) {
+              dataLine = line.slice(5).trim();
+            }
+          }
+
+          if (eventName === "submission-created" && dataLine) {
+            try {
+              onCreated(JSON.parse(dataLine) as AdminSubmissionStreamEvent);
+            } catch {
+              // ignore malformed SSE event payload
+            }
+          }
+        }
+      }
+    } catch {
+      // AbortError on unmount or transient network error
+    }
+
+    scheduleReconnect();
+  };
+
+  void connect();
+
+  return () => {
+    closed = true;
+    if (retryTimer) clearTimeout(retryTimer);
+    controller?.abort();
+  };
+}

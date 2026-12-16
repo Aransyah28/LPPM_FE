@@ -1,11 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+
+import { BackNavLink } from "@/components/shared/back-nav-link";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -65,13 +66,16 @@ export default function ResetPasswordPage() {
   return (
     <Card className="w-full rounded-xl border border-border bg-background shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.05),0px_4px_6px_-4px_rgba(0,0,0,0.05)]">
       <CardContent className="space-y-8 p-8">
-        <div className="space-y-2 text-center">
-          <h1 className="text-3xl font-semibold tracking-[-0.01em] text-foreground">
-            Reset Kata Sandi
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Buat kata sandi baru untuk akun kamu
-          </p>
+        <div className="flex items-start gap-3">
+          <BackNavLink href="/login" label="Kembali ke Login" className="mt-1" />
+          <div className="flex-1 space-y-2 pr-9 text-center">
+            <h1 className="text-3xl font-semibold tracking-[-0.01em] text-foreground">
+              Reset Kata Sandi
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Buat kata sandi baru untuk akun kamu
+            </p>
+          </div>
         </div>
         <Form {...form}>
           <form className="space-y-6" onSubmit={form.handleSubmit(onSubmit)}>
@@ -131,11 +135,6 @@ export default function ResetPasswordPage() {
             </Button>
           </form>
         </Form>
-        <p className="text-center text-sm text-muted-foreground">
-          <Link href="/login" className="font-medium text-primary hover:underline">
-            Kembali
-          </Link>
-        </p>
       </CardContent>
     </Card>
   );

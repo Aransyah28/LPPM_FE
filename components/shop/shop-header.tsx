@@ -66,10 +66,10 @@ export function ShopHeader() {
             Beranda
           </Link>
           <Link
-            href="/etalase"
+            href="/catalog"
             className={cn(
               "pb-1 text-sm font-medium transition-colors",
-              pathname === "/etalase"
+              pathname === "/catalog"
                 ? "border-b-2 border-primary text-primary"
                 : "border-b-2 border-transparent text-black hover:border-primary hover:text-primary"
             )}
@@ -84,18 +84,18 @@ export function ShopHeader() {
             size="icon-sm"
             className="text-slate-700 hover:bg-slate-100 lg:hidden"
             aria-label="Cari"
-            onClick={() => router.push("/etalase")}
+            onClick={() => router.push("/catalog")}
           >
             <Search className="size-4" />
           </Button>
 
           {isLoggedIn ? (
             <Link
-              href="/keranjang"
+              href="/cart"
               className={cn(
                 buttonVariants({ variant: "ghost", size: "icon-sm" }),
                 "relative size-10 rounded-full transition-colors",
-                pathname === "/keranjang"
+                pathname === "/cart"
                   ? "bg-primary/10 text-primary"
                   : "text-slate-700 hover:bg-slate-100 hover:text-primary"
               )}
@@ -126,14 +126,14 @@ export function ShopHeader() {
                 className="w-52 rounded-xl border border-border bg-background p-1.5 shadow-[0px_12px_24px_-12px_rgba(15,23,42,0.22)]"
               >
                 <DropdownMenuItem
-                  onClick={() => router.push("/profil")}
+                  onClick={() => router.push("/profile")}
                   className="cursor-pointer rounded-lg px-3 py-2.5 text-sm font-medium text-foreground focus:bg-muted focus:text-foreground"
                 >
                   <UserCircle className="size-4" />
                   Profil
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  onClick={() => router.push("/lacak-pesanan")}
+                  onClick={() => router.push("/orders")}
                   className="mt-1 cursor-pointer rounded-lg px-3 py-2.5 text-sm font-medium text-foreground focus:bg-muted focus:text-foreground"
                 >
                   <ClipboardList className="size-4" />

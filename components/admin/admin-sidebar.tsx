@@ -23,15 +23,30 @@ import { cn } from "@/lib/utils";
 
 interface AdminSidebarProps {
   className?: string;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
-export function AdminSidebar({ className }: AdminSidebarProps) {
+export function AdminSidebar({
+  className,
+  isCollapsed: controlledCollapsed,
+  onToggleCollapse,
+}: AdminSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const currentUser = useAdminStore(state => state.user);
 
   const [isKatalogOpen, setIsKatalogOpen] = useState(true);
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [internalCollapsed, setInternalCollapsed] = useState(false);
+  const isCollapsed = controlledCollapsed ?? internalCollapsed;
+
+  const handleToggleCollapse = () => {
+    if (onToggleCollapse) {
+      onToggleCollapse();
+    } else {
+      setInternalCollapsed((prev) => !prev);
+    }
+  };
 
   const handleLogout = () => {
     logoutAdmin();
@@ -41,7 +56,7 @@ export function AdminSidebar({ className }: AdminSidebarProps) {
   return (
     <aside
       className={cn(
-        "flex h-screen flex-col border-r border-slate-200/80 bg-white select-none shrink-0 transition-all duration-200",
+        "fixed inset-y-0 left-0 z-30 flex h-screen flex-col border-r border-slate-200/80 bg-white select-none transition-all duration-200",
         isCollapsed ? "w-20" : "w-64",
         className
       )}
@@ -66,7 +81,7 @@ export function AdminSidebar({ className }: AdminSidebarProps) {
         )}
         <button
           type="button"
-          onClick={() => setIsCollapsed((prev) => !prev)}
+          onClick={handleToggleCollapse}
           className="rounded-md p-1.5 text-slate-400 hover:bg-slate-50 hover:text-slate-600 transition-colors shrink-0"
           aria-label="Toggle Collapse"
           aria-expanded={!isCollapsed}
@@ -126,12 +141,12 @@ export function AdminSidebar({ className }: AdminSidebarProps) {
               )}
             >
               <Link
-                href="/admin/pengajuan"
+                href="/admin/submissions"
                 title="Pengajuan Publish"
                 className={cn(
                   "flex items-center rounded-lg py-2 text-xs font-medium transition-colors",
                   isCollapsed ? "justify-center px-2" : "gap-2.5 px-3",
-                  pathname.startsWith("/admin/pengajuan")
+                  pathname.startsWith("/admin/submissions")
                     ? "bg-blue-50 text-blue-600"
                     : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 )}
@@ -141,12 +156,12 @@ export function AdminSidebar({ className }: AdminSidebarProps) {
               </Link>
 
               <Link
-                href="/admin/produk"
+                href="/admin/products"
                 title="Kelola Produk"
                 className={cn(
                   "flex items-center rounded-lg py-2 text-xs font-medium transition-colors",
                   isCollapsed ? "justify-center px-2" : "gap-2.5 px-3",
-                  pathname.startsWith("/admin/produk")
+                  pathname.startsWith("/admin/products")
                     ? "bg-blue-50 text-blue-600"
                     : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 )}
@@ -156,12 +171,12 @@ export function AdminSidebar({ className }: AdminSidebarProps) {
               </Link>
 
               <Link
-                href="/admin/kategori"
+                href="/admin/categories"
                 title="Kelola Kategori"
                 className={cn(
                   "flex items-center rounded-lg py-2 text-xs font-medium transition-colors",
                   isCollapsed ? "justify-center px-2" : "gap-2.5 px-3",
-                  pathname.startsWith("/admin/kategori")
+                  pathname.startsWith("/admin/categories")
                     ? "bg-blue-50 text-blue-600"
                     : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 )}
@@ -176,12 +191,12 @@ export function AdminSidebar({ className }: AdminSidebarProps) {
         {/* Other Sections */}
         <div className="pt-2 space-y-1">
           <Link
-            href="/admin/pesanan"
+            href="/admin/orders"
             title="Pesanan"
             className={cn(
               "flex items-center rounded-lg py-2 text-xs font-medium transition-colors",
               isCollapsed ? "justify-center px-2" : "gap-3 px-3",
-              pathname.startsWith("/admin/pesanan")
+              pathname.startsWith("/admin/orders")
                 ? "bg-blue-50 text-blue-600"
                 : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
             )}
@@ -191,12 +206,12 @@ export function AdminSidebar({ className }: AdminSidebarProps) {
           </Link>
 
           <Link
-            href="/admin/laporan"
+            href="/admin/reports"
             title="Laporan"
             className={cn(
               "flex items-center rounded-lg py-2 text-xs font-medium transition-colors",
               isCollapsed ? "justify-center px-2" : "gap-3 px-3",
-              pathname.startsWith("/admin/laporan")
+              pathname.startsWith("/admin/reports")
                 ? "bg-blue-50 text-blue-600"
                 : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
             )}
@@ -208,7 +223,7 @@ export function AdminSidebar({ className }: AdminSidebarProps) {
       </div>
 
       {/* User Footer Profile & Settings/Logout */}
-      <div className="border-t border-slate-100 p-3 space-y-1">
+      <div className="border-t border-slate-100 p-3 pb-10 space-y-1">
         {/* Profile Card */}
         <div
           title={currentUser?.nama || "Admin UPNVJ"}
@@ -234,12 +249,12 @@ export function AdminSidebar({ className }: AdminSidebarProps) {
 
         {/* Pengaturan */}
         <Link
-          href="/admin/pengaturan"
+          href="/admin/settings"
           title="Pengaturan"
           className={cn(
             "flex w-full items-center rounded-lg px-2 py-2 text-xs font-medium transition-colors",
             isCollapsed ? "justify-center" : "gap-3",
-            pathname.startsWith("/admin/pengaturan")
+            pathname.startsWith("/admin/settings")
               ? "bg-blue-50 text-blue-600"
               : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
           )}
