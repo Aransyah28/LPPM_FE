@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -34,8 +34,15 @@ import type { Book } from "@/lib/types";
 export default function DraftProdukPage() {
   const books = useCatalogStore((state) => state.books);
   const categories = useCatalogStore((state) => state.categories);
+  const fetchAdminBooks = useCatalogStore((state) => state.fetchAdminBooks);
+  const fetchCategories = useCatalogStore((state) => state.fetchCategories);
   const updateBook = useCatalogStore((state) => state.updateBook);
   const setProductStatus = useCatalogStore((state) => state.setProductStatus);
+
+  useEffect(() => {
+    void fetchAdminBooks();
+    void fetchCategories();
+  }, [fetchAdminBooks, fetchCategories]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [sortField, setSortField] = useState<"judul" | "harga" | "kategori">("judul");

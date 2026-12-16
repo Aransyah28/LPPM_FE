@@ -44,8 +44,8 @@ export default function LoginPage() {
     },
   });
 
-  const onSubmit = (values: LoginInput) => {
-    const result = login(values.email, values.password);
+  const onSubmit = async (values: LoginInput) => {
+    const result = await login(values.email, values.password);
     if (!result.ok) {
       toast.error(result.message);
       return;

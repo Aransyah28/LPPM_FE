@@ -21,7 +21,7 @@ export default function PengaturanPage() {
   const hasUpperLower = /[a-z]/.test(newPassword) && /[A-Z]/.test(newPassword);
   const hasNumber = /\d/.test(newPassword);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
     if (!currentPassword) {
@@ -41,7 +41,7 @@ export default function PengaturanPage() {
 
     setIsSubmitting(true);
 
-    const result = changeAdminPassword(currentPassword, newPassword);
+    const result = await changeAdminPassword(currentPassword, newPassword);
 
     if (result.ok) {
       toast.success(result.message);

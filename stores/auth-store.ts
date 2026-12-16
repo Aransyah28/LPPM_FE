@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+import { apiRequest, setAuthToken } from "@/lib/api";
 import type { Address, ForgotPasswordToken, User } from "@/lib/types";
 
 type Result = { ok: boolean; message: string };
@@ -14,302 +15,269 @@ type RegisterInput = {
   password: string;
 };
 
+type BackendUser = {
+  id: string;
+  nama: string;
+  email: string;
+  role: string;
+  alamatList?: Address[];
+  createdAt?: string;
+};
+
+function mapBackendUser(u: BackendUser): User {
+  return {
+    id: u.id,
+    nama: u.nama,
+    email: u.email,
+    passwordHashMock: "",
+    role: u.role?.toUpperCase() === "ADMIN" ? "ADMIN" : "PENGGUNA",
+    alamatList: u.alamatList ?? [],
+    createdAt: u.createdAt || new Date().toISOString(),
+  };
+}
+
 type AuthState = {
   users: User[];
   currentUserId: string | null;
   forgotPasswordToken: ForgotPasswordToken | null;
-  register: (payload: RegisterInput) => Result;
-  login: (email: string, password: string) => Result;
-  loginAdmin: (email: string, password: string) => Result;
-  logout: () => void;
-  requestPasswordReset: (email: string) => ResetResult;
-  verifyOtp: (email: string, otp: string) => Result;
-  resetPassword: (email: string, password: string) => Result;
-  updateCurrentUserProfile: (payload: { nama: string; email: string }) => Result;
-  updateCurrentUserPassword: (password: string) => Result;
-  changeAdminPassword: (currentPassword: string, newPassword: string) => Result;
-  addAddress: (address: Omit<Address, "id">) => Result;
-  updateAddress: (address: Address) => Result;
-  removeAddress: (addressId: string) => Result;
+  register: (payload: RegisterInput) => Promise<Result>;
+  login: (email: string, password: string) => Promise<Result>;
+  loginAdmin: (email: string, password: string) => Promise<Result>;
+  logout: () => Promise<void>;
+  requestPasswordReset: (email: string) => Promise<ResetResult>;
+  verifyOtp: (email: string, otp: string) => Promise<Result>;
+  resetPassword: (email: string, password: string) => Promise<Result>;
+  updateCurrentUserProfile: (payload: { nama: string; email: string }) => Promise<Result>;
+  updateCurrentUserPassword: (password: string, currentPassword?: string) => Promise<Result>;
+  changeAdminPassword: (currentPassword: string, newPassword: string) => Promise<Result>;
+  addAddress: (address: Omit<Address, "id">) => Promise<Result>;
+  updateAddress: (address: Address) => Promise<Result>;
+  removeAddress: (addressId: string) => Promise<Result>;
   getCurrentUser: () => User | null;
-};
-
-function makePasswordHash(password: string): string {
-  return `mock_hash:${password}`;
-}
-
-function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
-}
-
-function randomOtp(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
-}
-
-const DEFAULT_ADMIN: User = {
-  id: "admin-default-id",
-  nama: "Admin UPNVJ",
-  email: "admin@upnvj.ac.id",
-  passwordHashMock: "mock_hash:admin123",
-  role: "ADMIN",
-  alamatList: [],
-  createdAt: "2026-01-01T00:00:00.000Z",
 };
 
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
-      users: [DEFAULT_ADMIN],
+      users: [],
       currentUserId: null,
       forgotPasswordToken: null,
-      register: ({ nama, email, password }) => {
-        const cleanEmail = normalizeEmail(email);
-        const exists = get().users.some((user) => user.email === cleanEmail);
 
-        if (exists) {
-          return { ok: false, message: "Email sudah digunakan." };
-        }
-
-        const user: User = {
-          id: crypto.randomUUID(),
-          nama: nama.trim(),
-          email: cleanEmail,
-          passwordHashMock: makePasswordHash(password),
-          role: "PENGGUNA",
-          alamatList: [],
-          createdAt: new Date().toISOString(),
-        };
-
-        set((state) => ({
-          users: [...state.users, user],
-          currentUserId: user.id,
-        }));
-
-        return { ok: true, message: "Akun berhasil dibuat." };
-      },
-      login: (email, password) => {
-        const cleanEmail = normalizeEmail(email);
-        const user = get().users.find(
-          (item) =>
-            item.email === cleanEmail &&
-            item.passwordHashMock === makePasswordHash(password),
-        );
-
-        if (!user) {
-          return { ok: false, message: "Email atau kata sandi salah." };
-        }
-
-        set({ currentUserId: user.id });
-        return { ok: true, message: "Login berhasil." };
-      },
-      loginAdmin: (email, password) => {
-        const cleanEmail = normalizeEmail(email);
-        let user = get().users.find((item) => item.email === cleanEmail);
-
-        // Fallback default admin if users array was previously initialized without it
-        if (!user && cleanEmail === DEFAULT_ADMIN.email) {
-          user = DEFAULT_ADMIN;
-          set((state) => ({ users: [...state.users, DEFAULT_ADMIN] }));
-        }
-
-        if (!user || user.passwordHashMock !== makePasswordHash(password)) {
-          return { ok: false, message: "Kredensial admin tidak valid." };
-        }
-
-        if (user.role !== "ADMIN") {
-          return { ok: false, message: "Akses ditolak: Akun tidak memiliki hak akses admin." };
-        }
-
-        set({ currentUserId: user.id });
-        return { ok: true, message: "Login admin berhasil." };
-      },
-      logout: () => set({ currentUserId: null }),
-      requestPasswordReset: (email) => {
-        const cleanEmail = normalizeEmail(email);
-        const user = get().users.find((item) => item.email === cleanEmail);
-
-        if (!user) {
-          return { ok: false, message: "Email tidak ditemukan." };
-        }
-
-        const otp = randomOtp();
-        const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-        set({
-          forgotPasswordToken: {
-            email: cleanEmail,
-            otp,
-            expiresAt,
-            verified: false,
-          },
+      register: async ({ nama, email, password }) => {
+        const res = await apiRequest<{ user: BackendUser; token: string }>("/auth/register", {
+          method: "POST",
+          body: JSON.stringify({ nama: nama.trim(), email: email.trim().toLowerCase(), password }),
         });
+        if (!res.ok || !res.data) {
+          return { ok: false, message: res.message || "Pendaftaran gagal." };
+        }
+        const mapped = mapBackendUser(res.data.user);
+        if (res.data.token) setAuthToken(res.data.token);
+        set((state) => ({
+          users: [...state.users.filter((u) => u.id !== mapped.id), mapped],
+          currentUserId: mapped.id,
+        }));
+        return { ok: true, message: res.message || "Pendaftaran berhasil." };
+      },
+
+      login: async (email, password) => {
+        const res = await apiRequest<{ user: BackendUser; token: string }>("/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+        });
+        if (!res.ok || !res.data) {
+          return { ok: false, message: res.message || "Email atau password salah." };
+        }
+        const mapped = mapBackendUser(res.data.user);
+        if (res.data.token) setAuthToken(res.data.token);
+        set((state) => ({
+          users: [...state.users.filter((u) => u.id !== mapped.id), mapped],
+          currentUserId: mapped.id,
+        }));
+        return { ok: true, message: res.message || "Login berhasil." };
+      },
+
+      loginAdmin: async (email, password) => {
+        const res = await apiRequest<{ user: BackendUser; token: string }>("/auth/admin/login", {
+          method: "POST",
+          body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+        });
+        if (!res.ok || !res.data) {
+          return { ok: false, message: res.message || "Email atau password admin salah." };
+        }
+        const mapped = mapBackendUser(res.data.user);
+        if (res.data.token) setAuthToken(res.data.token);
+        set((state) => ({
+          users: [...state.users.filter((u) => u.id !== mapped.id), mapped],
+          currentUserId: mapped.id,
+        }));
+        return { ok: true, message: res.message || "Login admin berhasil." };
+      },
+
+      logout: async () => {
+        await apiRequest("/auth/logout", { method: "POST" });
+        setAuthToken(null);
+        set({ currentUserId: null });
+      },
+
+      requestPasswordReset: async (email) => {
+        const res = await apiRequest<{ otp?: string; expiresAt?: string }>("/auth/forgot-password", {
+          method: "POST",
+          body: JSON.stringify({ email: email.trim().toLowerCase() }),
+        });
+        if (!res.ok) {
+          return { ok: false, message: res.message || "Gagal mengirim OTP." };
+        }
         return {
           ok: true,
-          message: "OTP reset kata sandi berhasil dibuat.",
-          otp,
-          expiresAt,
+          message: res.message || "Kode OTP berhasil dikirim.",
+          otp: res.data?.otp,
+          expiresAt: res.data?.expiresAt,
         };
       },
-      verifyOtp: (email, otp) => {
-        const cleanEmail = normalizeEmail(email);
-        const token = get().forgotPasswordToken;
-        if (!token || token.email !== cleanEmail) {
-          return { ok: false, message: "Token reset tidak ditemukan." };
-        }
-        if (new Date(token.expiresAt).getTime() < Date.now()) {
-          return { ok: false, message: "OTP sudah kedaluwarsa." };
-        }
-        if (token.otp !== otp) {
-          return { ok: false, message: "OTP tidak valid." };
-        }
 
-        set({ forgotPasswordToken: { ...token, verified: true } });
-        return { ok: true, message: "OTP valid." };
+      verifyOtp: async (email, otp) => {
+        const res = await apiRequest("/auth/verify-otp", {
+          method: "POST",
+          body: JSON.stringify({ email: email.trim().toLowerCase(), otp: otp.trim() }),
+        });
+        if (!res.ok) {
+          return { ok: false, message: res.message || "Kode OTP tidak valid." };
+        }
+        return { ok: true, message: res.message || "OTP terverifikasi." };
       },
-      resetPassword: (email, password) => {
-        const cleanEmail = normalizeEmail(email);
-        const token = get().forgotPasswordToken;
-        if (!token || token.email !== cleanEmail || !token.verified) {
-          return { ok: false, message: "Silakan verifikasi OTP terlebih dulu." };
+
+      resetPassword: async (email, password) => {
+        const res = await apiRequest("/auth/reset-password", {
+          method: "POST",
+          body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+        });
+        if (!res.ok) {
+          return { ok: false, message: res.message || "Gagal mereset password." };
         }
-
-        set((state) => ({
-          users: state.users.map((user) =>
-            user.email === cleanEmail
-              ? { ...user, passwordHashMock: makePasswordHash(password) }
-              : user,
-          ),
-          forgotPasswordToken: null,
-        }));
-
-        return { ok: true, message: "Kata sandi berhasil diperbarui." };
+        set({ forgotPasswordToken: null });
+        return { ok: true, message: res.message || "Password berhasil diubah." };
       },
-      updateCurrentUserProfile: ({ nama, email }) => {
-        const user = get().getCurrentUser();
-        if (!user) {
-          return { ok: false, message: "Pengguna tidak ditemukan." };
+
+      updateCurrentUserProfile: async ({ nama, email }) => {
+        const res = await apiRequest<BackendUser>("/profile", {
+          method: "PATCH",
+          body: JSON.stringify({ nama: nama.trim(), email: email.trim().toLowerCase() }),
+        });
+        if (!res.ok) {
+          return { ok: false, message: res.message || "Gagal memperbarui profil." };
         }
-
-        const cleanEmail = normalizeEmail(email);
-        const emailExists = get().users.some(
-          (item) => item.email === cleanEmail && item.id !== user.id,
-        );
-
-        if (emailExists) {
-          return { ok: false, message: "Email sudah digunakan akun lain." };
+        const currentId = get().currentUserId;
+        if (currentId) {
+          set((state) => ({
+            users: state.users.map((u) =>
+              u.id === currentId
+                ? { ...u, nama: nama.trim(), email: email.trim().toLowerCase() }
+                : u
+            ),
+          }));
         }
-
-        set((state) => ({
-          users: state.users.map((item) =>
-            item.id === user.id
-              ? { ...item, nama: nama.trim(), email: cleanEmail }
-              : item,
-          ),
-        }));
-
-        return { ok: true, message: "Profil berhasil diperbarui." };
+        return { ok: true, message: res.message || "Profil berhasil diperbarui." };
       },
-      updateCurrentUserPassword: (password) => {
-        const user = get().getCurrentUser();
-        if (!user) {
-          return { ok: false, message: "Pengguna tidak ditemukan." };
+
+      updateCurrentUserPassword: async (password, currentPassword) => {
+        const res = await apiRequest("/profile/password", {
+          method: "PATCH",
+          body: JSON.stringify({ password, ...(currentPassword ? { currentPassword } : {}) }),
+        });
+        if (!res.ok) {
+          return { ok: false, message: res.message || "Gagal memperbarui password." };
         }
-
-        set((state) => ({
-          users: state.users.map((item) =>
-            item.id === user.id
-              ? { ...item, passwordHashMock: makePasswordHash(password) }
-              : item,
-          ),
-        }));
-
-        return { ok: true, message: "Kata sandi berhasil diperbarui." };
+        return { ok: true, message: res.message || "Password berhasil diperbarui." };
       },
-      changeAdminPassword: (currentPassword, newPassword) => {
-        const user = get().getCurrentUser();
-        if (!user) {
-          return { ok: false, message: "Pengguna tidak ditemukan." };
-        }
-        if (user.role !== "ADMIN") {
-          return { ok: false, message: "Hanya admin yang dapat mengubah password di sini." };
-        }
-        if (user.passwordHashMock !== makePasswordHash(currentPassword)) {
-          return { ok: false, message: "Password saat ini salah." };
-        }
 
-        set((state) => ({
-          users: state.users.map((item) =>
-            item.id === user.id
-              ? { ...item, passwordHashMock: makePasswordHash(newPassword) }
-              : item,
-          ),
-        }));
-
-        return { ok: true, message: "Password berhasil diperbarui." };
+      changeAdminPassword: async (currentPassword, newPassword) => {
+        const res = await apiRequest("/admin/password", {
+          method: "PATCH",
+          body: JSON.stringify({ currentPassword, newPassword }),
+        });
+        if (!res.ok) {
+          return { ok: false, message: res.message || "Gagal mengubah password admin." };
+        }
+        return { ok: true, message: res.message || "Password admin berhasil diubah." };
       },
-      addAddress: (address) => {
-        const user = get().getCurrentUser();
-        if (!user) return { ok: false, message: "Pengguna tidak ditemukan." };
-        const currentList = user.alamatList ?? [];
-        if (currentList.length >= 5) {
-          return { ok: false, message: "Maksimal 5 alamat tersimpan." };
+
+      addAddress: async (address) => {
+        const res = await apiRequest<Address>("/addresses", {
+          method: "POST",
+          body: JSON.stringify(address),
+        });
+        if (!res.ok || !res.data) {
+          return { ok: false, message: res.message || "Gagal menambahkan alamat." };
         }
-
-        const newAddress: Address = { ...address, id: crypto.randomUUID() };
-        set((state) => ({
-          users: state.users.map((item) =>
-            item.id === user.id
-              ? { ...item, alamatList: [...(item.alamatList ?? []), newAddress] }
-              : item,
-          ),
-        }));
-
+        const currentId = get().currentUserId;
+        if (currentId) {
+          set((state) => ({
+            users: state.users.map((u) =>
+              u.id === currentId
+                ? { ...u, alamatList: [...u.alamatList, res.data!] }
+                : u
+            ),
+          }));
+        }
         return { ok: true, message: "Alamat berhasil ditambahkan." };
       },
-      updateAddress: (address) => {
-        const user = get().getCurrentUser();
-        if (!user) return { ok: false, message: "Pengguna tidak ditemukan." };
 
-        set((state) => ({
-          users: state.users.map((item) =>
-            item.id === user.id
-              ? {
-                  ...item,
-                  alamatList: (item.alamatList ?? []).map((a) =>
-                    a.id === address.id ? address : a,
+      updateAddress: async (address) => {
+        const res = await apiRequest<Address>(`/addresses/${address.id}`, {
+          method: "PUT",
+          body: JSON.stringify(address),
+        });
+        if (!res.ok) {
+          return { ok: false, message: res.message || "Gagal memperbarui alamat." };
+        }
+        const currentId = get().currentUserId;
+        if (currentId) {
+          set((state) => ({
+            users: state.users.map((u) =>
+              u.id === currentId
+                ? {
+                  ...u,
+                  alamatList: u.alamatList.map((a) =>
+                    a.id === address.id ? { ...a, ...address } : a
                   ),
                 }
-              : item,
-          ),
-        }));
-
+                : u
+            ),
+          }));
+        }
         return { ok: true, message: "Alamat berhasil diperbarui." };
       },
-      removeAddress: (addressId) => {
-        const user = get().getCurrentUser();
-        if (!user) return { ok: false, message: "Pengguna tidak ditemukan." };
 
-        set((state) => ({
-          users: state.users.map((item) =>
-            item.id === user.id
-              ? {
-                  ...item,
-                  alamatList: (item.alamatList ?? []).filter((a) => a.id !== addressId),
-                }
-              : item,
-          ),
-        }));
-
+      removeAddress: async (addressId) => {
+        const res = await apiRequest(`/addresses/${addressId}`, {
+          method: "DELETE",
+        });
+        if (!res.ok) {
+          return { ok: false, message: res.message || "Gagal menghapus alamat." };
+        }
+        const currentId = get().currentUserId;
+        if (currentId) {
+          set((state) => ({
+            users: state.users.map((u) =>
+              u.id === currentId
+                ? { ...u, alamatList: u.alamatList.filter((a) => a.id !== addressId) }
+                : u
+            ),
+          }));
+        }
         return { ok: true, message: "Alamat berhasil dihapus." };
       },
+
       getCurrentUser: () => {
         const state = get();
         if (!state.currentUserId) return null;
-        return state.users.find((user) => user.id === state.currentUserId) ?? null;
+        return state.users.find((u) => u.id === state.currentUserId) ?? null;
       },
     }),
     {
-      name: "lppm-auth",
+      name: "lppm-auth-v1",
       storage: createJSONStorage(() => localStorage),
-    },
-  ),
+    }
+  )
 );

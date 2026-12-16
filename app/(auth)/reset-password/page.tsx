@@ -52,8 +52,8 @@ export default function ResetPasswordPage() {
     },
   });
 
-  const onSubmit = (values: ResetInput) => {
-    const result = resetPassword(values.email, values.password);
+  const onSubmit = async (values: ResetInput) => {
+    const result = await resetPassword(values.email, values.password);
     if (!result.ok) {
       toast.error(result.message);
       return;

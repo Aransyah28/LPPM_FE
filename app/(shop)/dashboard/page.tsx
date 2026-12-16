@@ -21,6 +21,13 @@ const PRODUCT_META = UI_IMAGE_ASSETS.dashboard.productMeta;
 
 export default function DashboardPage() {
   const books = useCatalogStore((state) => state.books);
+  const fetchBooks = useCatalogStore((state) => state.fetchBooks);
+  const fetchCategories = useCatalogStore((state) => state.fetchCategories);
+
+  useEffect(() => {
+    void fetchBooks();
+    void fetchCategories();
+  }, [fetchBooks, fetchCategories]);
   const publishedBooks = useMemo(
     () => books.filter((b) => b.status === "published"),
     [books]
