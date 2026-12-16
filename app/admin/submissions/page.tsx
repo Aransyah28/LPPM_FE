@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ExternalLink, MoreHorizontal, RotateCcw } from "lucide-react";
+import { ExternalLink, Filter, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
 import { AdminDataTable, type AdminTableColumn } from "@/components/admin/admin-data-table";
@@ -13,11 +13,13 @@ import { StatusBadge } from "@/components/admin/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { SectionCard } from "@/components/ui/section-card";
 import {
   Select,
@@ -90,7 +92,11 @@ export default function PengajuanPublishPage() {
   const [sortField, setSortField] = useState<SubmissionSortField>("tanggal");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(8);
+  const [pageSize, setPageSize] = useState(15);
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [draftStatusFilter, setDraftStatusFilter] = useState<"all" | PublishSubmissionStatus>("all");
+  const [draftStartDate, setDraftStartDate] = useState("");
+  const [draftEndDate, setDraftEndDate] = useState("");
 
   const filteredSubmissions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -169,14 +175,30 @@ export default function PengajuanPublishPage() {
     setCurrentPage(1);
   };
 
+  const activeFilterCount =
+    (statusFilter !== "all" ? 1 : 0) + (startDate ? 1 : 0) + (endDate ? 1 : 0);
+
   const hasActiveFilter = Boolean(
     searchQuery.trim() ||
-      statusFilter !== "all" ||
-      startDate ||
-      endDate ||
+      activeFilterCount > 0 ||
       sortField !== "tanggal" ||
       sortDirection !== "desc"
   );
+
+  const handleOpenFilterModal = () => {
+    setDraftStatusFilter(statusFilter);
+    setDraftStartDate(startDate);
+    setDraftEndDate(endDate);
+    setIsFilterModalOpen(true);
+  };
+
+  const handleApplyFilterModal = () => {
+    setStatusFilter(draftStatusFilter);
+    setStartDate(draftStartDate);
+    setEndDate(draftEndDate);
+    setCurrentPage(1);
+    setIsFilterModalOpen(false);
+  };
 
   const columns: AdminTableColumn<PublishSubmission>[] = [
     {
@@ -190,7 +212,7 @@ export default function PengajuanPublishPage() {
       key: "judul",
       header: "Judul Karya",
       sortKey: "judul",
-      cellClassName: "max-w-[240px]",
+      cellClassName: "max-w-[190px]",
       render: (item) => (
         <div className="min-w-0">
           <Link
@@ -201,7 +223,7 @@ export default function PengajuanPublishPage() {
             {item.judulKarya}
           </Link>
           {(item.daftarPenulis?.length || item.penulis) && (
-            <p className="truncate text-xs font-normal text-muted-foreground">
+            <p className="truncate text-xs font-normal text-foreground">
               {formatAuthors(item.daftarPenulis, item.penulis)}
             </p>
           )}
@@ -212,14 +234,14 @@ export default function PengajuanPublishPage() {
       key: "kategori",
       header: "Kategori",
       sortKey: "kategori",
-      cellClassName: "whitespace-nowrap font-normal text-muted-foreground",
+      cellClassName: "whitespace-nowrap font-normal text-foreground",
       render: (item) => item.kategori,
     },
     {
       key: "tanggal",
       header: "Tanggal",
       sortKey: "tanggal",
-      cellClassName: "whitespace-nowrap font-normal tabular-nums text-muted-foreground",
+      cellClassName: "whitespace-nowrap font-normal tabular-nums text-foreground",
       render: (item) => item.tanggalPengajuan,
     },
     {
@@ -240,28 +262,16 @@ export default function PengajuanPublishPage() {
           <div className="inline-flex items-center justify-end gap-1.5">
             <Link
               href={`/admin/submissions/${code}`}
-              className={buttonVariants({ variant: "outline", size: "sm" })}
+              className={buttonVariants({ variant: "outline", size: "sm", className: "font-normal" })}
             >
               Lihat Detail
             </Link>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button variant="ghost" size="icon-sm" aria-label={`Aksi lain untuk ${item.judulKarya}`} />
-                }
-              >
-                <MoreHorizontal className="size-4" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-40">
-                <DropdownMenuItem
-                  render={
-                    <Link href={`/admin/products/new?submission=${encodeURIComponent(code)}`} />
-                  }
-                >
-                  Buat Produk
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <Link
+              href={`/admin/products/new?submission=${encodeURIComponent(code)}`}
+              className={buttonVariants({ variant: "secondary", size: "sm", className: "font-normal" })}
+            >
+              Buat Produk
+            </Link>
           </div>
         );
       },
@@ -287,11 +297,8 @@ export default function PengajuanPublishPage() {
       />
 
       <SectionCard contentClassName="space-y-4">
-        <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-3 xl:grid-cols-[minmax(240px,1fr)_168px_168px_168px_auto]">
-          <div className="md:col-span-3 xl:col-span-1">
-            <label className="mb-1.5 block text-xs font-medium leading-4 text-muted-foreground">
-              Pencarian
-            </label>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <DebouncedSearchInput
               key={searchResetKey}
               initialValue={searchQuery}
@@ -300,80 +307,117 @@ export default function PengajuanPublishPage() {
                 setSearchQuery(val);
                 setCurrentPage(1);
               }}
+              containerClassName="w-72 lg:w-80"
             />
-          </div>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-medium leading-4 text-muted-foreground">
-              Status
-            </label>
-            <Select
-              value={statusFilter}
-              items={SUBMISSION_STATUS_LABELS}
-              onValueChange={(val) => {
-                setStatusFilter((val as "all" | PublishSubmissionStatus) ?? "all");
-                setCurrentPage(1);
-              }}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleOpenFilterModal}
+              className="border-dashed"
             >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Semua Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua Status</SelectItem>
-                <SelectItem value="menunggu">Diterima</SelectItem>
-                <SelectItem value="diproses">Diproses</SelectItem>
-                <SelectItem value="selesai">Selesai</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+              <Filter className="size-4" aria-hidden="true" />
+              <span>Filter</span>
+              {activeFilterCount > 0 && (
+                <span className="ml-1 rounded-md bg-muted px-1.5 py-0.5 text-xs font-semibold tabular-nums text-foreground">
+                  {activeFilterCount}
+                </span>
+              )}
+            </Button>
 
-          <div>
-            <span className="mb-1.5 block text-xs font-medium leading-4 text-muted-foreground">
-              Dari Tanggal
-            </span>
-            <DatePicker
-              value={startDate}
-              maxDate={endDate || undefined}
-              placeholder="Pilih tanggal"
-              onChange={(val) => {
-                setStartDate(val);
-                setCurrentPage(1);
-              }}
-              className="w-full"
-            />
-          </div>
-
-          <div>
-            <span className="mb-1.5 block text-xs font-medium leading-4 text-muted-foreground">
-              Sampai Tanggal
-            </span>
-            <DatePicker
-              value={endDate}
-              minDate={startDate || undefined}
-              placeholder="Pilih tanggal"
-              align="end"
-              onChange={(val) => {
-                setEndDate(val);
-                setCurrentPage(1);
-              }}
-              className="w-full"
-            />
-          </div>
-
-          {hasActiveFilter && (
-            <div className="md:col-span-3 md:justify-self-end xl:col-span-1 xl:justify-self-auto">
+            {hasActiveFilter && (
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 onClick={handleResetFilter}
-                className="w-full md:w-auto"
               >
                 <RotateCcw className="size-4" aria-hidden="true" />
                 <span>Reset</span>
               </Button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
+
+        <Dialog open={isFilterModalOpen} onOpenChange={setIsFilterModalOpen}>
+          <DialogContent className="sm:max-w-[440px]">
+            <DialogHeader>
+              <DialogTitle>Filter Pengajuan</DialogTitle>
+              <DialogDescription>
+                Saring daftar pengajuan berdasarkan status dan rentang tanggal pengajuan.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 pt-1">
+              <div className="space-y-1.5">
+                <label className="block text-sm font-medium text-foreground">
+                  Status
+                </label>
+                <Select
+                  value={draftStatusFilter}
+                  items={SUBMISSION_STATUS_LABELS}
+                  onValueChange={(val) => {
+                    setDraftStatusFilter((val as "all" | PublishSubmissionStatus) ?? "all");
+                  }}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Semua Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Semua Status</SelectItem>
+                    <SelectItem value="menunggu">Diterima</SelectItem>
+                    <SelectItem value="diproses">Diproses</SelectItem>
+                    <SelectItem value="selesai">Selesai</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <span className="block text-sm font-medium text-foreground">
+                    Dari Tanggal
+                  </span>
+                  <DatePicker
+                    value={draftStartDate}
+                    maxDate={draftEndDate || undefined}
+                    placeholder="Pilih tanggal"
+                    onChange={setDraftStartDate}
+                    className="w-full"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <span className="block text-sm font-medium text-foreground">
+                    Sampai Tanggal
+                  </span>
+                  <DatePicker
+                    value={draftEndDate}
+                    minDate={draftStartDate || undefined}
+                    placeholder="Pilih tanggal"
+                    align="end"
+                    onChange={setDraftEndDate}
+                    className="w-full"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <DialogFooter className="mt-2 flex items-center justify-between gap-2 pt-2 sm:justify-between">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  handleResetFilter();
+                  setIsFilterModalOpen(false);
+                }}
+              >
+                Reset Filter
+              </Button>
+              <Button type="button" onClick={handleApplyFilterModal}>
+                Tampilkan Hasil
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         <AdminDataTable
           columns={columns}

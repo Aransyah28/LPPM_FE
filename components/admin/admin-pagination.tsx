@@ -3,13 +3,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 
 interface AdminPaginationProps {
@@ -58,47 +51,26 @@ export function AdminPagination({
   itemLabel,
   currentPage,
   totalPages,
-  pageSize,
+  pageSize: _pageSize,
   onPageChange,
-  onPageSizeChange,
-  pageSizeOptions = [8, 10, 20, 50],
+  onPageSizeChange: _onPageSizeChange,
+  pageSizeOptions: _pageSizeOptions,
   className,
 }: AdminPaginationProps) {
+  void _pageSize
+  void _onPageSizeChange
+  void _pageSizeOptions
   const safeTotalPages = Math.max(1, totalPages)
   const safeCurrentPage = Math.min(Math.max(1, currentPage), safeTotalPages)
   const pageTokens = buildPageTokens(safeCurrentPage, safeTotalPages)
 
-  const rangeText = (() => {
-    if (totalCount === 0 || showingCount === 0) {
-      return (
-        <>
-          Menampilkan <span className="font-medium text-foreground">0</span> dari{" "}
-          <span className="font-medium text-foreground">0</span> {itemLabel}
-        </>
-      )
-    }
-
-    if (pageSize && pageSize > 0) {
-      const start = (safeCurrentPage - 1) * pageSize + 1
-      const end = Math.min(totalCount, start + showingCount - 1)
-      return (
-        <>
-          Menampilkan{" "}
-          <span className="font-medium text-foreground">
-            {start}–{end}
-          </span>{" "}
-          dari <span className="font-medium text-foreground">{totalCount}</span> {itemLabel}
-        </>
-      )
-    }
-
-    return (
-      <>
-        Menampilkan <span className="font-medium text-foreground">{showingCount}</span> dari{" "}
-        <span className="font-medium text-foreground">{totalCount}</span> {itemLabel}
-      </>
-    )
-  })()
+  const displayShowingCount = totalCount === 0 || showingCount === 0 ? 0 : showingCount
+  const rangeText = (
+    <>
+      Menampilkan <span className="font-medium text-foreground">{displayShowingCount}</span> dari{" "}
+      <span className="font-medium text-foreground">{totalCount}</span> {itemLabel}
+    </>
+  )
 
   return (
     <div
@@ -110,29 +82,6 @@ export function AdminPagination({
       <p className="text-xs font-normal tabular-nums text-muted-foreground">{rangeText}</p>
 
       <div className="flex flex-wrap items-center gap-4 lg:gap-6">
-        {onPageSizeChange && pageSize ? (
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Baris per halaman</span>
-            <Select
-              value={String(pageSize)}
-              onValueChange={(val) => {
-                const parsed = Number(val)
-                if (parsed > 0) onPageSizeChange(parsed)
-              }}
-            >
-              <SelectTrigger size="sm" className="h-8 w-[70px] text-xs font-medium">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent align="end">
-                {pageSizeOptions.map((opt) => (
-                  <SelectItem key={opt} value={String(opt)}>
-                    {opt}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        ) : null}
 
         <nav aria-label="Navigasi halaman" className="flex items-center gap-1.5">
           <Button

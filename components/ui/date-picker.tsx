@@ -73,13 +73,19 @@ export function DatePicker({
       <PopoverTrigger
         disabled={disabled}
         className={cn(
-          "inline-flex h-9 w-40 items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-sm font-normal text-foreground shadow-xs transition-colors outline-none hover:bg-accent/40 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:hover:bg-input/50",
-          !selectedDate && "text-muted-foreground",
+          "inline-flex h-9 w-40 items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-sm font-normal shadow-xs transition-colors outline-none hover:bg-accent/40 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:hover:bg-input/50",
+          selectedDate ? "text-foreground" : "text-muted-foreground",
           className
         )}
       >
         <span className="flex min-w-0 items-center gap-2 truncate tabular-nums">
-          <CalendarIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <CalendarIcon
+            className={cn(
+              "size-4 shrink-0",
+              selectedDate ? "text-foreground" : "text-muted-foreground"
+            )}
+            aria-hidden="true"
+          />
           <span className="truncate">
             {selectedDate
               ? format(selectedDate, "dd MMM yyyy", { locale: idLocale })

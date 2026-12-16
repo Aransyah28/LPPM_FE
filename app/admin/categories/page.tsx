@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { MoreHorizontal, Plus, RotateCcw } from "lucide-react";
+import { Plus, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
 import { AdminDataTable, type AdminTableColumn } from "@/components/admin/admin-data-table";
@@ -27,12 +27,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { SectionCard } from "@/components/ui/section-card";
 import type { Category } from "@/lib/types";
@@ -53,7 +47,7 @@ export default function KelolaKategoriPage() {
   const [sortField, setSortField] = useState<CategorySortField>("nama");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(15);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
 
@@ -165,7 +159,7 @@ export default function KelolaKategoriPage() {
       header: "Deskripsi",
       sortKey: "deskripsi",
       headerClassName: "w-1/2",
-      cellClassName: "font-normal text-muted-foreground",
+      cellClassName: "font-normal text-foreground",
       render: (cat) => cat.deskripsi || "—",
     },
     {
@@ -180,27 +174,20 @@ export default function KelolaKategoriPage() {
             type="button"
             variant="outline"
             size="sm"
+            className="font-normal"
             onClick={() => handleOpenEditModal(cat)}
           >
             Ubah
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button variant="ghost" size="icon-sm" aria-label={`Aksi lain untuk ${cat.nama}`} />
-              }
-            >
-              <MoreHorizontal className="size-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-36">
-              <DropdownMenuItem
-                variant="destructive"
-                onClick={() => setDeletingCategory(cat)}
-              >
-                Hapus
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            className="font-normal"
+            onClick={() => setDeletingCategory(cat)}
+          >
+            Hapus
+          </Button>
         </div>
       ),
     },

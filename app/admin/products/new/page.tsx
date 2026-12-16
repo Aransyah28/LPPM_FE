@@ -28,6 +28,10 @@ function BuatProdukInner({
     }
   }, [prefillSubmission]);
 
+  const prefillPreviewAsset = prefillSubmission?.aset?.find(
+    (item) => Boolean(item.isPreview && item.url && /^https?:\/\//i.test(item.url)),
+  );
+
   const initialValues: ProductFormInitialValues = {
     judul: prefillSubmission?.judulKarya || "",
     kategori: prefillSubmission?.kategori || "",
@@ -36,7 +40,7 @@ function BuatProdukInner({
     tahunTerbit: prefillSubmission?.tahunTerbit || "",
     harga: prefillSubmission?.harga ? String(prefillSubmission.harga) : "",
     stok: "10",
-    status: "draft",
+    status: "published",
     berat: "",
     panjang: "",
     lebar: "",
@@ -51,24 +55,33 @@ function BuatProdukInner({
       prefillSubmission?.aset
         ?.filter(
           (item) =>
+            !item.isPreview &&
             Boolean(item.url && /^https?:\/\//i.test(item.url)) &&
             ["JPG", "JPEG", "PNG", "WEBP"].includes(item.tipe.toUpperCase()),
         )
         .map((item) => item.url as string) ?? [],
+    previewDokumen: prefillPreviewAsset?.url
+      ? {
+          nama: prefillPreviewAsset.nama,
+          tipe: prefillPreviewAsset.tipe,
+          ukuran: prefillPreviewAsset.ukuran,
+          url: prefillPreviewAsset.url,
+        }
+      : null,
   };
 
   const handleCreate = async (payload: ProductFormSubmitPayload) => {
     const result = await addBook({
       ...payload,
-      status: "draft",
+      status: "published",
       submissionId: submissionId ?? undefined,
     });
     if (!result.ok) {
       toast.error(result.message);
       return;
     }
-    toast.success("Produk berhasil disimpan dalam status Draft!");
-    router.push("/admin/products/drafts");
+    toast.success("Produk berhasil dibuat dan langsung dipublikasikan ke katalog!");
+    router.push("/admin/products");
   };
 
   return (
@@ -76,11 +89,11 @@ function BuatProdukInner({
       key={prefillSubmission?.id ?? submissionId ?? "new"}
       mode="create"
       title="Buat Produk"
-      description="Lengkapi informasi dan aset untuk membuat produk baru."
+      description="Lengkapi informasi dan aset untuk membuat serta memublikasikan produk baru."
       backHref="/admin/products"
       backLabel="Kembali"
-      submitLabel="Simpan Produk"
-      footerNote="Produk baru akan disimpan dalam status Draft terlebih dahulu."
+      submitLabel="Simpan & Publikasikan"
+      footerNote="Produk baru akan langsung dipublikasikan ke katalog."
       submissionPrice={prefillSubmission?.harga}
       submissionCode={prefillSubmission?.kode || prefillSubmission?.id}
       categories={categories}

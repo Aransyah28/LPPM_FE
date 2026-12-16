@@ -2,10 +2,10 @@
 
 import { use, useState } from "react";
 import Link from "next/link";
-import { ExternalLink, Eye, FileText } from "lucide-react";
+import { Download, ExternalLink, Eye, FileText } from "lucide-react";
 
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -68,6 +68,32 @@ export default function PengajuanDetailPage({ params }: PageProps) {
       ? [submission.penulis]
       : [];
 
+  const handleDownloadAsset = async (file: SubmissionAsset) => {
+    if (!file.url) return;
+    try {
+      const response = await fetch(file.url);
+      if (!response.ok) throw new Error("download failed");
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = file.nama || "berkas";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch {
+      const anchor = document.createElement("a");
+      anchor.href = file.url || "#";
+      anchor.download = file.nama || "berkas";
+      anchor.target = "_blank";
+      anchor.rel = "noopener noreferrer";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+    }
+  };
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
@@ -85,125 +111,150 @@ export default function PengajuanDetailPage({ params }: PageProps) {
         }
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">
-          {/* Section 1: Informasi Karya */}
+          {/* Section 1: Informasi Karya (Dikelompokkan) */}
           <SectionCard
             title="Informasi Karya"
             description="Informasi yang diterima dari formulir pengajuan publik."
+            contentClassName="space-y-5"
           >
-            <div className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
-              <div className="space-y-1.5">
-                <span className="block text-xs font-medium leading-4 text-muted-foreground">
-                  Nomor Pengajuan
-                </span>
-                <p className="text-sm font-medium leading-5 text-foreground">
-                  {submission.kode || submission.id}
-                </p>
-              </div>
+            {/* Kelompok 1: Identitas Pengajuan */}
+            <div className="rounded-lg border border-border/80 bg-muted/20 p-4">
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Identitas Pengajuan
+              </h3>
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
+                <div className="space-y-1">
+                  <dt className="text-xs font-medium leading-4 text-muted-foreground">
+                    Nomor Pengajuan
+                  </dt>
+                  <dd className="font-mono text-sm font-medium leading-5 text-foreground">
+                    {submission.kode || submission.id}
+                  </dd>
+                </div>
 
-              <div className="space-y-1.5">
-                <span className="block text-xs font-medium leading-4 text-muted-foreground">
-                  Tanggal Pengajuan
-                </span>
-                <p className="text-sm font-medium leading-5 tabular-nums text-foreground">
-                  {submission.tanggalPengajuan}
-                </p>
-              </div>
+                <div className="space-y-1">
+                  <dt className="text-xs font-medium leading-4 text-muted-foreground">
+                    Tanggal Pengajuan
+                  </dt>
+                  <dd className="text-sm font-medium leading-5 tabular-nums text-foreground">
+                    {submission.tanggalPengajuan}
+                  </dd>
+                </div>
 
-              <div className="space-y-1.5 md:col-span-2">
-                <span className="block text-xs font-medium leading-4 text-muted-foreground">
-                  Judul Karya
-                </span>
-                <p className="text-sm font-medium leading-5 text-foreground">
-                  {submission.judulKarya}
-                </p>
-              </div>
+                <div className="space-y-1 md:col-span-2">
+                  <dt className="text-xs font-medium leading-4 text-muted-foreground">
+                    Judul Karya
+                  </dt>
+                  <dd className="text-sm font-medium leading-5 text-foreground">
+                    {submission.judulKarya}
+                  </dd>
+                </div>
+              </dl>
+            </div>
 
-              <div className="space-y-1.5">
-                <span className="block text-xs font-medium leading-4 text-muted-foreground">
-                  Kategori
-                </span>
-                <p className="text-sm font-medium leading-5 text-foreground">
-                  {submission.kategori}
-                </p>
-              </div>
+            {/* Kelompok 2: Klasifikasi & Penerbitan */}
+            <div className="rounded-lg border border-border/80 bg-muted/20 p-4">
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Klasifikasi &amp; Penerbitan
+              </h3>
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <dt className="text-xs font-medium leading-4 text-muted-foreground">
+                    Kategori
+                  </dt>
+                  <dd className="text-sm font-medium leading-5 text-foreground">
+                    {submission.kategori}
+                  </dd>
+                </div>
 
-              <div className="space-y-1.5">
-                <span className="block text-xs font-medium leading-4 text-muted-foreground">
-                  Usulan Harga Pengajuan
-                </span>
-                <p className="text-sm font-medium leading-5 tabular-nums text-foreground">
-                  {submission.harga ? formatRupiah(submission.harga) : "—"}
-                </p>
-              </div>
+                <div className="space-y-1">
+                  <dt className="text-xs font-medium leading-4 text-muted-foreground">
+                    Usulan Harga Pengajuan
+                  </dt>
+                  <dd className="text-sm font-medium leading-5 tabular-nums text-foreground">
+                    {submission.harga ? formatRupiah(submission.harga) : "—"}
+                  </dd>
+                </div>
 
-              <div className="space-y-1.5">
-                <span className="block text-xs font-medium leading-4 text-muted-foreground">
-                  ISBN
-                </span>
-                <p className="text-sm font-medium leading-5 tabular-nums text-foreground">
-                  {submission.isbn || "—"}
-                </p>
-              </div>
+                <div className="space-y-1">
+                  <dt className="text-xs font-medium leading-4 text-muted-foreground">
+                    ISBN
+                  </dt>
+                  <dd className="text-sm font-medium leading-5 tabular-nums text-foreground">
+                    {submission.isbn || "—"}
+                  </dd>
+                </div>
 
-              <div className="space-y-1.5">
-                <span className="block text-xs font-medium leading-4 text-muted-foreground">
-                  Tahun Terbit
-                </span>
-                <p className="text-sm font-medium leading-5 tabular-nums text-foreground">
-                  {submission.tahunTerbit || "—"}
-                </p>
-              </div>
+                <div className="space-y-1">
+                  <dt className="text-xs font-medium leading-4 text-muted-foreground">
+                    Tahun Terbit
+                  </dt>
+                  <dd className="text-sm font-medium leading-5 tabular-nums text-foreground">
+                    {submission.tahunTerbit || "—"}
+                  </dd>
+                </div>
+              </dl>
+            </div>
 
-              <div className="space-y-1.5 md:col-span-2">
-                <span className="block text-xs font-medium leading-4 text-muted-foreground">
-                  Deskripsi Karya
-                </span>
-                <p className="text-sm font-medium leading-6 text-foreground">
-                  {submission.deskripsi || "—"}
-                </p>
-              </div>
+            {/* Kelompok 3: Sinopsis & Kontributor */}
+            <div className="rounded-lg border border-border/80 bg-muted/20 p-4">
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Sinopsis &amp; Kontributor
+              </h3>
+              <div className="space-y-4">
+                <div className="space-y-1">
+                  <span className="block text-xs font-medium leading-4 text-muted-foreground">
+                    Deskripsi Karya
+                  </span>
+                  <p className="text-sm font-normal leading-6 text-foreground">
+                    {submission.deskripsi || "—"}
+                  </p>
+                </div>
 
-              <div className="space-y-2">
-                <span className="block text-xs font-medium leading-4 text-muted-foreground">
-                  Daftar Penulis
-                </span>
-                {authorList.length > 0 ? (
-                  <ul className="space-y-1.5">
-                    {authorList.map((author) => (
-                      <li
-                        key={author}
-                        className="flex items-center gap-2 text-sm font-medium leading-5 text-foreground"
-                      >
-                        <span className="size-1.5 shrink-0 rounded-full bg-muted-foreground" />
-                        <span>{author}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-sm font-medium leading-5 text-muted-foreground">—</p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <span className="block text-xs font-medium leading-4 text-muted-foreground">
-                  Kata Kunci
-                </span>
-                {(submission.kataKunci || []).length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
-                    {submission.kataKunci?.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-md border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground"
-                      >
-                        {tag}
-                      </span>
-                    ))}
+                <div className="grid grid-cols-1 gap-x-6 gap-y-4 border-t border-border/70 pt-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <span className="block text-xs font-medium leading-4 text-muted-foreground">
+                      Daftar Penulis
+                    </span>
+                    {authorList.length > 0 ? (
+                      <ul className="space-y-1.5">
+                        {authorList.map((author) => (
+                          <li
+                            key={author}
+                            className="flex items-center gap-2 text-sm font-medium leading-5 text-foreground"
+                          >
+                            <span className="size-1.5 shrink-0 rounded-full bg-foreground/60" />
+                            <span>{author}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-sm font-medium leading-5 text-muted-foreground">—</p>
+                    )}
                   </div>
-                ) : (
-                  <p className="text-sm font-medium leading-5 text-muted-foreground">—</p>
-                )}
+
+                  <div className="space-y-2">
+                    <span className="block text-xs font-medium leading-4 text-muted-foreground">
+                      Kata Kunci
+                    </span>
+                    {(submission.kataKunci || []).length > 0 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {submission.kataKunci?.map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded-md border border-border bg-background px-2.5 py-0.5 text-xs font-medium text-foreground"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm font-medium leading-5 text-muted-foreground">—</p>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
           </SectionCard>
@@ -212,9 +263,10 @@ export default function PengajuanDetailPage({ params }: PageProps) {
           <SectionCard
             title="Dokumen Preview"
             description="Dokumen pratinjau buku yang akan ditampilkan kepada pembaca publik agar mendapat gambaran sebelum membeli."
+            className="h-fit"
           >
             {previewAssets.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-border bg-muted/30 px-5 py-8 text-center">
+              <div className="rounded-lg border border-dashed border-border bg-muted/30 px-5 py-6 text-center">
                 <p className="text-sm font-medium text-foreground">
                   Belum ada dokumen preview yang dilampirkan.
                 </p>
@@ -223,21 +275,20 @@ export default function PengajuanDetailPage({ params }: PageProps) {
                 </p>
               </div>
             ) : (
-              <div className="space-y-5">
+              <div className="space-y-4">
                 {previewAssets.map((file, idx) => {
                   const hasUrl = Boolean(file.url && /^https?:\/\//i.test(file.url));
                   const upperType = file.tipe.toUpperCase();
                   const isImage = IMAGE_ASSET_TYPES.has(upperType);
-                  const isPdf = upperType === "PDF";
 
                   return (
                     <div
                       key={`${file.nama}-${idx}`}
                       className="overflow-hidden rounded-lg border border-border bg-muted/20"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3">
+                      <div className="flex flex-wrap items-center justify-between gap-3 bg-card px-4 py-3">
                         <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                          <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
                             <FileText className="size-4" />
                           </div>
                           <div className="min-w-0">
@@ -252,24 +303,26 @@ export default function PengajuanDetailPage({ params }: PageProps) {
 
                         <div className="flex shrink-0 items-center gap-2">
                           {isPreviewableAsset(file) && (
-                            <button
+                            <Button
                               type="button"
+                              variant="secondary"
+                              size="sm"
                               onClick={() => setPreviewAsset(file)}
-                              className={buttonVariants({ variant: "outline", size: "sm" })}
                             >
                               <Eye className="size-3.5" />
-                              Perbesar
-                            </button>
+                              Preview
+                            </Button>
                           )}
                           {hasUrl ? (
-                            <a
-                              href={file.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={buttonVariants({ variant: "outline", size: "sm" })}
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => void handleDownloadAsset(file)}
                             >
-                              Buka <ExternalLink className="size-3.5" />
-                            </a>
+                              <Download className="size-3.5" />
+                              Unduh
+                            </Button>
                           ) : (
                             <span className="text-xs font-medium text-muted-foreground">
                               Belum tersedia
@@ -279,27 +332,13 @@ export default function PengajuanDetailPage({ params }: PageProps) {
                       </div>
 
                       {hasUrl && isImage && (
-                        <div className="flex max-h-[420px] items-center justify-center p-4">
+                        <div className="flex items-center justify-center border-t border-border p-4">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={file.url}
                             alt={file.nama}
-                            className="max-h-[380px] w-auto rounded-md border border-border bg-background object-contain"
+                            className="h-auto max-h-[380px] w-auto max-w-full rounded-md border border-border bg-background object-contain"
                           />
-                        </div>
-                      )}
-
-                      {hasUrl && isPdf && (
-                        <iframe
-                          src={file.url}
-                          title={`Preview ${file.nama}`}
-                          className="h-[460px] w-full bg-background"
-                        />
-                      )}
-
-                      {hasUrl && !isImage && !isPdf && (
-                        <div className="px-4 py-6 text-center text-xs font-normal text-muted-foreground">
-                          Pratinjau langsung tidak tersedia untuk format {file.tipe}. Gunakan tombol Buka untuk melihat berkas.
                         </div>
                       )}
                     </div>
@@ -324,7 +363,6 @@ export default function PengajuanDetailPage({ params }: PageProps) {
             ) : (
               attachmentAssets.map((file, idx) => {
                 const hasUrl = Boolean(file.url && /^https?:\/\//i.test(file.url));
-                const canInlinePreview = isPreviewableAsset(file);
 
                 return (
                   <div
@@ -332,7 +370,7 @@ export default function PengajuanDetailPage({ params }: PageProps) {
                     className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                      <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
                         <FileText className="size-4" />
                       </div>
                       <div className="min-w-0 space-y-0.5">
@@ -345,26 +383,17 @@ export default function PengajuanDetailPage({ params }: PageProps) {
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2">
-                      {canInlinePreview && (
-                        <button
-                          type="button"
-                          onClick={() => setPreviewAsset(file)}
-                          className={buttonVariants({ variant: "outline", size: "sm" })}
-                        >
-                          <Eye className="size-3.5" />
-                          Preview
-                        </button>
-                      )}
+                    <div className="flex shrink-0 items-center">
                       {hasUrl ? (
-                        <a
-                          href={file.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs font-medium text-foreground underline-offset-4 hover:underline"
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void handleDownloadAsset(file)}
                         >
-                          Buka
-                        </a>
+                          <Download className="size-3.5" />
+                          Unduh
+                        </Button>
                       ) : (
                         <span className="text-xs font-medium text-muted-foreground">
                           Belum tersedia

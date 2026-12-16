@@ -23,10 +23,17 @@ import { BookCover } from "@/components/admin/book-cover";
 import { DebouncedSearchInput } from "@/components/admin/debounced-search-input";
 import { KpiStatCard } from "@/components/admin/kpi-stat-card";
 import { StatusBadge } from "@/components/admin/status-badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SectionCard } from "@/components/ui/section-card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useAdminReport } from "@/hooks/use-admin-report";
 import {
   ALL_ORDER_STATUSES,
@@ -132,7 +139,9 @@ export default function LaporanPage() {
   );
 
   const activePeriodLabel =
-    REPORT_PERIOD_OPTIONS.find((item) => item.value === period)?.label ?? "Periode";
+    period === "kustom"
+      ? "Custom"
+      : (REPORT_PERIOD_OPTIONS.find((item) => item.value === period)?.label ?? "30 Hari Terakhir");
   const dateRangeLabel = formatDateRangeLabel(startDate, endDate);
   const hasNonDefaultReportFilter = period !== "30-hari";
 
@@ -268,7 +277,7 @@ export default function LaporanPage() {
     setOrderPage(1);
   };
 
-  const orderPageSize = 10;
+  const [orderPageSize, setOrderPageSize] = useState(15);
   const totalOrderPages = Math.max(1, Math.ceil(filteredOrderRecords.length / orderPageSize));
   const safeOrderPage = Math.min(orderPage, totalOrderPages);
   const paginatedOrderRecords = filteredOrderRecords.slice(
@@ -322,7 +331,7 @@ export default function LaporanPage() {
             >
               {row.title}
             </button>
-            <p className="truncate text-xs tabular-nums text-muted-foreground">
+            <p className="truncate text-xs tabular-nums text-foreground">
               {row.author ? `${row.author} • ` : ""}ISBN {row.isbn}
             </p>
           </div>
@@ -333,7 +342,7 @@ export default function LaporanPage() {
       key: "category",
       header: "Kategori",
       sortKey: "category",
-      cellClassName: "whitespace-nowrap text-muted-foreground",
+      cellClassName: "whitespace-nowrap text-foreground",
       render: (row) => row.category,
     },
     {
@@ -370,19 +379,13 @@ export default function LaporanPage() {
       key: "contribution",
       header: "Kontribusi",
       sortKey: "contribution",
-      cellClassName: "whitespace-nowrap",
+      align: "right",
+      numeric: true,
+      cellClassName: "whitespace-nowrap font-normal text-foreground",
       render: (row) => (
-        <div className="flex items-center gap-2">
-          <span className="w-10 text-xs font-normal tabular-nums text-foreground">
-            {formatPctId(row.contributionPct)}
-          </span>
-          <div className="h-2 w-12 overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-primary"
-              style={{ width: `${Math.min(100, Math.max(2, row.contributionPct))}%` }}
-            />
-          </div>
-        </div>
+        <span className="text-sm font-normal tabular-nums text-foreground">
+          {formatPctId(row.contributionPct)}
+        </span>
       ),
     },
     {
@@ -391,13 +394,15 @@ export default function LaporanPage() {
       align: "right",
       cellClassName: "whitespace-nowrap",
       render: (row) => (
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
+          className="font-normal"
           onClick={() => setSelectedProductModal(row)}
-          className="text-xs font-normal text-foreground underline-offset-4 hover:underline"
         >
           Lihat Detail
-        </button>
+        </Button>
       ),
     },
   ];
@@ -410,7 +415,7 @@ export default function LaporanPage() {
       render: (cat) => (
         <div>
           <p className="font-normal text-foreground">{cat.category}</p>
-          <p className="text-xs tabular-nums text-muted-foreground">{cat.productCount} produk katalog</p>
+          <p className="text-xs tabular-nums text-foreground">{cat.productCount} produk katalog</p>
         </div>
       ),
     },
@@ -436,19 +441,13 @@ export default function LaporanPage() {
       key: "contribution",
       header: "Kontribusi",
       sortKey: "contribution",
-      cellClassName: "whitespace-nowrap",
+      align: "right",
+      numeric: true,
+      cellClassName: "whitespace-nowrap font-normal text-foreground",
       render: (cat) => (
-        <div className="flex items-center gap-2">
-          <span className="w-11 text-xs font-normal tabular-nums text-foreground">
-            {formatPctId(cat.contributionPct)}
-          </span>
-          <div className="h-2 w-24 overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-primary"
-              style={{ width: `${Math.min(100, Math.max(2, cat.contributionPct))}%` }}
-            />
-          </div>
-        </div>
+        <span className="text-sm font-normal tabular-nums text-foreground">
+          {formatPctId(cat.contributionPct)}
+        </span>
       ),
     },
   ];
@@ -479,7 +478,7 @@ export default function LaporanPage() {
         return (
           <div>
             <div className="font-normal text-foreground">{timeParts.date}</div>
-            <div className="text-xs text-muted-foreground">{timeParts.time} WIB</div>
+            <div className="text-xs text-foreground">{timeParts.time} WIB</div>
           </div>
         );
       },
@@ -492,7 +491,7 @@ export default function LaporanPage() {
       render: (rec) => (
         <div className="min-w-0">
           <p className="truncate font-normal text-foreground">{rec.order.buyer.name}</p>
-          <p className="truncate text-xs text-muted-foreground">{rec.order.buyer.email}</p>
+          <p className="truncate text-xs text-foreground">{rec.order.buyer.email}</p>
         </div>
       ),
     },
@@ -513,7 +512,7 @@ export default function LaporanPage() {
               {firstItem.title}
             </button>
             {rec.order.items.length > 1 && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-foreground">
                 +{rec.order.items.length - 1} produk lainnya
               </p>
             )}
@@ -548,7 +547,7 @@ export default function LaporanPage() {
         <div>
           <div className="font-normal text-foreground">{formatCurrency(rec.totalAmount)}</div>
           {!rec.isPaid && (
-            <div className="text-xs font-normal text-muted-foreground">Belum lunas</div>
+            <div className="text-xs font-normal text-foreground">Belum lunas</div>
           )}
         </div>
       ),
@@ -561,7 +560,7 @@ export default function LaporanPage() {
       render: (rec) => (
         <Link
           href={`/admin/orders/${rec.order.orderNumber || rec.order.id}?from=reports`}
-          className="text-xs font-normal text-foreground underline-offset-4 hover:underline"
+          className={buttonVariants({ variant: "outline", size: "sm", className: "font-normal" })}
         >
           Detail
         </Link>
@@ -576,51 +575,18 @@ export default function LaporanPage() {
         description="Analisis performa penjualan, kontribusi produk dan kategori, serta distribusi aktivitas transaksi UPNVJ Press."
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
-            {period === "kustom" && (
-              <div className="flex flex-wrap items-center gap-2">
-                <DatePicker
-                  value={customStart}
-                  maxDate={customEnd || undefined}
-                  allowClear={false}
-                  placeholder="Dari tanggal"
-                  onChange={(val) => {
-                    if (val) {
-                      setCustomStart(val);
-                      setOrderPage(1);
-                    }
-                  }}
-                  className="w-38"
-                />
-                <span className="text-xs font-normal text-slate-500">–</span>
-                <DatePicker
-                  value={customEnd}
-                  minDate={customStart || undefined}
-                  allowClear={false}
-                  placeholder="Sampai tanggal"
-                  align="end"
-                  onChange={(val) => {
-                    if (val) {
-                      setCustomEnd(val);
-                      setOrderPage(1);
-                    }
-                  }}
-                  className="w-38"
-                />
-              </div>
-            )}
-
             <Popover open={periodFilterOpen} onOpenChange={setPeriodFilterOpen}>
-              <PopoverTrigger className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-background px-3 text-sm font-medium text-foreground shadow-xs transition-colors outline-none hover:bg-accent/50 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30">
-                <Calendar className="size-4 text-muted-foreground" />
+              <PopoverTrigger className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-background px-3 text-sm font-medium text-foreground shadow-xs transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30">
+                <Calendar className="size-4 text-foreground" />
                 <span>{activePeriodLabel}</span>
                 <ChevronDown
-                  className={`size-3.5 text-muted-foreground transition-transform ${
+                  className={`size-3.5 text-foreground/70 transition-transform ${
                     periodFilterOpen ? "rotate-180" : ""
                   }`}
                 />
               </PopoverTrigger>
 
-              <PopoverContent align="end" sideOffset={6} className="w-72 space-y-2.5 p-3">
+              <PopoverContent align="end" sideOffset={6} className="w-80 space-y-3 p-3.5">
                 <div className="flex items-start justify-between gap-2 border-b border-border pb-2.5">
                   <div>
                     <h4 className="text-xs font-semibold text-foreground">Pilih Periode</h4>
@@ -628,32 +594,96 @@ export default function LaporanPage() {
                       Periode analisis metrik &amp; grafik.
                     </p>
                   </div>
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="xs"
                     disabled={!hasNonDefaultReportFilter}
                     onClick={handleResetReportFilters}
-                    className="shrink-0 text-xs font-medium text-foreground underline-offset-4 hover:underline disabled:opacity-40 disabled:no-underline"
+                    className="shrink-0"
                   >
                     Reset
-                  </button>
+                  </Button>
                 </div>
 
-                <div className="space-y-1">
-                  {REPORT_PERIOD_OPTIONS.map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      onClick={() => handlePeriodSelect(option.value)}
-                      className={`flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-left text-sm transition-colors ${
-                        period === option.value
-                          ? "bg-accent font-medium text-accent-foreground"
-                          : "font-normal text-foreground hover:bg-accent/60"
-                      }`}
-                    >
-                      <span>{option.label}</span>
-                      {period === option.value && <Check className="size-3.5 text-foreground" />}
-                    </button>
-                  ))}
+                {/* Kelompok 1: By Template */}
+                <div className="space-y-1.5">
+                  <p className="px-1 text-[11px] font-semibold uppercase tracking-wider text-foreground">
+                    By Template
+                  </p>
+                  <div className="space-y-1">
+                    {REPORT_PERIOD_OPTIONS.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => handlePeriodSelect(option.value)}
+                        className={`flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-left text-sm transition-colors ${
+                          period === option.value
+                            ? "bg-accent font-medium text-accent-foreground"
+                            : "font-normal text-foreground hover:bg-accent/60"
+                        }`}
+                      >
+                        <span>{option.label}</span>
+                        {period === option.value && <Check className="size-3.5 text-foreground" />}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Kelompok 2: Custom */}
+                <div className="space-y-2.5 border-t border-border pt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handlePeriodSelect("kustom")}
+                    className={`flex w-full items-center justify-between rounded-sm px-1 py-1 text-left text-[11px] font-semibold uppercase tracking-wider transition-colors ${
+                      period === "kustom" ? "text-foreground" : "text-foreground hover:text-foreground/80"
+                    }`}
+                  >
+                    <span>Custom</span>
+                    {period === "kustom" && <Check className="size-3.5 text-foreground" />}
+                  </button>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <span className="block text-xs font-medium text-foreground">
+                        Dari Tanggal
+                      </span>
+                      <DatePicker
+                        value={customStart}
+                        maxDate={customEnd || undefined}
+                        allowClear={false}
+                        placeholder="Pilih tanggal"
+                        onChange={(val) => {
+                          if (val) {
+                            setCustomStart(val);
+                            setPeriod("kustom");
+                            setOrderPage(1);
+                          }
+                        }}
+                        className="w-full"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <span className="block text-xs font-medium text-foreground">
+                        Sampai Tanggal
+                      </span>
+                      <DatePicker
+                        value={customEnd}
+                        minDate={customStart || undefined}
+                        allowClear={false}
+                        placeholder="Pilih tanggal"
+                        align="end"
+                        onChange={(val) => {
+                          if (val) {
+                            setCustomEnd(val);
+                            setPeriod("kustom");
+                            setOrderPage(1);
+                          }
+                        }}
+                        className="w-full"
+                      />
+                    </div>
+                  </div>
                 </div>
               </PopoverContent>
             </Popover>
@@ -670,13 +700,14 @@ export default function LaporanPage() {
             </h2>
           </div>
           {hasNonDefaultReportFilter && (
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={handleResetReportFilters}
-              className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
             >
               Kembalikan ke 30 hari terakhir
-            </button>
+            </Button>
           )}
         </div>
 
@@ -779,30 +810,30 @@ export default function LaporanPage() {
               containerClassName="w-72 lg:w-80"
             />
 
-            <div className="inline-flex h-9 items-center rounded-lg bg-muted p-1 text-xs font-medium">
-              {(
-                [
-                  { key: "sales", label: "Nilai Penjualan" },
-                  { key: "units", label: "Unit Terjual" },
-                  { key: "title", label: "Nama A–Z" },
-                ] as const
-              ).map((btn) => (
-                <button
-                  key={btn.key}
-                  type="button"
-                  onClick={() => {
-                    setProductSort(btn.key);
-                    setProductSortDir(btn.key === "title" ? "asc" : "desc");
-                  }}
-                  className={`rounded-md px-3 py-1 transition-all ${
-                    productSort === btn.key
-                      ? "bg-background text-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {btn.label}
-                </button>
-              ))}
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium text-foreground">Urutkan:</span>
+              <Select
+                value={productSort}
+                items={{
+                  sales: "Nilai Penjualan",
+                  units: "Unit Terjual",
+                  title: "Nama A–Z",
+                }}
+                onValueChange={(val) => {
+                  const nextSort = (val || "sales") as "sales" | "units" | "title";
+                  setProductSort(nextSort);
+                  setProductSortDir(nextSort === "title" ? "asc" : "desc");
+                }}
+              >
+                <SelectTrigger className="w-44">
+                  <SelectValue placeholder="Pilih urutan" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="sales">Nilai Penjualan</SelectItem>
+                  <SelectItem value="units">Unit Terjual</SelectItem>
+                  <SelectItem value="title">Nama A–Z</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
@@ -817,29 +848,14 @@ export default function LaporanPage() {
             className="[&_th]:px-2 [&_td]:px-2"
           />
 
-          <div className="space-y-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="tabular-nums">
-                Menampilkan <strong className="font-medium text-foreground">{visibleProducts.length}</strong> dari{" "}
-                <strong className="font-medium text-foreground">{analytics.productPerformance.length}</strong> produk
-                katalog
-              </span>
-              <span className="font-medium tabular-nums text-foreground">
-                Akumulasi Penjualan Produk: {formatCurrency(analytics.summary.productSalesTotal)}
-              </span>
-            </div>
-            {analytics.summary.totalSales !== analytics.summary.productSalesTotal && (
-              <p className="text-right text-xs font-normal tabular-nums text-muted-foreground">
-                Rekonsiliasi transaksi terbayar: Produk{" "}
-                {formatCurrency(analytics.summary.productSalesTotal)} + Ongkir{" "}
-                {formatCurrency(analytics.summary.totalShippingFee)} + Biaya layanan{" "}
-                {formatCurrency(analytics.summary.totalAdminFee)}
-                {analytics.summary.totalDiscount > 0
-                  ? ` − Diskon ${formatCurrency(analytics.summary.totalDiscount)}`
-                  : ""}{" "}
-                = Total {formatCurrency(analytics.summary.totalSales)}
-              </p>
-            )}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
+            <span className="tabular-nums">
+              Menampilkan <strong className="font-medium text-foreground">{visibleProducts.length}</strong> dari{" "}
+              <strong className="font-medium text-foreground">{analytics.productPerformance.length}</strong> produk
+            </span>
+            <span className="font-medium tabular-nums text-foreground">
+              Akumulasi Penjualan Produk: {formatCurrency(analytics.summary.productSalesTotal)}
+            </span>
           </div>
         </SectionCard>
       </section>
@@ -886,16 +902,17 @@ export default function LaporanPage() {
           description="Rincian pesanan yang membentuk metrik laporan pada filter aktif."
           headerAction={
             selectedStatusFilter !== "Semua" ? (
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   setSelectedStatusFilter("Semua");
                   setOrderPage(1);
                 }}
-                className="text-xs font-medium text-foreground underline-offset-4 hover:underline"
               >
                 Tampilkan Semua Status
-              </button>
+              </Button>
             ) : undefined
           }
           contentClassName="space-y-4"
@@ -953,9 +970,6 @@ export default function LaporanPage() {
               }}
               containerClassName="w-72 lg:w-80"
             />
-            <span className="text-xs font-medium tabular-nums text-muted-foreground">
-              {filteredOrderRecords.length} pesanan sesuai filter
-            </span>
           </div>
 
           <AdminDataTable
@@ -977,6 +991,10 @@ export default function LaporanPage() {
             totalPages={totalOrderPages}
             pageSize={orderPageSize}
             onPageChange={setOrderPage}
+            onPageSizeChange={(next) => {
+              setOrderPageSize(next);
+              setOrderPage(1);
+            }}
           />
         </SectionCard>
       </section>

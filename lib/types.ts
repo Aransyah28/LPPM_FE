@@ -79,6 +79,12 @@ export interface Book {
   kataKunci?: string[];
   daftarPenulis?: string[];
   gambarProduk?: string[];
+  previewDokumen?: {
+    nama: string;
+    tipe: string;
+    ukuran: string;
+    url: string;
+  } | null;
 }
 
 export interface CartItem {

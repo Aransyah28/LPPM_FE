@@ -80,9 +80,10 @@ export default function PengaturanPage() {
               onChange={(e) => setCurrentPassword(e.target.value)}
               className="h-9 rounded-md border-input bg-background text-sm"
             />
-            <button
+            <Button
               type="button"
-              className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              variant="ghost"
+              size="xs"
               onClick={() =>
                 toast.info(
                   "Fitur lupa password admin akan tersedia di versi mendatang."
@@ -90,7 +91,7 @@ export default function PengaturanPage() {
               }
             >
               Lupa Password?
-            </button>
+            </Button>
           </div>
 
           <div className="space-y-2">

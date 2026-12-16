@@ -3,13 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Moon, PanelLeft, Settings, Sun } from "lucide-react";
+import { Moon, Settings, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { AdminGuard } from "@/components/guards/admin-guard";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import { getInitialName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useAdminStore } from "@/stores/admin-store";
@@ -199,19 +198,6 @@ export default function AdminLayout({
               {/* Topbar (~56px) */}
               <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-4 rounded-t-xl border-b border-border bg-background/95 px-4 backdrop-blur-xs sm:px-6">
                 <div className="flex min-w-0 items-center gap-3">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => setIsSidebarCollapsed((prev) => !prev)}
-                    aria-label="Toggle Collapse"
-                    aria-expanded={!isSidebarCollapsed}
-                    title={isSidebarCollapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
-                    className="size-8 rounded-md text-muted-foreground hover:text-foreground"
-                  >
-                    <PanelLeft className="size-4" aria-hidden="true" />
-                  </Button>
-                  <Separator orientation="vertical" className="h-4" />
                   <nav aria-label="Breadcrumb" className="truncate text-sm">
                     {getBreadcrumb()}
                   </nav>

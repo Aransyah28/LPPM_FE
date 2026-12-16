@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Filter, MoreHorizontal, Plus, RotateCcw } from "lucide-react";
+import { Filter, Plus, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
 import { AdminDataTable, type AdminTableColumn } from "@/components/admin/admin-data-table";
@@ -13,12 +13,6 @@ import { DebouncedSearchInput } from "@/components/admin/debounced-search-input"
 import { ProductFilterDialog } from "@/components/admin/product-filter-dialog";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { SectionCard } from "@/components/ui/section-card";
 import { formatAuthors, formatRupiah, parseFlexibleDate } from "@/lib/format";
 import type { Book, ProductStatus } from "@/lib/types";
@@ -42,7 +36,7 @@ export default function KelolaProdukPage() {
   const [sortField, setSortField] = useState<ProductSortField>("judul");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(15);
 
   const maxPriceCeiling = useMemo(() => {
     if (!books || books.length === 0) return 300000;
@@ -189,7 +183,7 @@ export default function KelolaProdukPage() {
               className="object-cover"
             />
           </div>
-          <div className="min-w-0 max-w-[160px]">
+          <div className="min-w-0 max-w-[145px]">
             <Link
               href={`/admin/products/${book.slug || book.id}/edit`}
               className="line-clamp-1 font-normal text-foreground underline-offset-4 hover:underline"
@@ -197,7 +191,7 @@ export default function KelolaProdukPage() {
             >
               {book.judul}
             </Link>
-            <p className="truncate text-xs font-normal text-muted-foreground">
+            <p className="truncate text-xs font-normal text-foreground">
               {formatAuthors(book.daftarPenulis, book.penulis)}
             </p>
           </div>
@@ -208,7 +202,7 @@ export default function KelolaProdukPage() {
       key: "kategori",
       header: "Kategori",
       sortKey: "kategori",
-      cellClassName: "whitespace-nowrap font-normal text-muted-foreground",
+      cellClassName: "whitespace-nowrap font-normal text-foreground",
       render: (book) => book.kategori,
     },
     {
@@ -239,7 +233,7 @@ export default function KelolaProdukPage() {
       key: "terakhirDiubah",
       header: "Diubah",
       sortKey: "terakhirDiubah",
-      cellClassName: "whitespace-nowrap font-normal tabular-nums text-muted-foreground",
+      cellClassName: "whitespace-nowrap font-normal tabular-nums text-foreground",
       render: (book) => book.terakhirDiubah || "—",
     },
     {
@@ -248,27 +242,22 @@ export default function KelolaProdukPage() {
       align: "right",
       cellClassName: "whitespace-nowrap",
       render: (book) => (
-        <div className="inline-flex items-center justify-end gap-1">
+        <div className="inline-flex items-center justify-end gap-1.5">
           <Link
             href={`/admin/products/${book.slug || book.id}/edit`}
             className={buttonVariants({ variant: "outline", size: "sm", className: "font-normal" })}
           >
             Ubah
           </Link>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button variant="ghost" size="icon-sm" aria-label={`Aksi lain untuk ${book.judul}`} />
-              }
-            >
-              <MoreHorizontal className="size-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuItem onClick={() => void handleToggleArchive(book)}>
-                {book.status === "published" ? "Arsipkan" : "Publikasikan Kembali"}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="font-normal"
+            onClick={() => void handleToggleArchive(book)}
+          >
+            {book.status === "published" ? "Arsipkan" : "Publikasikan"}
+          </Button>
         </div>
       ),
     },
@@ -332,10 +321,6 @@ export default function KelolaProdukPage() {
               );
             })}
           </div>
-
-          <span className="text-xs font-normal text-muted-foreground">
-            Menampilkan produk Published &amp; Archived
-          </span>
         </div>
 
         {/* Search & Filter Toolbar */}

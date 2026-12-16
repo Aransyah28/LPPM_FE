@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Filter, MoreHorizontal, RotateCcw } from "lucide-react";
+import { Filter, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
 import { AdminDataTable, type AdminTableColumn } from "@/components/admin/admin-data-table";
@@ -19,12 +19,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { SectionCard } from "@/components/ui/section-card";
 import {
@@ -49,7 +43,7 @@ export default function DraftProdukPage() {
   const [sortField, setSortField] = useState<DraftSortField>("judul");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(15);
 
   const maxPriceCeiling = useMemo(() => {
     if (!books || books.length === 0) return 300000;
@@ -214,7 +208,7 @@ export default function DraftProdukPage() {
             >
               {book.judul}
             </button>
-            <p className="truncate text-xs font-normal text-muted-foreground">
+            <p className="truncate text-xs font-normal text-foreground">
               {formatAuthors(book.daftarPenulis, book.penulis)}
             </p>
           </div>
@@ -225,7 +219,7 @@ export default function DraftProdukPage() {
       key: "kategori",
       header: "Kategori",
       sortKey: "kategori",
-      cellClassName: "whitespace-nowrap font-normal text-muted-foreground",
+      cellClassName: "whitespace-nowrap font-normal text-foreground",
       render: (book) => book.kategori,
     },
     {
@@ -249,7 +243,7 @@ export default function DraftProdukPage() {
       key: "terakhirDiubah",
       header: "Terakhir Diubah",
       sortKey: "terakhirDiubah",
-      cellClassName: "whitespace-nowrap font-normal tabular-nums text-muted-foreground",
+      cellClassName: "whitespace-nowrap font-normal tabular-nums text-foreground",
       render: (book) => book.terakhirDiubah || "—",
     },
     {
@@ -263,24 +257,20 @@ export default function DraftProdukPage() {
             type="button"
             variant="outline"
             size="sm"
+            className="font-normal"
             onClick={() => handleOpenEdit(book)}
           >
             Ubah
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button variant="ghost" size="icon-sm" aria-label={`Aksi lain untuk ${book.judul}`} />
-              }
-            >
-              <MoreHorizontal className="size-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuItem onClick={() => void handlePublishNow(book)}>
-                Lanjutkan Publikasi
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="font-normal"
+            onClick={() => void handlePublishNow(book)}
+          >
+            Publikasikan
+          </Button>
         </div>
       ),
     },

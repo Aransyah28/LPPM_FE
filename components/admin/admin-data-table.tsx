@@ -80,7 +80,7 @@ export function AdminDataTable<T>({
                       type="button"
                       onClick={() => onSort?.(col.sortKey!)}
                       className={cn(
-                        "inline-flex items-center gap-1.5 text-sm font-normal text-muted-foreground transition-colors hover:text-foreground",
+                        "inline-flex items-center gap-1.5 text-sm font-normal text-foreground transition-colors hover:text-foreground/75",
                         isActive && "text-foreground",
                         align === "right" && "ml-auto",
                         align === "center" && "mx-auto"
@@ -94,7 +94,7 @@ export function AdminDataTable<T>({
                           <ArrowDown className="size-3.5 text-foreground" aria-hidden="true" />
                         )
                       ) : (
-                        <ArrowUpDown className="size-3.5 text-muted-foreground/60" aria-hidden="true" />
+                        <ArrowUpDown className="size-3.5 text-foreground/60" aria-hidden="true" />
                       )}
                     </button>
                   ) : (

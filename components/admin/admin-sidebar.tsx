@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   LogOut,
   Package,
+  PanelLeft,
   Settings,
   ShoppingCart,
   TrendingUp,
@@ -36,6 +37,7 @@ export function AdminSidebar({
   const currentUser = useAdminStore((state) => state.user);
 
   const [isKatalogOpen, setIsKatalogOpen] = useState(true);
+  const [isTransaksiOpen, setIsTransaksiOpen] = useState(true);
   const [internalCollapsed, setInternalCollapsed] = useState(false);
   const isCollapsed = controlledCollapsed ?? internalCollapsed;
 
@@ -70,32 +72,44 @@ export function AdminSidebar({
         )}
       >
         {!isCollapsed ? (
-          <Link
-            href="/admin"
-            className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 transition-colors hover:bg-sidebar-accent/70"
-          >
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-              <BookOpen className="size-4" aria-hidden="true" />
-            </div>
-            <div className="min-w-0 flex-1 leading-tight">
-              <p className="truncate text-sm font-semibold text-sidebar-foreground">
-                UPNVJ Press
-              </p>
-              <p className="truncate text-xs font-normal text-muted-foreground">
-                LPPM Admin
-              </p>
-            </div>
-          </Link>
+          <div className="flex w-full items-center justify-between gap-1.5">
+            <Link
+              href="/admin"
+              className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 transition-colors hover:bg-sidebar-accent/70"
+            >
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                <BookOpen className="size-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex-1 leading-tight">
+                <p className="truncate text-sm font-semibold text-sidebar-foreground">
+                  UPNVJ Press
+                </p>
+                <p className="truncate text-xs font-normal text-muted-foreground">
+                  LPPM Admin
+                </p>
+              </div>
+            </Link>
+            <button
+              type="button"
+              onClick={handleToggleCollapse}
+              className="flex size-8 shrink-0 items-center justify-center rounded-md border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-sidebar-accent hover:text-sidebar-foreground"
+              aria-label="Toggle Collapse"
+              aria-expanded={!isCollapsed}
+              title="Ciutkan sidebar"
+            >
+              <PanelLeft className="size-4" aria-hidden="true" />
+            </button>
+          </div>
         ) : (
           <button
             type="button"
             onClick={handleToggleCollapse}
-            className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
+            className="flex size-8 items-center justify-center rounded-md border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-sidebar-accent hover:text-sidebar-foreground"
             aria-label="Toggle Collapse"
             aria-expanded={!isCollapsed}
             title="Perluas sidebar"
           >
-            <ChevronRight className="size-4" aria-hidden="true" />
+            <PanelLeft className="size-4" aria-hidden="true" />
           </button>
         )}
       </div>
@@ -195,39 +209,53 @@ export function AdminSidebar({
         {/* Transaksi & Analitik */}
         <div className="space-y-1">
           {!isCollapsed && (
-            <p className="px-2 py-1 text-xs font-medium text-muted-foreground">
-              Transaksi &amp; Analitik
-            </p>
+            <button
+              type="button"
+              onClick={() => setIsTransaksiOpen((prev) => !prev)}
+              className="flex w-full items-center justify-between rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-sidebar-foreground"
+            >
+              <span>Transaksi &amp; Analitik</span>
+              {isTransaksiOpen ? (
+                <ChevronDown className="size-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronRight className="size-3.5" aria-hidden="true" />
+              )}
+            </button>
           )}
-          <Link
-            href="/admin/orders"
-            title="Pesanan"
-            className={cn(
-              "flex h-8 items-center gap-2 rounded-md px-2 text-sm transition-colors",
-              isCollapsed && "justify-center px-0",
-              pathname.startsWith("/admin/orders")
-                ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-                : "font-normal text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-            )}
-          >
-            <ShoppingCart className="size-4 shrink-0" aria-hidden="true" />
-            {!isCollapsed && <span className="truncate">Pesanan</span>}
-          </Link>
 
-          <Link
-            href="/admin/reports"
-            title="Laporan"
-            className={cn(
-              "flex h-8 items-center gap-2 rounded-md px-2 text-sm transition-colors",
-              isCollapsed && "justify-center px-0",
-              pathname.startsWith("/admin/reports")
-                ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-                : "font-normal text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-            )}
-          >
-            <TrendingUp className="size-4 shrink-0" aria-hidden="true" />
-            {!isCollapsed && <span className="truncate">Laporan</span>}
-          </Link>
+          {(isCollapsed || isTransaksiOpen) && (
+            <div className="space-y-1">
+              <Link
+                href="/admin/orders"
+                title="Pesanan"
+                className={cn(
+                  "flex h-8 items-center gap-2 rounded-md px-2 text-sm transition-colors",
+                  isCollapsed && "justify-center px-0",
+                  pathname.startsWith("/admin/orders")
+                    ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                    : "font-normal text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                )}
+              >
+                <ShoppingCart className="size-4 shrink-0" aria-hidden="true" />
+                {!isCollapsed && <span className="truncate">Pesanan</span>}
+              </Link>
+
+              <Link
+                href="/admin/reports"
+                title="Laporan"
+                className={cn(
+                  "flex h-8 items-center gap-2 rounded-md px-2 text-sm transition-colors",
+                  isCollapsed && "justify-center px-0",
+                  pathname.startsWith("/admin/reports")
+                    ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                    : "font-normal text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                )}
+              >
+                <TrendingUp className="size-4 shrink-0" aria-hidden="true" />
+                {!isCollapsed && <span className="truncate">Laporan</span>}
+              </Link>
+            </div>
+          )}
         </div>
 
       </nav>
@@ -276,7 +304,7 @@ export function AdminSidebar({
           onClick={handleLogout}
           title="Keluar"
           className={cn(
-            "flex h-8 w-full items-center gap-2 rounded-md px-2 text-sm font-normal text-rose-600 transition-colors hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-300",
+            "flex h-8 w-full items-center gap-2 rounded-md border border-rose-200 bg-rose-50/70 px-2 text-sm font-medium text-rose-700 transition-colors hover:bg-rose-600 hover:text-white dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-600 dark:hover:text-white",
             isCollapsed && "justify-center px-0"
           )}
         >

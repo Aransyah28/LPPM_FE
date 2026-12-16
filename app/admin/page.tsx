@@ -210,7 +210,7 @@ export default function AdminDashboardPage() {
             >
               {product.title}
             </Link>
-            <p className="line-clamp-1 text-xs text-muted-foreground">{product.author || "—"}</p>
+            <p className="line-clamp-1 text-xs text-foreground">{product.author || "—"}</p>
           </div>
         </div>
       ),
@@ -218,7 +218,7 @@ export default function AdminDashboardPage() {
     {
       key: "category",
       header: "Kategori",
-      cellClassName: "whitespace-nowrap text-muted-foreground",
+      cellClassName: "whitespace-nowrap text-foreground",
       render: ({ product }) => product.category || "—",
     },
     {
@@ -245,10 +245,7 @@ export default function AdminDashboardPage() {
       key: productTab === "bestseller" ? "totalSales" : "updated",
       header: productTab === "bestseller" ? "Nilai Penjualan" : "Diperbarui",
       numeric: productTab === "bestseller",
-      cellClassName:
-        productTab === "bestseller"
-          ? "whitespace-nowrap font-normal text-foreground"
-          : "whitespace-nowrap tabular-nums text-muted-foreground",
+      cellClassName: "whitespace-nowrap tabular-nums text-foreground",
       render: (item) =>
         productTab === "bestseller"
           ? formatCurrency(item.totalSales)
@@ -262,9 +259,9 @@ export default function AdminDashboardPage() {
       render: ({ product }) => (
         <Link
           href={`/admin/products/${product.slug || product.id}/edit`}
-          className="inline-flex items-center gap-1 text-xs font-normal text-foreground underline-offset-4 hover:underline"
+          className={buttonVariants({ variant: "outline", size: "sm", className: "font-normal" })}
         >
-          Ubah <ChevronRight className="size-3.5 text-muted-foreground" />
+          Ubah
         </Link>
       ),
     },
@@ -297,7 +294,7 @@ export default function AdminDashboardPage() {
       key: "date",
       header: "Tanggal Pesanan",
       sortKey: "date",
-      cellClassName: "whitespace-nowrap tabular-nums text-muted-foreground",
+      cellClassName: "whitespace-nowrap tabular-nums text-foreground",
       render: (order) => formatDashboardDate(order.orderedAt.slice(0, 10)),
     },
     {
@@ -318,7 +315,7 @@ export default function AdminDashboardPage() {
     {
       key: "fulfillment",
       header: "Status Pemenuhan",
-      cellClassName: "whitespace-nowrap text-muted-foreground",
+      cellClassName: "whitespace-nowrap text-foreground",
       render: (order) =>
         order.status === "Selesai"
           ? "Paket diterima pembeli"
@@ -336,9 +333,9 @@ export default function AdminDashboardPage() {
       render: (order) => (
         <Link
           href={`/admin/orders/${order.orderNumber || order.id}`}
-          className="inline-flex items-center gap-1 text-xs font-normal text-foreground underline-offset-4 hover:underline"
+          className={buttonVariants({ variant: "outline", size: "sm", className: "font-normal" })}
         >
-          Detail <ChevronRight className="size-3.5 text-muted-foreground" />
+          Detail
         </Link>
       ),
     },
@@ -522,9 +519,9 @@ export default function AdminDashboardPage() {
           </div>
           <Link
             href="/admin/orders"
-            className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-foreground underline-offset-4 hover:underline"
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
           >
-            Kelola pesanan <ChevronRight className="size-4 text-muted-foreground" />
+            Kelola pesanan <ChevronRight className="size-4" />
           </Link>
         </div>
 
@@ -556,9 +553,9 @@ export default function AdminDashboardPage() {
           </div>
           <Link
             href="/admin/products"
-            className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-foreground underline-offset-4 hover:underline"
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
           >
-            Lihat katalog <ChevronRight className="size-4 text-muted-foreground" />
+            Lihat katalog <ChevronRight className="size-4" />
           </Link>
         </div>
 

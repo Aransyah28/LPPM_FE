@@ -109,13 +109,14 @@ export function ProductFilterDialog({
             <div className="flex items-center justify-between">
               <label className="text-sm font-medium text-foreground">Kategori</label>
               {selectedCategories.length > 0 ? (
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="xs"
                   onClick={() => setDraftCategories([])}
-                  className="text-xs font-medium text-foreground underline-offset-4 hover:underline"
                 >
                   Bersihkan pilihan
-                </button>
+                </Button>
               ) : (
                 <span className="text-xs font-normal text-muted-foreground">Opsional</span>
               )}
@@ -202,7 +203,7 @@ export function ProductFilterDialog({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-xs font-medium text-muted-foreground">Harga Minimum</label>
+                <label className="text-xs font-medium text-foreground">Harga Minimum</label>
                 <Input
                   type="number"
                   min={0}
@@ -215,7 +216,7 @@ export function ProductFilterDialog({
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-muted-foreground">Harga Maksimum</label>
+                <label className="text-xs font-medium text-foreground">Harga Maksimum</label>
                 <Input
                   type="number"
                   min={0}

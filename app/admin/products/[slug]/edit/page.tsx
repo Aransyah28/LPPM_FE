@@ -56,10 +56,6 @@ export default function UbahProdukPage({ params }: PageProps) {
 function UbahProdukInner({ targetBook }: { targetBook: Book }) {
   const router = useRouter();
   const categories = useAdminStore((state) => state.categories);
-  const submissions = useAdminStore((state) => state.submissions);
-  const linkedSubmission = targetBook.submissionId
-    ? submissions.find((s) => s.id === targetBook.submissionId)
-    : undefined;
 
   const initialValues: ProductFormInitialValues = {
     judul: targetBook.judul || "",
@@ -81,6 +77,7 @@ function UbahProdukInner({ targetBook }: { targetBook: Book }) {
     gambarProduk: targetBook.gambarProduk?.length
       ? targetBook.gambarProduk
       : [targetBook.coverUrl].filter(Boolean),
+    previewDokumen: targetBook.previewDokumen ?? null,
   };
 
   const handleUpdate = async (payload: ProductFormSubmitPayload) => {
@@ -104,8 +101,6 @@ function UbahProdukInner({ targetBook }: { targetBook: Book }) {
       submitLabel="Simpan Perubahan"
       lastUpdated={targetBook.terakhirDiubah || "—"}
       footerNote="Perubahan akan langsung diperbarui di etalase dan katalog."
-      submissionPrice={linkedSubmission?.harga}
-      submissionCode={linkedSubmission?.kode || linkedSubmission?.id}
       categories={categories}
       initialValues={initialValues}
       onSubmit={handleUpdate}

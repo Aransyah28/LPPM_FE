@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Eye, RotateCcw } from "lucide-react";
+import { Filter, RotateCcw } from "lucide-react";
 
 import { AdminDataTable, type AdminTableColumn } from "@/components/admin/admin-data-table";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
@@ -11,6 +11,14 @@ import { DebouncedSearchInput } from "@/components/admin/debounced-search-input"
 import { StatusBadge } from "@/components/admin/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { SectionCard } from "@/components/ui/section-card";
 import {
   Select,
@@ -88,7 +96,11 @@ export default function AdminPesananPage() {
   const [sortField, setSortField] = useState<OrderSortField>("tanggal");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(8);
+  const [pageSize, setPageSize] = useState(15);
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [draftStatusFilter, setDraftStatusFilter] = useState("all");
+  const [draftStartDate, setDraftStartDate] = useState("");
+  const [draftEndDate, setDraftEndDate] = useState("");
 
   const filteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -172,9 +184,25 @@ export default function AdminPesananPage() {
     setCurrentPage(1);
   };
 
-  const hasActiveFilter = Boolean(
-    searchQuery.trim() || statusFilter !== "all" || startDate || endDate
-  );
+  const activeFilterCount =
+    (statusFilter !== "all" ? 1 : 0) + (startDate ? 1 : 0) + (endDate ? 1 : 0);
+
+  const hasActiveFilter = Boolean(searchQuery.trim() || activeFilterCount > 0);
+
+  const handleOpenFilterModal = () => {
+    setDraftStatusFilter(statusFilter);
+    setDraftStartDate(startDate);
+    setDraftEndDate(endDate);
+    setIsFilterModalOpen(true);
+  };
+
+  const handleApplyFilterModal = () => {
+    setStatusFilter(draftStatusFilter);
+    setStartDate(draftStartDate);
+    setEndDate(draftEndDate);
+    setCurrentPage(1);
+    setIsFilterModalOpen(false);
+  };
 
   const columns: AdminTableColumn<Order>[] = [
     {
@@ -200,7 +228,7 @@ export default function AdminPesananPage() {
       render: (order) => (
         <div>
           <div className="font-normal text-foreground">{formatOrderDate(order.createdAt)}</div>
-          <div className="text-xs font-normal text-muted-foreground">{formatOrderTime(order.createdAt)}</div>
+          <div className="text-xs font-normal text-foreground">{formatOrderTime(order.createdAt)}</div>
         </div>
       ),
     },
@@ -214,7 +242,7 @@ export default function AdminPesananPage() {
           <div className="truncate font-normal text-foreground" title={getBuyerName(order) || undefined}>
             {getBuyerName(order) || "—"}
           </div>
-          <div className="truncate text-xs font-normal text-muted-foreground" title={order.customerEmail || undefined}>
+          <div className="truncate text-xs font-normal text-foreground" title={order.customerEmail || undefined}>
             {order.customerEmail || "—"}
           </div>
         </div>
@@ -230,7 +258,7 @@ export default function AdminPesananPage() {
             {order.firstProductTitle || `Produk #${order.items[0]?.bookId || "?"}`}
           </div>
           {(order.otherProductsCount ?? 0) > 0 && (
-            <div className="text-xs font-normal text-muted-foreground">
+            <div className="text-xs font-normal text-foreground">
               +{order.otherProductsCount} produk lainnya
             </div>
           )}
@@ -271,7 +299,7 @@ export default function AdminPesananPage() {
       render: (order) => (
         <Link
           href={`/admin/orders/${order.orderNumber || order.id}`}
-          className={buttonVariants({ variant: "outline", size: "sm" })}
+          className={buttonVariants({ variant: "outline", size: "sm", className: "font-normal" })}
         >
           Detail
         </Link>
@@ -284,20 +312,11 @@ export default function AdminPesananPage() {
       <AdminPageHeader
         title="Pesanan"
         description="Pantau pembayaran dan pengiriman pesanan. Data berasal dari transaksi toko."
-        actions={
-          <span className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-medium text-muted-foreground shadow-xs">
-            <Eye className="size-3.5" aria-hidden="true" />
-            <span>Mode pemantauan</span>
-          </span>
-        }
       />
 
       <SectionCard contentClassName="space-y-4">
-        <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-3 xl:grid-cols-[minmax(240px,1fr)_188px_168px_168px_auto]">
-          <div className="md:col-span-3 xl:col-span-1">
-            <label className="mb-1.5 block text-xs font-medium leading-4 text-muted-foreground">
-              Pencarian
-            </label>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <DebouncedSearchInput
               key={searchResetKey}
               initialValue={searchQuery}
@@ -306,82 +325,119 @@ export default function AdminPesananPage() {
                 setSearchQuery(val);
                 setCurrentPage(1);
               }}
+              containerClassName="w-72 lg:w-80"
             />
-          </div>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-medium leading-4 text-muted-foreground">
-              Status
-            </label>
-            <Select
-              value={statusFilter}
-              items={ORDER_STATUS_FILTER_LABELS}
-              onValueChange={(val) => {
-                setStatusFilter(val ?? "all");
-                setCurrentPage(1);
-              }}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleOpenFilterModal}
+              className="border-dashed"
             >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Semua Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua Status</SelectItem>
-                <SelectItem value="menunggu_pembayaran">Menunggu Pembayaran</SelectItem>
-                <SelectItem value="menunggu_pengiriman">Menunggu Pengiriman</SelectItem>
-                <SelectItem value="sedang_dikirim">Sedang Dikirim</SelectItem>
-                <SelectItem value="selesai">Selesai</SelectItem>
-                <SelectItem value="gagal">Gagal</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+              <Filter className="size-4" aria-hidden="true" />
+              <span>Filter</span>
+              {activeFilterCount > 0 && (
+                <span className="ml-1 rounded-md bg-muted px-1.5 py-0.5 text-xs font-semibold tabular-nums text-foreground">
+                  {activeFilterCount}
+                </span>
+              )}
+            </Button>
 
-          <div>
-            <span className="mb-1.5 block text-xs font-medium leading-4 text-muted-foreground">
-              Dari Tanggal
-            </span>
-            <DatePicker
-              value={startDate}
-              maxDate={endDate || undefined}
-              placeholder="Pilih tanggal"
-              onChange={(val) => {
-                setStartDate(val);
-                setCurrentPage(1);
-              }}
-              className="w-full"
-            />
-          </div>
-
-          <div>
-            <span className="mb-1.5 block text-xs font-medium leading-4 text-muted-foreground">
-              Sampai Tanggal
-            </span>
-            <DatePicker
-              value={endDate}
-              minDate={startDate || undefined}
-              placeholder="Pilih tanggal"
-              align="end"
-              onChange={(val) => {
-                setEndDate(val);
-                setCurrentPage(1);
-              }}
-              className="w-full"
-            />
-          </div>
-
-          {hasActiveFilter && (
-            <div className="md:col-span-3 md:justify-self-end xl:col-span-1 xl:justify-self-auto">
+            {hasActiveFilter && (
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 onClick={handleResetFilter}
-                className="w-full md:w-auto"
               >
                 <RotateCcw className="size-4" aria-hidden="true" />
                 <span>Reset</span>
               </Button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
+
+        <Dialog open={isFilterModalOpen} onOpenChange={setIsFilterModalOpen}>
+          <DialogContent className="sm:max-w-[440px]">
+            <DialogHeader>
+              <DialogTitle>Filter Pesanan</DialogTitle>
+              <DialogDescription>
+                Saring daftar pesanan berdasarkan status pemenuhan dan rentang tanggal pesanan.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 pt-1">
+              <div className="space-y-1.5">
+                <label className="block text-sm font-medium text-foreground">
+                  Status
+                </label>
+                <Select
+                  value={draftStatusFilter}
+                  items={ORDER_STATUS_FILTER_LABELS}
+                  onValueChange={(val) => {
+                    setDraftStatusFilter(val ?? "all");
+                  }}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Semua Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Semua Status</SelectItem>
+                    <SelectItem value="menunggu_pembayaran">Menunggu Pembayaran</SelectItem>
+                    <SelectItem value="menunggu_pengiriman">Menunggu Pengiriman</SelectItem>
+                    <SelectItem value="sedang_dikirim">Sedang Dikirim</SelectItem>
+                    <SelectItem value="selesai">Selesai</SelectItem>
+                    <SelectItem value="gagal">Gagal</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <span className="block text-sm font-medium text-foreground">
+                    Dari Tanggal
+                  </span>
+                  <DatePicker
+                    value={draftStartDate}
+                    maxDate={draftEndDate || undefined}
+                    placeholder="Pilih tanggal"
+                    onChange={setDraftStartDate}
+                    className="w-full"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <span className="block text-sm font-medium text-foreground">
+                    Sampai Tanggal
+                  </span>
+                  <DatePicker
+                    value={draftEndDate}
+                    minDate={draftStartDate || undefined}
+                    placeholder="Pilih tanggal"
+                    align="end"
+                    onChange={setDraftEndDate}
+                    className="w-full"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <DialogFooter className="mt-2 flex items-center justify-between gap-2 pt-2 sm:justify-between">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  handleResetFilter();
+                  setIsFilterModalOpen(false);
+                }}
+              >
+                Reset Filter
+              </Button>
+              <Button type="button" onClick={handleApplyFilterModal}>
+                Tampilkan Hasil
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         <AdminDataTable
           columns={columns}

@@ -206,6 +206,32 @@ export async function uploadAdminProductImages(files: File[]) {
   }
 }
 
+export async function uploadAdminProductPreview(file: File) {
+  try {
+    const res = await adminRequest<NonNullable<Book["previewDokumen"]>>(
+      "/admin/uploads/product-preview",
+      "POST",
+      {
+        file: {
+          filename: file.name,
+          mimeType: inferUploadMimeType(file),
+          contentBase64: await fileToBase64(file),
+        },
+      },
+    );
+    if (!res.ok || !("data" in res) || !res.data) {
+      return { ok: false, document: null, message: res.message };
+    }
+    return { ok: true, document: res.data, message: res.message };
+  } catch (error) {
+    return {
+      ok: false,
+      document: null,
+      message: error instanceof Error ? error.message : "Gagal membaca file preview dokumen.",
+    };
+  }
+}
+
 async function saveCategory(id: string | null, method: string, body?: Omit<Category,"id">) {
   const res = await adminRequest<Category>("/admin/categories" + (id ? "/" + id : ""), method, body);
   if (res.ok) {

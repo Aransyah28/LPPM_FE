@@ -1,11 +1,18 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Plus, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, ExternalLink, Eye, FileText, Plus, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { SectionCard } from "@/components/ui/section-card";
 import {
@@ -18,8 +25,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { inferUploadMimeType } from "@/lib/file";
 import { formatRupiah } from "@/lib/format";
-import type { Category, ProductStatus } from "@/lib/types";
-import { uploadAdminProductImages } from "@/stores/admin-store";
+import type { Book, Category, ProductStatus } from "@/lib/types";
+import { uploadAdminProductImages, uploadAdminProductPreview } from "@/stores/admin-store";
 
 export interface ProductFormInitialValues {
   judul: string;
@@ -37,6 +44,7 @@ export interface ProductFormInitialValues {
   kataKunci: string[];
   daftarPenulis: string[];
   gambarProduk: string[];
+  previewDokumen?: Book["previewDokumen"];
 }
 
 export interface ProductFormSubmitPayload {
@@ -56,6 +64,7 @@ export interface ProductFormSubmitPayload {
   kataKunci: string[];
   daftarPenulis: string[];
   gambarProduk: string[];
+  previewDokumen?: Book["previewDokumen"];
   coverUrl: string;
   terakhirDiubah: string;
 }
@@ -92,9 +101,13 @@ export function ProductForm({
   onSubmit,
 }: ProductFormProps) {
   const imageInputRef = useRef<HTMLInputElement | null>(null);
+  const previewDocInputRef = useRef<HTMLInputElement | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [isDraggingImages, setIsDraggingImages] = useState(false);
+  const [uploadingPreviewDoc, setUploadingPreviewDoc] = useState(false);
+  const [isDraggingPreviewDoc, setIsDraggingPreviewDoc] = useState(false);
+  const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [judul, setJudul] = useState(initialValues.judul);
   const [kategori, setKategori] = useState(initialValues.kategori);
   const [deskripsi, setDeskripsi] = useState(initialValues.deskripsi);
@@ -113,6 +126,9 @@ export function ProductForm({
     initialValues.daftarPenulis.length > 0 ? initialValues.daftarPenulis : [""]
   );
   const [gambarList, setGambarList] = useState<string[]>(initialValues.gambarProduk);
+  const [previewDokumen, setPreviewDokumen] = useState<Book["previewDokumen"]>(
+    initialValues.previewDokumen ?? null
+  );
   const [primaryCoverIndex, setPrimaryCoverIndex] = useState(0);
   const [errors, setErrors] = useState<Record<string, boolean>>({});
 
@@ -191,6 +207,67 @@ export function ProductForm({
     }
   };
 
+  const handleUploadPreviewDocument = async (incoming: FileList | null) => {
+    if (!incoming || incoming.length === 0 || uploadingPreviewDoc) return;
+    const file = incoming[0];
+    const allowedPreviewTypes = new Set([
+      "application/pdf",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ]);
+    const mimeType = inferUploadMimeType(file);
+    if (!allowedPreviewTypes.has(mimeType)) {
+      toast.error("Format dokumen preview harus PDF, DOC, DOCX, JPG, PNG, atau WEBP.");
+      return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      toast.error("Ukuran dokumen preview melebihi batas 25 MB.");
+      return;
+    }
+
+    setUploadingPreviewDoc(true);
+    try {
+      const res = await uploadAdminProductPreview(file);
+      if (!res.ok || !res.document) {
+        toast.error(res.message || "Gagal mengunggah dokumen preview.");
+        return;
+      }
+      setPreviewDokumen(res.document);
+      toast.success("Dokumen preview berhasil diunggah ke Supabase Storage.");
+    } finally {
+      setUploadingPreviewDoc(false);
+    }
+  };
+
+  const handleDownloadPreviewDocument = async () => {
+    if (!previewDokumen?.url) return;
+    try {
+      const response = await fetch(previewDokumen.url);
+      if (!response.ok) throw new Error("download failed");
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = previewDokumen.nama || "dokumen-preview";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch {
+      const anchor = document.createElement("a");
+      anchor.href = previewDokumen.url;
+      anchor.download = previewDokumen.nama || "dokumen-preview";
+      anchor.target = "_blank";
+      anchor.rel = "noopener noreferrer";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving) return;
@@ -253,6 +330,7 @@ export function ProductForm({
         kataKunci: kataKunciList,
         daftarPenulis: filteredAuthors,
         gambarProduk: orderedImages,
+        previewDokumen: previewDokumen ?? null,
         coverUrl,
         terakhirDiubah: new Intl.DateTimeFormat("id-ID", {
           day: "2-digit",
@@ -365,7 +443,11 @@ export function ProductForm({
                   Harga <span className="text-destructive">*</span>
                 </label>
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted-foreground">
+                  <span
+                    className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium ${
+                      harga.trim() ? "text-foreground" : "text-muted-foreground"
+                    }`}
+                  >
                     Rp
                   </span>
                   <Input
@@ -383,7 +465,7 @@ export function ProductForm({
                 {errors.harga && (
                   <p className="text-xs font-medium text-destructive">Harga produk wajib diisi.</p>
                 )}
-                {submissionPrice !== undefined && (
+                {mode === "create" && submissionPrice !== undefined && (
                   <p className="text-xs font-normal text-muted-foreground">
                     Usulan harga pengajuan{submissionCode ? ` (${submissionCode})` : ""}:{" "}
                     <span className="font-medium tabular-nums text-foreground">
@@ -814,6 +896,185 @@ export function ProductForm({
           </div>
         )}
       </SectionCard>
+
+      {/* Section 3: Dokumen Preview */}
+      <SectionCard
+        title="Dokumen Preview"
+        description="Unggah 1 berkas pratinjau buku (contoh halaman PDF, daftar isi, atau cuplikan isi) yang akan ditampilkan ke pembeli publik."
+        contentClassName="space-y-4"
+      >
+        {previewDokumen ? (
+          <div className="overflow-hidden rounded-lg border border-border bg-muted/20">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-card px-4 py-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
+                  <FileText className="size-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium leading-5 text-foreground">
+                    {previewDokumen.nama}
+                  </p>
+                  <p className="text-xs font-normal leading-4 text-muted-foreground">
+                    {previewDokumen.tipe} · {previewDokumen.ukuran}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                {["PDF", "JPG", "JPEG", "PNG", "WEBP"].includes(
+                  previewDokumen.tipe.toUpperCase()
+                ) && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setIsPreviewModalOpen(true)}
+                  >
+                    <Eye className="size-3.5" />
+                    Preview
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handleDownloadPreviewDocument()}
+                >
+                  <Download className="size-3.5" />
+                  Unduh
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => setPreviewDokumen(null)}
+                >
+                  <X className="size-3.5" />
+                  Hapus
+                </Button>
+              </div>
+            </div>
+
+            {["JPG", "JPEG", "PNG", "WEBP"].includes(previewDokumen.tipe.toUpperCase()) && (
+              <div className="flex items-center justify-center border-t border-border p-4">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={previewDokumen.url}
+                  alt={previewDokumen.nama}
+                  className="h-auto max-h-[340px] w-auto max-w-full rounded-md border border-border bg-background object-contain"
+                />
+              </div>
+            )}
+          </div>
+        ) : (
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDraggingPreviewDoc(true);
+            }}
+            onDragLeave={() => setIsDraggingPreviewDoc(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDraggingPreviewDoc(false);
+              void handleUploadPreviewDocument(e.dataTransfer.files);
+            }}
+            onClick={() => {
+              if (!uploadingPreviewDoc) previewDocInputRef.current?.click();
+            }}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if ((e.key === "Enter" || e.key === " ") && !uploadingPreviewDoc) {
+                e.preventDefault();
+                previewDocInputRef.current?.click();
+              }
+            }}
+            className={`flex min-h-[112px] cursor-pointer items-center justify-between gap-4 rounded-lg border border-dashed px-5 py-4 transition-colors ${
+              isDraggingPreviewDoc
+                ? "border-primary bg-muted/60"
+                : "border-border bg-muted/30 hover:border-foreground/40 hover:bg-muted/50"
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
+                <Upload className="size-4" aria-hidden="true" />
+              </div>
+              <div className="space-y-0.5 text-left">
+                <p className="text-sm font-medium text-foreground">
+                  {uploadingPreviewDoc
+                    ? "Mengunggah dokumen preview ke Supabase Storage..."
+                    : "Pilih atau seret dokumen preview ke sini"}
+                </p>
+                <p className="text-xs font-normal text-muted-foreground">
+                  Format PDF, DOC, DOCX, JPG, PNG, atau WEBP — maksimum 25 MB
+                </p>
+              </div>
+            </div>
+            <span className="shrink-0 rounded-md border border-input bg-background px-3 py-1.5 text-xs font-medium text-foreground shadow-xs">
+              Pilih File
+            </span>
+            <input
+              ref={previewDocInputRef}
+              type="file"
+              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"
+              onChange={(e) => {
+                void handleUploadPreviewDocument(e.target.files);
+                e.target.value = "";
+              }}
+              className="hidden"
+            />
+          </div>
+        )}
+      </SectionCard>
+
+      <Dialog open={isPreviewModalOpen} onOpenChange={setIsPreviewModalOpen}>
+        <DialogContent className="sm:max-w-4xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base font-semibold">
+              <span>{previewDokumen?.nama}</span>
+              <span className="rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
+                Dokumen Preview
+              </span>
+            </DialogTitle>
+            <DialogDescription className="flex items-center justify-between gap-2 text-xs">
+              <span>
+                {previewDokumen?.tipe} · {previewDokumen?.ukuran}
+              </span>
+              {previewDokumen?.url && (
+                <a
+                  href={previewDokumen.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-medium text-foreground hover:underline"
+                >
+                  Buka di tab baru <ExternalLink className="size-3" />
+                </a>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+
+          {previewDokumen?.url && (
+            <div className="overflow-hidden rounded-lg border border-border bg-muted/40">
+              {["JPG", "JPEG", "PNG", "WEBP"].includes(previewDokumen.tipe.toUpperCase()) ? (
+                <div className="flex max-h-[70vh] items-center justify-center p-4">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={previewDokumen.url}
+                    alt={previewDokumen.nama}
+                    className="max-h-[65vh] w-auto rounded object-contain"
+                  />
+                </div>
+              ) : (
+                <iframe
+                  src={previewDokumen.url}
+                  title={`Preview ${previewDokumen.nama}`}
+                  className="h-[70vh] w-full bg-background"
+                />
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Footer Action Bar */}
       <div className="flex items-center justify-between rounded-xl border border-border bg-card p-4 shadow-xs">

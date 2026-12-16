@@ -11,13 +11,9 @@ export type ReportPeriodPreset =
 export const REPORT_REFERENCE_DATE = toIsoDateLocal(new Date())
 
 export const REPORT_PERIOD_OPTIONS: Array<{ value: ReportPeriodPreset; label: string }> = [
-  { value: 'hari-ini', label: 'Hari Ini' },
   { value: '7-hari', label: '7 Hari Terakhir' },
   { value: '30-hari', label: '30 Hari Terakhir' },
-  { value: 'bulan-ini', label: 'Bulan Ini' },
-  { value: 'bulan-sebelumnya', label: 'Bulan Sebelumnya' },
   { value: 'tahun-ini', label: 'Tahun Ini' },
-  { value: 'kustom', label: 'Rentang Tanggal Kustom' },
 ]
 
 export const ALL_ORDER_STATUSES = [
