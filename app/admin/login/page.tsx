@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   BookOpen,
@@ -44,14 +43,6 @@ const ADMIN_HIGHLIGHTS = [
 
 export default function AdminLoginPage() {
   const router = useRouter();
-
-  useEffect(() => {
-    const root = document.documentElement;
-    root.classList.add("admin-theme");
-    return () => {
-      root.classList.remove("admin-theme");
-    };
-  }, []);
 
   const form = useForm<AdminLoginInput>({
     resolver: zodResolver(adminLoginSchema),

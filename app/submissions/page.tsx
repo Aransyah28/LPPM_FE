@@ -104,14 +104,6 @@ export default function PublicSubmissionFormPage() {
   }, [applyCategoriesResult]);
 
   useEffect(() => {
-    const root = document.documentElement;
-    root.classList.add("admin-theme");
-    return () => {
-      root.classList.remove("admin-theme");
-    };
-  }, []);
-
-  useEffect(() => {
     let active = true;
     const controller = new AbortController();
 

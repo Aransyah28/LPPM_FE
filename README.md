@@ -44,7 +44,7 @@ Alamat `NEXT_PUBLIC_API_URL` dibaca langsung di browser sehingga origin FE harus
 - `lib/api.ts` menyisipkan header `Authorization: Bearer <token>` dan menormalisasi hasil HTTP ke `{ ok, data, message, status, meta }`.
 - **Pembeli (`(shop)`):** menyimpan token di `localStorage` (`lppm-auth-token`) dan profil di `stores/auth-store.ts`.
 - **Admin (`/admin/*`):** menyimpan token di `sessionStorage` (`lppm-admin-session`) melalui `stores/admin-store.ts`. `loadAdminPage` memuat resource yang dibutuhkan per route secara paralel dengan cache in-memory 30 detik (`hasCachedAdminData`) agar perpindahan halaman instan tanpa tertutup skeleton berulang.
-- **Tema Admin & Pengajuan Publik (`html.admin-theme`):** `app/admin/layout.tsx` dan `app/submissions/page.tsx` mengaktifkan kelas `html.admin-theme` di `app/globals.css` (`font-size: 90%`, font `Inter`, palet netral slate bergaya `shadcn-admin`, dark mode `next-themes`, kontrol kompak, tabel `font-normal` tanpa menu aksi tersembunyi `...`, paginasi 15 baris tanpa pemilih baris per halaman, dan format mata uang persis `Rp127.500`).
+- **Tema Admin & Pengajuan Publik (`html.admin-theme`):** `components/app-providers.tsx` mengelola kelas `html.admin-theme` secara terpusat berdasarkan `usePathname()` untuk `/admin/*` dan `/submissions` (`app/globals.css`: `font-size: 90%`, font `Inter`, palet netral slate bergaya `shadcn-admin`, dark mode `next-themes`, kontrol kompak, tabel `font-normal` tanpa menu aksi tersembunyi `...`, paginasi 15 baris tanpa pemilih baris per halaman, dan format mata uang persis `Rp127.500`).
 
 ## Alur utama admin
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Moon, Sun } from "lucide-react";
@@ -19,14 +19,6 @@ export default function AdminLayout({
   const pathname = usePathname();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const { resolvedTheme, setTheme } = useTheme();
-
-  useEffect(() => {
-    const root = document.documentElement;
-    root.classList.add("admin-theme");
-    return () => {
-      root.classList.remove("admin-theme");
-    };
-  }, []);
 
   if (pathname === "/admin/login") {
     return <>{children}</>;
