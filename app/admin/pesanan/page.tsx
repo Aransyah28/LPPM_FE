@@ -1,21 +1,17 @@
 "use client";
 
-import { useAdminStore } from "@/stores/admin-store";
-
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  Calendar,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Eye,
-  RotateCcw,
-  Search,
-} from "lucide-react";
+import { Eye, RotateCcw, Search } from "lucide-react";
 
+import { AdminDataTable, type AdminTableColumn } from "@/components/admin/admin-data-table";
+import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import { AdminPagination } from "@/components/admin/admin-pagination";
+import { StatusBadge } from "@/components/admin/status-badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
+import { InputWithIcon } from "@/components/ui/input";
+import { SectionCard } from "@/components/ui/section-card";
 import {
   Select,
   SelectContent,
@@ -23,58 +19,65 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatRupiah } from "@/lib/format";
-import type { OrderStatus } from "@/lib/types";
+import { formatRupiah, isWithinLocalDateRange } from "@/lib/format";
+import type { Order } from "@/lib/types";
+import { useAdminStore } from "@/stores/admin-store";
 
-const STATUS_MAP: Record<
-  string,
-  { label: string; dot: string; bg: string; text: string }
-> = {
-  menunggu_pembayaran: {
-    label: "Menunggu Pembayaran",
-    dot: "bg-amber-500",
-    bg: "bg-amber-50",
-    text: "text-amber-700",
-  },
-  pending_payment: {
-    label: "Menunggu Pembayaran",
-    dot: "bg-amber-500",
-    bg: "bg-amber-50",
-    text: "text-amber-700",
-  },
-  menunggu_pengiriman: {
-    label: "Menunggu Pengiriman",
-    dot: "bg-amber-500",
-    bg: "bg-amber-50",
-    text: "text-amber-700",
-  },
-  paid: {
-    label: "Menunggu Pengiriman",
-    dot: "bg-amber-500",
-    bg: "bg-amber-50",
-    text: "text-amber-700",
-  },
-  sedang_dikirim: {
-    label: "Sedang Dikirim",
-    dot: "bg-amber-500",
-    bg: "bg-amber-50",
-    text: "text-amber-700",
-  },
-  selesai: {
-    label: "Selesai",
-    dot: "bg-green-500",
-    bg: "bg-green-50",
-    text: "text-green-700",
-  },
-  gagal: {
-    label: "Gagal",
-    dot: "bg-rose-500",
-    bg: "bg-rose-50",
-    text: "text-rose-700",
-  },
+const STATUS_GROUP: Record<string, string> = {
+  menunggu_pembayaran: "menunggu_pembayaran",
+  pending_payment: "menunggu_pembayaran",
+  menunggu_pengiriman: "menunggu_pengiriman",
+  paid: "menunggu_pengiriman",
+  sedang_dikirim: "sedang_dikirim",
+  selesai: "selesai",
+  gagal: "gagal",
 };
 
-const ITEMS_PER_PAGE = 5;
+const ORDER_STATUS_RANK: Record<string, number> = {
+  menunggu_pembayaran: 1,
+  menunggu_pengiriman: 2,
+  sedang_dikirim: 3,
+  selesai: 4,
+  gagal: 5,
+};
+
+const ORDER_STATUS_FILTER_LABELS: Record<string, string> = {
+  all: "Semua Status",
+  menunggu_pembayaran: "Menunggu Pembayaran",
+  menunggu_pengiriman: "Menunggu Pengiriman",
+  sedang_dikirim: "Sedang Dikirim",
+  selesai: "Selesai",
+  gagal: "Gagal",
+};
+
+const ITEMS_PER_PAGE = 8;
+
+type OrderSortField = "id" | "tanggal" | "pembeli" | "jumlah" | "total" | "status";
+
+function formatOrderDate(isoStr: string) {
+  const d = new Date(isoStr);
+  const day = String(d.getDate()).padStart(2, "0");
+  const months = [
+    "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+    "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+  ];
+  return `${day} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function formatOrderTime(isoStr: string) {
+  const d = new Date(isoStr);
+  const h = String(d.getHours()).padStart(2, "0");
+  const m = String(d.getMinutes()).padStart(2, "0");
+  return `${h}:${m} WIB`;
+}
+
+function getBuyerName(order: Order): string {
+  return order.customerName || order.address?.namaPenerima || "";
+}
+
+function getTotalQty(order: Order): number {
+  return order.items.reduce((sum, item) => sum + item.qty, 0);
+}
 
 export default function AdminPesananPage() {
   const orders = useAdminStore((state) => state.orders);
@@ -83,44 +86,77 @@ export default function AdminPesananPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [sortField, setSortField] = useState<OrderSortField>("tanggal");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   const [currentPage, setCurrentPage] = useState(1);
 
   const filteredOrders = useMemo(() => {
-    return orders.filter((order) => {
-      // Search filter
-      if (searchQuery) {
-        const q = searchQuery.toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
+
+    const filtered = orders.filter((order) => {
+      if (q) {
         const matchId = order.id.toLowerCase().includes(q);
-        const matchName = order.customerName?.toLowerCase().includes(q);
-        const matchProduct = order.firstProductTitle?.toLowerCase().includes(q);
-        if (!matchId && !matchName && !matchProduct) return false;
+        const matchName = getBuyerName(order).toLowerCase().includes(q);
+        const matchEmail = (order.customerEmail || "").toLowerCase().includes(q);
+        const matchProduct = (order.firstProductTitle || "").toLowerCase().includes(q);
+        if (!matchId && !matchName && !matchEmail && !matchProduct) return false;
       }
 
-      // Status filter
-      if (statusFilter !== "all" && STATUS_MAP[order.status]?.label !== STATUS_MAP[statusFilter]?.label) return false;
+      if (statusFilter !== "all") {
+        const normalizedGroup = STATUS_GROUP[order.status.toLowerCase()] ?? order.status;
+        if (normalizedGroup !== statusFilter) return false;
+      }
 
-      // Date filter
       if (startDate || endDate) {
-        const orderDate = new Date(order.createdAt).getTime();
-        if (startDate) {
-          const start = new Date(startDate).setHours(0, 0, 0, 0);
-          if (orderDate < start) return false;
-        }
-        if (endDate) {
-          const end = new Date(endDate).setHours(23, 59, 59, 999);
-          if (orderDate > end) return false;
+        const orderTs = new Date(order.createdAt).getTime();
+        if (!isWithinLocalDateRange(orderTs, startDate, endDate)) {
+          return false;
         }
       }
 
       return true;
     });
-  }, [orders, searchQuery, statusFilter, startDate, endDate]);
+
+    return [...filtered].sort((a, b) => {
+      let comparison = 0;
+
+      if (sortField === "id") {
+        comparison = a.id.localeCompare(b.id, "id", { numeric: true });
+      } else if (sortField === "tanggal") {
+        comparison = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      } else if (sortField === "pembeli") {
+        comparison = getBuyerName(a).localeCompare(getBuyerName(b), "id");
+      } else if (sortField === "jumlah") {
+        comparison = getTotalQty(a) - getTotalQty(b);
+      } else if (sortField === "total") {
+        comparison = a.total - b.total;
+      } else if (sortField === "status") {
+        const rankA = ORDER_STATUS_RANK[STATUS_GROUP[a.status.toLowerCase()] ?? a.status] ?? 99;
+        const rankB = ORDER_STATUS_RANK[STATUS_GROUP[b.status.toLowerCase()] ?? b.status] ?? 99;
+        comparison = rankA - rankB;
+      }
+
+      return sortDirection === "asc" ? comparison : -comparison;
+    });
+  }, [orders, searchQuery, statusFilter, startDate, endDate, sortField, sortDirection]);
 
   const totalPages = Math.max(1, Math.ceil(filteredOrders.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
   const paginatedOrders = filteredOrders.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
+    (safePage - 1) * ITEMS_PER_PAGE,
+    safePage * ITEMS_PER_PAGE
   );
+
+  const handleSort = (key: string) => {
+    const field = key as OrderSortField;
+    if (sortField === field) {
+      setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortField(field);
+      setSortDirection(field === "tanggal" || field === "total" ? "desc" : "asc");
+    }
+    setCurrentPage(1);
+  };
 
   const handleResetFilter = () => {
     setSearchQuery("");
@@ -130,83 +166,158 @@ export default function AdminPesananPage() {
     setCurrentPage(1);
   };
 
-  const formatOrderDate = (isoStr: string) => {
-    const d = new Date(isoStr);
-    const day = String(d.getDate()).padStart(2, "0");
-    const months = [
-      "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
-      "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
-    ];
-    const month = months[d.getMonth()];
-    const year = d.getFullYear();
-    return `${day} ${month} ${year}`;
-  };
+  const hasActiveFilter = Boolean(
+    searchQuery.trim() || statusFilter !== "all" || startDate || endDate
+  );
 
-  const formatOrderTime = (isoStr: string) => {
-    const d = new Date(isoStr);
-    const h = String(d.getHours()).padStart(2, "0");
-    const m = String(d.getMinutes()).padStart(2, "0");
-    return `${h}:${m} WIB`;
-  };
+  const columns: AdminTableColumn<Order>[] = [
+    {
+      key: "id",
+      header: "Nomor Pesanan",
+      sortKey: "id",
+      cellClassName: "whitespace-nowrap font-medium",
+      render: (order) => (
+        <Link
+          href={`/admin/pesanan/${order.id}`}
+          className="font-mono text-xs font-medium text-blue-700 hover:underline"
+        >
+          {order.id}
+        </Link>
+      ),
+    },
+    {
+      key: "tanggal",
+      header: "Tanggal & Waktu",
+      sortKey: "tanggal",
+      cellClassName: "whitespace-nowrap tabular-nums",
+      render: (order) => (
+        <div>
+          <div className="font-medium text-slate-900">{formatOrderDate(order.createdAt)}</div>
+          <div className="text-xs font-normal text-slate-600">{formatOrderTime(order.createdAt)}</div>
+        </div>
+      ),
+    },
+    {
+      key: "pembeli",
+      header: "Pembeli",
+      sortKey: "pembeli",
+      cellClassName: "whitespace-nowrap",
+      render: (order) => (
+        <div>
+          <div className="font-medium text-slate-900">
+            {getBuyerName(order) || "—"}
+          </div>
+          <div className="max-w-[180px] truncate text-xs font-normal text-slate-600">
+            {order.customerEmail || "—"}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "produk",
+      header: "Produk",
+      cellClassName: "max-w-[240px]",
+      render: (order) => (
+        <div>
+          <div className="truncate font-medium text-slate-900">
+            {order.firstProductTitle || `Produk #${order.items[0]?.bookId || "?"}`}
+          </div>
+          {(order.otherProductsCount ?? 0) > 0 && (
+            <div className="text-xs font-normal text-slate-600">
+              +{order.otherProductsCount} produk lainnya
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "jumlah",
+      header: "Jumlah",
+      sortKey: "jumlah",
+      align: "center",
+      numeric: true,
+      cellClassName: "font-medium text-slate-900",
+      render: (order) => getTotalQty(order),
+    },
+    {
+      key: "total",
+      header: "Total Pembayaran",
+      sortKey: "total",
+      numeric: true,
+      cellClassName: "whitespace-nowrap font-medium text-slate-900",
+      render: (order) => formatRupiah(order.total),
+    },
+    {
+      key: "status",
+      header: "Status",
+      sortKey: "status",
+      cellClassName: "whitespace-nowrap",
+      render: (order) => <StatusBadge status={order.status} domain="order" />,
+    },
+    {
+      key: "aksi",
+      header: "Aksi",
+      align: "right",
+      cellClassName: "whitespace-nowrap",
+      render: (order) => (
+        <Link
+          href={`/admin/pesanan/${order.id}`}
+          className="inline-flex h-8 items-center justify-center rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 shadow-xs transition-colors hover:bg-slate-50"
+        >
+          Lihat Detail
+        </Link>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-            Pesanan
-          </h1>
-          <p className="text-xs text-slate-500 sm:text-sm">
-            Pantau pembayaran dan pengiriman pesanan. Data berasal dari transaksi toko.
-          </p>
-        </div>
+      <AdminPageHeader
+        title="Pesanan"
+        description="Pantau pembayaran dan pengiriman pesanan. Data berasal dari transaksi toko."
+        actions={
+          <span className="inline-flex h-9 items-center rounded-md border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 shadow-xs">
+            <Eye className="mr-1.5 size-3.5 text-slate-600" />
+            Mode pemantauan
+          </span>
+        }
+      />
 
-        <Button
-          type="button"
-          variant="outline"
-          className="h-9 rounded-md border-slate-200 px-4 text-xs font-medium text-slate-700 hover:bg-slate-50 self-start sm:self-auto"
-        >
-          <Eye className="mr-1.5 size-3.5 text-slate-500" />
-          Mode pemantauan
-        </Button>
-      </div>
-
-      {/* Filter Bar Card */}
-      <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] sm:p-6">
-        {/* Filter Controls */}
-        <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          {/* Search */}
-          <div className="relative w-full max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-            <Input
+      <SectionCard>
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-[260px] flex-1 max-w-sm">
+            <label className="mb-1.5 block text-xs font-medium text-slate-700">
+              Pencarian
+            </label>
+            <InputWithIcon
+              icon={Search}
               type="text"
-              placeholder="Cari nomor, pembeli, atau produk..."
+              placeholder="Cari nomor, pembeli, email, atau produk..."
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              className="h-10 rounded-md border-slate-200 bg-white pl-9 text-xs placeholder:text-slate-400 focus-visible:ring-blue-500"
+              className="h-10 text-sm"
             />
           </div>
 
-          {/* Status, Date Filters */}
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-1.5">
-              <label className="text-xs text-slate-500 shrink-0">Status</label>
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-slate-700">Status</label>
               <Select
                 value={statusFilter}
+                items={ORDER_STATUS_FILTER_LABELS}
                 onValueChange={(val) => {
                   setStatusFilter(val ?? "all");
                   setCurrentPage(1);
                 }}
               >
-                <SelectTrigger className="h-9 w-[160px] rounded-md border-slate-200 bg-white text-xs">
-                  <SelectValue placeholder="Semua" />
+                <SelectTrigger className="h-10 w-48 border-slate-300 bg-white text-xs font-medium text-slate-800">
+                  <SelectValue placeholder="Semua Status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Semua</SelectItem>
+                  <SelectItem value="all">Semua Status</SelectItem>
                   <SelectItem value="menunggu_pembayaran">Menunggu Pembayaran</SelectItem>
                   <SelectItem value="menunggu_pengiriman">Menunggu Pengiriman</SelectItem>
                   <SelectItem value="sedang_dikirim">Sedang Dikirim</SelectItem>
@@ -216,207 +327,71 @@ export default function AdminPesananPage() {
               </Select>
             </div>
 
-            <div className="flex items-center gap-1.5">
-              <label className="text-xs text-slate-500 shrink-0">Dari tanggal</label>
-              <Input
-                type="date"
+            <div className="space-y-1.5">
+              <span className="block text-xs font-medium text-slate-700">Dari Tanggal</span>
+              <DatePicker
                 value={startDate}
-                onChange={(e) => {
-                  setStartDate(e.target.value);
+                maxDate={endDate || undefined}
+                placeholder="Pilih tanggal"
+                onChange={(val) => {
+                  setStartDate(val);
                   setCurrentPage(1);
                 }}
-                className="h-9 rounded-md border-slate-200 bg-white px-2.5 text-xs"
+                className="w-40"
               />
             </div>
 
-            <div className="flex items-center gap-1.5">
-              <label className="text-xs text-slate-500 shrink-0">Sampai tanggal</label>
-              <Input
-                type="date"
+            <div className="space-y-1.5">
+              <span className="block text-xs font-medium text-slate-700">Sampai Tanggal</span>
+              <DatePicker
                 value={endDate}
-                onChange={(e) => {
-                  setEndDate(e.target.value);
+                minDate={startDate || undefined}
+                placeholder="Pilih tanggal"
+                align="end"
+                onChange={(val) => {
+                  setEndDate(val);
                   setCurrentPage(1);
                 }}
-                className="h-9 rounded-md border-slate-200 bg-white px-2.5 text-xs"
+                className="w-40"
               />
             </div>
 
-            {(searchQuery || statusFilter !== "all" || startDate || endDate) && (
+            {hasActiveFilter && (
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={handleResetFilter}
-                className="h-9 text-xs text-slate-500 hover:text-slate-800"
+                className="h-10 border-slate-300 px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900"
               >
-                <RotateCcw className="mr-1 size-3.5" />
+                <RotateCcw className="mr-1.5 size-3.5" />
                 Reset
               </Button>
             )}
           </div>
         </div>
 
-        {/* Orders Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                <th className="pb-3 pr-4 font-semibold">Nomor Pesanan</th>
-                <th className="pb-3 px-4 font-semibold">Tanggal &amp; Waktu</th>
-                <th className="pb-3 px-4 font-semibold">Pembeli</th>
-                <th className="pb-3 px-4 font-semibold">Produk</th>
-                <th className="pb-3 px-4 font-semibold text-center">Jumlah</th>
-                <th className="pb-3 px-4 font-semibold">Total Pembayaran</th>
-                <th className="pb-3 px-4 font-semibold">Status</th>
-                <th className="pb-3 pl-4 text-right font-semibold">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
-              {paginatedOrders.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400">
-                    Tidak ada pesanan yang sesuai dengan filter.
-                  </td>
-                </tr>
-              ) : (
-                paginatedOrders.map((order) => {
-                  const statusInfo = STATUS_MAP[order.status] || STATUS_MAP.selesai;
-                  const totalItems = order.items.reduce((sum, i) => sum + i.qty, 0);
+        <AdminDataTable
+          columns={columns}
+          data={paginatedOrders}
+          rowKey={(order) => order.id}
+          sortField={sortField}
+          sortDirection={sortDirection}
+          onSort={handleSort}
+          emptyMessage="Tidak ada pesanan yang sesuai dengan filter."
+          striped
+        />
 
-                  return (
-                    <tr
-                      key={order.id}
-                      className="group hover:bg-slate-50/70 transition-colors"
-                    >
-                      {/* Nomor Pesanan */}
-                      <td className="py-3.5 pr-4 font-semibold text-blue-600 whitespace-nowrap">
-                        <Link
-                          href={`/admin/pesanan/${order.id}`}
-                          className="hover:underline"
-                        >
-                          {order.id}
-                        </Link>
-                      </td>
-
-                      {/* Tanggal & Waktu */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="text-slate-800 font-medium">
-                          {formatOrderDate(order.createdAt)}
-                        </div>
-                        <div className="text-[11px] text-slate-400">
-                          {formatOrderTime(order.createdAt)}
-                        </div>
-                      </td>
-
-                      {/* Pembeli */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="text-slate-800 font-medium">
-                          {order.customerName || order.address?.namaPenerima || "—"}
-                        </div>
-                        <div className="text-[11px] text-slate-400 truncate max-w-[160px]">
-                          {order.customerEmail || "—"}
-                        </div>
-                      </td>
-
-                      {/* Produk */}
-                      <td className="py-3.5 px-4 max-w-[220px]">
-                        <div className="font-medium text-slate-800 truncate">
-                          {order.firstProductTitle ||
-                            `Produk #${order.items[0]?.bookId || "?"}`}
-                        </div>
-                        {(order.otherProductsCount ?? 0) > 0 && (
-                          <div className="text-[11px] text-slate-400">
-                            +{order.otherProductsCount} produk lainnya
-                          </div>
-                        )}
-                      </td>
-
-                      {/* Jumlah */}
-                      <td className="py-3.5 px-4 text-center font-medium text-slate-800">
-                        {totalItems}
-                      </td>
-
-                      {/* Total Pembayaran */}
-                      <td className="py-3.5 px-4 font-semibold text-slate-800 whitespace-nowrap">
-                        {formatRupiah(order.total)}
-                      </td>
-
-                      {/* Status Badge */}
-                      <td className="py-3.5 px-4">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap ${statusInfo.bg} ${statusInfo.text}`}
-                        >
-                          <span
-                            className={`size-1.5 rounded-full ${statusInfo.dot}`}
-                          />
-                          {statusInfo.label}
-                        </span>
-                      </td>
-
-                      {/* Aksi */}
-                      <td className="py-3.5 pl-4 text-right whitespace-nowrap">
-                        <Link
-                          href={`/admin/pesanan/${order.id}`}
-                          className="inline-flex h-8 items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition-colors"
-                        >
-                          Lihat Detail
-                        </Link>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination Footer */}
-        <div className="mt-6 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between text-xs text-slate-500">
-          <p>
-            Menampilkan{" "}
-            <span className="font-semibold text-slate-800">
-              {paginatedOrders.length}
-            </span>{" "}
-            dari{" "}
-            <span className="font-semibold text-slate-800">
-              {filteredOrders.length}
-            </span>{" "}
-            pesanan
-          </p>
-
-          <div className="flex items-center gap-2 self-end sm:self-auto">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={currentPage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="h-8 rounded-md border-slate-200 px-2.5 text-xs"
-            >
-              <ChevronLeft className="size-3.5" />
-              Sebelumnya
-            </Button>
-
-            <span className="text-xs font-medium text-slate-700">
-              Halaman {currentPage} dari {totalPages}
-            </span>
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="h-8 rounded-md border-slate-200 px-2.5 text-xs"
-            >
-              Berikutnya
-              <ChevronRight className="size-3.5" />
-            </Button>
-          </div>
-        </div>
-      </div>
+        <AdminPagination
+          showingCount={paginatedOrders.length}
+          totalCount={filteredOrders.length}
+          itemLabel="pesanan"
+          currentPage={safePage}
+          totalPages={totalPages}
+          pageSize={ITEMS_PER_PAGE}
+          onPageChange={setCurrentPage}
+        />
+      </SectionCard>
     </div>
   );
 }
-

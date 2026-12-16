@@ -21,139 +21,139 @@ export default function AdminLayout({
     if (pathname === "/admin" || pathname === "/admin/") {
       return (
         <div className="flex items-center gap-2">
-          <span className="font-semibold text-slate-800">Dashboard</span>
+          <span className="font-medium text-slate-900">Dashboard</span>
         </div>
       );
     }
     if (pathname.includes("/admin/laporan")) {
       return (
         <div className="flex items-center gap-2">
-          <span className="text-slate-400">Analitik</span>
+          <span className="text-slate-600">Analitik</span>
           <span className="text-slate-300">/</span>
-          <span className="font-semibold text-slate-800">Laporan</span>
+          <span className="font-medium text-slate-900">Laporan</span>
         </div>
       );
     }
     if (pathname.startsWith("/admin/pesanan/")) {
       return (
         <div className="flex items-center gap-2">
-          <span className="text-slate-400">Transaksi</span>
+          <span className="text-slate-600">Transaksi</span>
           <span className="text-slate-300">/</span>
-          <Link href="/admin/pesanan" className="text-slate-400 hover:text-slate-700 transition-colors">
+          <Link href="/admin/pesanan" className="text-slate-600 hover:text-slate-900 transition-colors">
             Pesanan
           </Link>
           <span className="text-slate-300">/</span>
-          <span className="font-semibold text-slate-800">Detail Pesanan</span>
+          <span className="font-medium text-slate-900">Detail Pesanan</span>
         </div>
       );
     }
     if (pathname.includes("/admin/pesanan")) {
       return (
         <div className="flex items-center gap-2">
-          <span className="text-slate-400">Transaksi</span>
+          <span className="text-slate-600">Transaksi</span>
           <span className="text-slate-300">/</span>
-          <span className="font-semibold text-slate-800">Pesanan</span>
+          <span className="font-medium text-slate-900">Pesanan</span>
         </div>
       );
     }
     if (pathname.includes("/admin/pengaturan")) {
       return (
         <div className="flex items-center gap-2">
-          <span className="text-slate-400">Akun</span>
+          <span className="text-slate-600">Akun</span>
           <span className="text-slate-300">/</span>
-          <span className="font-semibold text-slate-800">Pengaturan</span>
+          <span className="font-medium text-slate-900">Pengaturan</span>
         </div>
       );
     }
     if (pathname.includes("/admin/pengajuan/")) {
       return (
         <div className="flex items-center gap-2">
-          <Link href="/admin/pengajuan" className="text-slate-400 hover:text-slate-700 transition-colors">
+          <Link href="/admin/pengajuan" className="text-slate-600 hover:text-slate-900 transition-colors">
             Katalog & Publikasi
           </Link>
           <span className="text-slate-300">/</span>
-          <Link href="/admin/pengajuan" className="text-slate-400 hover:text-slate-700 transition-colors">
+          <Link href="/admin/pengajuan" className="text-slate-600 hover:text-slate-900 transition-colors">
             Pengajuan Publish
           </Link>
           <span className="text-slate-300">/</span>
-          <span className="font-semibold text-slate-800">Detail</span>
+          <span className="font-medium text-slate-900">Detail</span>
         </div>
       );
     }
     if (pathname.includes("/admin/produk/ubah")) {
       return (
         <div className="flex items-center gap-2">
-          <Link href="/admin/produk" className="text-slate-400 hover:text-slate-700 transition-colors">
+          <Link href="/admin/produk" className="text-slate-600 hover:text-slate-900 transition-colors">
             Katalog & Publikasi
           </Link>
           <span className="text-slate-300">/</span>
-          <Link href="/admin/produk" className="text-slate-400 hover:text-slate-700 transition-colors">
+          <Link href="/admin/produk" className="text-slate-600 hover:text-slate-900 transition-colors">
             Kelola Produk
           </Link>
           <span className="text-slate-300">/</span>
-          <span className="font-semibold text-slate-800">Ubah Produk</span>
+          <span className="font-medium text-slate-900">Ubah Produk</span>
         </div>
       );
     }
     if (pathname === "/admin/produk/buat") {
       return (
         <div className="flex items-center gap-2">
-          <Link href="/admin/produk" className="text-slate-400 hover:text-slate-700 transition-colors">
+          <Link href="/admin/produk" className="text-slate-600 hover:text-slate-900 transition-colors">
             Katalog & Publikasi
           </Link>
           <span className="text-slate-300">/</span>
-          <Link href="/admin/produk" className="text-slate-400 hover:text-slate-700 transition-colors">
+          <Link href="/admin/produk" className="text-slate-600 hover:text-slate-900 transition-colors">
             Kelola Produk
           </Link>
           <span className="text-slate-300">/</span>
-          <span className="font-semibold text-slate-800">Buat Produk</span>
+          <span className="font-medium text-slate-900">Buat Produk</span>
         </div>
       );
     }
     if (pathname === "/admin/produk/draft") {
       return (
         <div className="flex items-center gap-2">
-          <Link href="/admin/produk" className="text-slate-400 hover:text-slate-700 transition-colors">
+          <Link href="/admin/produk" className="text-slate-600 hover:text-slate-900 transition-colors">
             Katalog & Publikasi
           </Link>
           <span className="text-slate-300">/</span>
-          <Link href="/admin/produk" className="text-slate-400 hover:text-slate-700 transition-colors">
+          <Link href="/admin/produk" className="text-slate-600 hover:text-slate-900 transition-colors">
             Kelola Produk
           </Link>
           <span className="text-slate-300">/</span>
-          <span className="font-semibold text-slate-800">Draft Produk</span>
+          <span className="font-medium text-slate-900">Draft Produk</span>
         </div>
       );
     }
     if (pathname.includes("/admin/produk")) {
       return (
         <div className="flex items-center gap-2">
-          <Link href="/admin/produk" className="text-slate-400 hover:text-slate-700 transition-colors">
+          <Link href="/admin/produk" className="text-slate-600 hover:text-slate-900 transition-colors">
             Katalog & Publikasi
           </Link>
           <span className="text-slate-300">/</span>
-          <span className="font-semibold text-slate-800">Kelola Produk</span>
+          <span className="font-medium text-slate-900">Kelola Produk</span>
         </div>
       );
     }
     if (pathname.includes("/admin/kategori")) {
       return (
         <div className="flex items-center gap-2">
-          <Link href="/admin/kategori" className="text-slate-400 hover:text-slate-700 transition-colors">
+          <Link href="/admin/kategori" className="text-slate-600 hover:text-slate-900 transition-colors">
             Katalog & Publikasi
           </Link>
           <span className="text-slate-300">/</span>
-          <span className="font-semibold text-slate-800">Kelola Kategori</span>
+          <span className="font-medium text-slate-900">Kelola Kategori</span>
         </div>
       );
     }
     return (
       <div className="flex items-center gap-2">
-        <Link href="/admin/pengajuan" className="text-slate-400 hover:text-slate-700 transition-colors">
+        <Link href="/admin/pengajuan" className="text-slate-600 hover:text-slate-900 transition-colors">
           Katalog & Publikasi
         </Link>
         <span className="text-slate-300">/</span>
-        <span className="font-semibold text-slate-800">Pengajuan Publish</span>
+        <span className="font-medium text-slate-900">Pengajuan Publish</span>
       </div>
     );
   };
@@ -169,7 +169,7 @@ export default function AdminLayout({
           <div className="flex flex-1 flex-col overflow-hidden">
             {/* Top Bar */}
             <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200/80 bg-white px-6 sm:px-8">
-              <div className="text-xs text-slate-500">
+              <div className="text-xs font-normal text-slate-600">
                 {getBreadcrumb()}
               </div>
             </header>

@@ -121,13 +121,17 @@ function FormMessage({ className, ...props }: React.ComponentProps<"p">) {
   const { error, formMessageId } = useFormField();
   const body = error ? String(error?.message ?? "") : props.children;
 
+  if (!body) {
+    return null;
+  }
+
   return (
     <p
       id={formMessageId}
-      className={cn("text-xs font-medium text-destructive min-h-[18px]", className)}
+      className={cn("text-xs font-medium text-destructive", className)}
       {...props}
     >
-      {body || null}
+      {body}
     </p>
   );
 }

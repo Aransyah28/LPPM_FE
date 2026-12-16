@@ -59,8 +59,8 @@ export function AdminSidebar({ className }: AdminSidebarProps) {
               <BookOpen className="size-5" />
             </div>
             <div className="leading-tight truncate">
-              <h1 className="text-sm font-bold text-slate-900 truncate">UPNVJ Press</h1>
-              <p className="text-[11px] text-slate-500 truncate">Admin E-Commerce</p>
+              <p className="truncate text-sm font-medium text-slate-900">UPNVJ Press</p>
+              <p className="truncate text-xs font-normal text-slate-600">Admin E-Commerce</p>
             </div>
           </div>
         )}
@@ -217,15 +217,15 @@ export function AdminSidebar({ className }: AdminSidebarProps) {
             isCollapsed ? "justify-center" : "gap-2.5"
           )}
         >
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-medium text-white">
             AU
           </div>
           {!isCollapsed && (
             <div className="min-w-0 leading-tight">
-              <p className="truncate text-xs font-semibold text-slate-900">
+              <p className="truncate text-xs font-medium text-slate-900">
                 {currentUser?.nama || "Admin UPNVJ"}
               </p>
-              <p className="truncate text-[11px] text-slate-400">
+              <p className="truncate text-xs font-normal text-slate-600">
                 {currentUser?.email || "admin@upnvj.ac.id"}
               </p>
             </div>

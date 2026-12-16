@@ -4,19 +4,18 @@ import { useState } from "react";
 import { Check, Circle } from "lucide-react";
 import { toast } from "sonner";
 
-import { changeAdminPassword } from "@/stores/admin-store";
+import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
+import { SectionCard } from "@/components/ui/section-card";
+import { changeAdminPassword } from "@/stores/admin-store";
 
 export default function PengaturanPage() {
-
-
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Password validation checks
   const hasMinLength = newPassword.length >= 8;
   const hasUpperLower = /[a-z]/.test(newPassword) && /[A-Z]/.test(newPassword);
   const hasNumber = /\d/.test(newPassword);
@@ -57,33 +56,20 @@ export default function PengaturanPage() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Pengaturan</h1>
-        <p className="text-xs text-slate-500 sm:text-sm">
-          Kelola keamanan akun admin Anda dengan memperbarui password secara
-          berkala.
-        </p>
-      </div>
+      <AdminPageHeader
+        title="Pengaturan"
+        description="Kelola keamanan akun admin Anda dengan memperbarui password secara berkala."
+      />
 
-      {/* Change Password Card */}
-      <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-        <div className="mb-6">
-          <h2 className="text-lg font-semibold text-gray-900">
-            Ganti Password
-          </h2>
-          <p className="text-xs text-slate-500 sm:text-sm">
-            Masukkan password saat ini dan buat password baru yang memenuhi
-            ketentuan keamanan.
-          </p>
-        </div>
-
+      <SectionCard
+        title="Ganti Password"
+        description="Masukkan password saat ini dan buat password baru yang memenuhi ketentuan keamanan."
+      >
         <form onSubmit={handleSubmit} className="max-w-lg space-y-5">
-          {/* Current Password */}
           <div className="space-y-2">
             <label
               htmlFor="current-password"
-              className="block text-sm font-medium text-gray-700"
+              className="block text-xs font-medium text-slate-800"
             >
               Password Saat Ini
             </label>
@@ -95,10 +81,10 @@ export default function PengaturanPage() {
             />
             <button
               type="button"
-              className="text-sm font-medium text-blue-600 hover:text-blue-700 hover:underline"
+              className="text-xs font-medium text-blue-700 hover:text-blue-800 hover:underline"
               onClick={() =>
                 toast.info(
-                  "Fitur lupa password admin akan tersedia di versi mendatang.",
+                  "Fitur lupa password admin akan tersedia di versi mendatang."
                 )
               }
             >
@@ -106,11 +92,10 @@ export default function PengaturanPage() {
             </button>
           </div>
 
-          {/* New Password */}
           <div className="space-y-2">
             <label
               htmlFor="new-password"
-              className="block text-sm font-medium text-gray-700"
+              className="block text-xs font-medium text-slate-800"
             >
               Password Baru
             </label>
@@ -121,7 +106,6 @@ export default function PengaturanPage() {
               onChange={(e) => setNewPassword(e.target.value)}
             />
 
-            {/* Validation indicators */}
             <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1">
               <PasswordRule met={hasMinLength} label="Minimal 8 karakter" />
               <PasswordRule met={hasUpperLower} label="Huruf besar & kecil" />
@@ -129,11 +113,10 @@ export default function PengaturanPage() {
             </div>
           </div>
 
-          {/* Confirm New Password */}
           <div className="space-y-2">
             <label
               htmlFor="confirm-password"
-              className="block text-sm font-medium text-gray-700"
+              className="block text-xs font-medium text-slate-800"
             >
               Konfirmasi Password Baru
             </label>
@@ -145,35 +128,29 @@ export default function PengaturanPage() {
             />
           </div>
 
-          {/* Submit Button */}
-          <div className="flex justify-center pt-2">
+          <div className="pt-2">
             <Button
               type="submit"
-              className="rounded-md bg-blue-600 px-8 hover:bg-blue-700"
+              className="h-10 rounded-md bg-blue-600 px-8 text-xs font-medium text-white hover:bg-blue-700"
               disabled={isSubmitting}
             >
-              Simpan Perubahan
+              {isSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
             </Button>
           </div>
         </form>
-      </div>
+      </SectionCard>
     </div>
   );
 }
 
-/* ─── Small helper component ─── */
-
 function PasswordRule({ met, label }: { met: boolean; label: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 text-xs ${met ? "text-green-600" : "text-gray-400"
-        }`}
+      className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+        met ? "text-emerald-700" : "text-slate-600"
+      }`}
     >
-      {met ? (
-        <Check className="size-3" />
-      ) : (
-        <Circle className="size-3" />
-      )}
+      {met ? <Check className="size-3.5" /> : <Circle className="size-3.5" />}
       {label}
     </span>
   );

@@ -1,9 +1,6 @@
 "use client";
 
-import { useAdminStore } from "@/stores/admin-store";
-
 import { use, useState } from "react";
-import { BookCover } from "@/components/admin/book-cover";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -11,12 +8,17 @@ import {
   AlertTriangle,
   ArrowLeft,
   ChevronDown,
-  ChevronRight,
   Package,
 } from "lucide-react";
 
-import { formatCurrency, formatOrderDate, type PrototypeOrder } from "@/lib/report-utils";
-import { toReportOrder } from "@/hooks/use-admin-report";
+import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import { BookCover } from "@/components/admin/book-cover";
+import { StatusBadge } from "@/components/admin/status-badge";
+import { EmptyStateCard } from "@/components/ui/empty-state-card";
+import { SectionCard } from "@/components/ui/section-card";
+import { useAdminReport, toReportOrder } from "@/hooks/use-admin-report";
+import { formatCurrency, formatOrderDate } from "@/lib/report-utils";
+import { useAdminStore } from "@/stores/admin-store";
 
 export default function OrderDetailPage({
   params,
@@ -28,7 +30,8 @@ export default function OrderDetailPage({
   const searchParams = useSearchParams();
   const fromReports = searchParams.get("from") === "laporan";
 
-  const row = useAdminStore(state => state.orders.find(item => item.id === orderId));
+  const row = useAdminStore((state) => state.orders.find((item) => item.id === orderId));
+  useAdminReport();
   const order = row ? toReportOrder(row) : undefined;
 
   const [expandedSections, setExpandedSections] = useState({
@@ -47,36 +50,21 @@ export default function OrderDetailPage({
 
   if (!order) {
     return (
-      <div className="p-6 sm:p-8 max-w-4xl mx-auto">
-        <div
-          className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-white p-12 text-center"
-          role="alert"
-        >
-          <div className="flex size-12 items-center justify-center rounded-full bg-rose-50 text-rose-500 mb-3">
-            <AlertCircle className="size-6" />
-          </div>
-          <strong className="text-base font-semibold text-slate-800">
-            Detail pesanan tidak ditemukan
-          </strong>
-          <span className="text-xs text-slate-500 mt-1 max-w-sm">
-            Pesanan #{orderId} mungkin sudah tidak tersedia atau tautan tidak valid.
-          </span>
-          <Link
-            href={fromReports ? "/admin/laporan" : "/admin/pesanan"}
-            className="mt-5 inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition-colors"
-          >
-            <ArrowLeft className="size-3.5" />
-            {fromReports ? "Kembali ke Laporan" : "Kembali ke Pesanan"}
-          </Link>
-        </div>
+      <div className="mx-auto max-w-4xl py-4">
+        <EmptyStateCard
+          icon={AlertCircle}
+          title="Detail pesanan tidak ditemukan"
+          description={`Pesanan #${orderId} mungkin sudah tidak tersedia atau tautan tidak valid.`}
+          ctaLabel={fromReports ? "Kembali ke Laporan" : "Kembali ke Pesanan"}
+          ctaHref={fromReports ? "/admin/laporan" : "/admin/pesanan"}
+        />
       </div>
     );
   }
 
-  const totalAmount = order.total ?? order.items.reduce(
-    (sum, item) => sum + item.unitPrice * item.quantity,
-    0
-  );
+  const totalAmount =
+    order.total ??
+    order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
   const totalQuantity = order.items.reduce((sum, item) => sum + item.quantity, 0);
 
   const showShippingSection =
@@ -84,37 +72,24 @@ export default function OrderDetailPage({
     order.status === "Sedang Dikirim" ||
     order.status === "Selesai";
 
-  const isSelesai = order.status === "Selesai";
-  const isMenungguPembayaran = order.status === "Menunggu Pembayaran";
-  const isMenungguPengiriman = order.status === "Menunggu Pengiriman";
-  const isSedangDikirim = order.status === "Sedang Dikirim";
-
   return (
-    <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-6">
-      {/* Heading & Action Buttons */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Detail Pesanan
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Informasi transaksi bersifat read-only dan diperbarui otomatis oleh layanan terkait.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {fromReports ? (
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Detail Pesanan"
+        description="Informasi transaksi bersifat read-only dan diperbarui otomatis oleh layanan terkait."
+        actions={
+          fromReports ? (
             <>
               <Link
                 href="/admin/laporan"
-                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition-colors"
+                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 text-xs font-medium text-slate-700 shadow-xs transition-colors hover:bg-slate-50"
               >
                 <ArrowLeft className="size-3.5" />
                 Kembali ke Laporan
               </Link>
               <Link
                 href="/admin/pesanan"
-                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition-colors"
+                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 text-xs font-medium text-slate-700 shadow-xs transition-colors hover:bg-slate-50"
               >
                 Daftar Pesanan
               </Link>
@@ -122,71 +97,44 @@ export default function OrderDetailPage({
           ) : (
             <Link
               href="/admin/pesanan"
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition-colors"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 text-xs font-medium text-slate-700 shadow-xs transition-colors hover:bg-slate-50"
             >
               <ArrowLeft className="size-3.5" />
               Kembali ke Pesanan
             </Link>
-          )}
-        </div>
-      </div>
+          )
+        }
+      />
 
-      {/* Top Banner: Ringkasan Identitas Pesanan */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs">
-        <div className="pb-3 sm:pb-0 sm:pr-6">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+      {/* Top Banner */}
+      <div className="grid grid-cols-1 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white p-5 shadow-xs md:grid-cols-3 md:divide-x md:divide-y-0">
+        <div className="pb-3 md:pb-0 md:pr-6">
+          <span className="text-xs font-medium uppercase tracking-wide text-slate-600">
             Nomor Pesanan
           </span>
-          <div className="text-base font-bold text-slate-900 mt-0.5">{order.id}</div>
+          <div className="mt-1 font-mono text-sm font-medium text-slate-900">{order.id}</div>
         </div>
-        <div className="py-3 sm:py-0 sm:px-6">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-            Tanggal dan Waktu Pesanan
+        <div className="py-3 md:px-6 md:py-0">
+          <span className="text-xs font-medium uppercase tracking-wide text-slate-600">
+            Tanggal &amp; Waktu Pesanan
           </span>
-          <div className="text-sm font-semibold text-slate-800 mt-0.5">
+          <div className="mt-1 text-sm font-medium tabular-nums text-slate-900">
             {formatOrderDate(order.orderedAt)} WIB
           </div>
         </div>
-        <div className="pt-3 sm:pt-0 sm:pl-6 flex flex-col justify-center items-start">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+        <div className="flex flex-col items-start justify-center pt-3 md:pl-6 md:pt-0">
+          <span className="text-xs font-medium uppercase tracking-wide text-slate-600">
             Status Pesanan
           </span>
-          <div className="mt-1">
-            {isSelesai ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-600 border border-emerald-200/80">
-                <span className="size-1.5 rounded-full bg-emerald-500" />
-                Selesai
-              </span>
-            ) : isMenungguPembayaran ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-300">
-                <span className="size-1.5 rounded-full bg-amber-700" />
-                Menunggu Pembayaran
-              </span>
-            ) : isMenungguPengiriman ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-300">
-                <span className="size-1.5 rounded-full bg-amber-700" />
-                Menunggu Pengiriman
-              </span>
-            ) : isSedangDikirim ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-300">
-                <span className="size-1.5 rounded-full bg-amber-700" />
-                Sedang Dikirim
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-600 border border-rose-200">
-                <span className="size-1.5 rounded-full bg-rose-600" />
-                Gagal
-              </span>
-            )}
+          <div className="mt-1.5">
+            <StatusBadge status={order.status} domain="order" />
           </div>
         </div>
       </div>
 
-      {/* Main & Side Layout Sesuai Desain */}
       <div className="space-y-6">
-        {/* Section 1: Informasi Pengiriman (Jika Sudah Dikirim/Selesai) */}
         {showShippingSection && (
-          <section className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all">
+          <SectionCard>
             <button
               type="button"
               className="flex w-full items-center justify-between text-left"
@@ -194,14 +142,14 @@ export default function OrderDetailPage({
               aria-expanded={expandedSections.shipping}
             >
               <div>
-                <h2 className="text-sm font-bold text-slate-900">
+                <h2 className="text-sm font-medium leading-5 text-slate-900">
                   Informasi Pengiriman
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="mt-0.5 text-xs text-slate-600">
                   Diperbarui otomatis dari API ekspedisi.
                 </p>
               </div>
-              <div className="flex size-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50">
+              <div className="flex size-7 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50">
                 <ChevronDown
                   className={`size-4 transition-transform duration-200 ${
                     expandedSections.shipping ? "" : "-rotate-90"
@@ -211,75 +159,74 @@ export default function OrderDetailPage({
             </button>
 
             {expandedSections.shipping && (
-              <div className="mt-5 pt-4 border-t border-slate-100 space-y-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div className="mt-5 space-y-6 border-t border-slate-200 pt-4">
+                <div className="grid grid-cols-2 gap-4 text-xs">
                   <div>
-                    <span className="text-slate-400">Ekspedisi</span>
-                    <div className="font-semibold text-slate-800 mt-0.5">
+                    <span className="font-medium text-slate-600">Ekspedisi</span>
+                    <div className="mt-0.5 text-sm font-medium text-slate-900">
                       {order.shipping?.courier ?? "Belum ditentukan"}
                     </div>
                   </div>
                   <div>
-                    <span className="text-slate-400">Nomor Resi</span>
-                    <div className="font-mono font-semibold text-slate-800 mt-0.5">
+                    <span className="font-medium text-slate-600">Nomor Resi</span>
+                    <div className="mt-0.5 font-mono text-sm font-medium text-slate-900">
                       {order.shipping?.trackingNumber ?? "Belum tersedia"}
                     </div>
                   </div>
                 </div>
 
                 {order.shipping?.integrationError && (
-                  <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-800">
-                    <AlertTriangle className="size-4 shrink-0 mt-0.5 text-amber-600" />
+                  <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                    <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-700" />
                     <div>
-                      <strong className="font-semibold">Gangguan integrasi ekspedisi</strong>
+                      <strong className="font-medium">Gangguan integrasi ekspedisi</strong>
                       <p className="mt-0.5">{order.shipping.integrationError}</p>
                     </div>
                   </div>
                 )}
 
                 {order.shipping?.failureReason && (
-                  <div className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50/60 p-3 text-xs text-rose-800">
-                    <AlertCircle className="size-4 shrink-0 mt-0.5 text-rose-600" />
+                  <div className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900">
+                    <AlertCircle className="mt-0.5 size-4 shrink-0 text-rose-700" />
                     <div>
-                      <strong className="font-semibold">Penyebab kegagalan pengiriman</strong>
+                      <strong className="font-medium">Penyebab kegagalan pengiriman</strong>
                       <p className="mt-0.5">{order.shipping.failureReason}</p>
                     </div>
                   </div>
                 )}
 
-                {/* Riwayat Tracking Vertical Timeline */}
                 <div className="pt-2">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-4">
+                  <h3 className="mb-4 text-xs font-medium uppercase tracking-wider text-slate-700">
                     Riwayat Tracking
                   </h3>
 
                   {order.shipping?.history && order.shipping.history.length > 0 ? (
-                    <ol className="relative ml-2 border-l border-blue-200 space-y-5">
+                    <ol className="relative ml-2 space-y-5 border-l border-blue-200">
                       {order.shipping.history.map((event, index) => {
                         const isLatest = index === 0;
                         return (
                           <li key={`${event.time}-${event.label}`} className="ml-4">
                             <span
                               className={`absolute -left-1.5 mt-1 size-3 rounded-full border-2 border-white ${
-                                isLatest ? "bg-blue-600 ring-4 ring-blue-100" : "bg-slate-300"
+                                isLatest ? "bg-blue-600 ring-4 ring-blue-100" : "bg-slate-400"
                               }`}
                             />
                             <div className="flex flex-col">
                               <span
                                 className={`text-xs ${
                                   isLatest
-                                    ? "font-bold text-slate-900"
-                                    : "font-medium text-slate-700"
+                                    ? "font-medium text-slate-900"
+                                    : "font-medium text-slate-800"
                                 }`}
                               >
                                 {event.label}
                               </span>
                               {event.location && (
-                                <span className="text-[11px] text-slate-500 mt-0.5">
+                                <span className="mt-0.5 text-xs text-slate-600">
                                   {event.location}
                                 </span>
                               )}
-                              <span className="text-[10px] text-slate-400 mt-0.5">
+                              <span className="mt-0.5 text-xs tabular-nums text-slate-600">
                                 {formatOrderDate(event.time)} WIB
                               </span>
                             </div>
@@ -288,7 +235,7 @@ export default function OrderDetailPage({
                       })}
                     </ol>
                   ) : (
-                    <div className="flex items-center gap-2 text-xs text-slate-400 py-2">
+                    <div className="flex items-center gap-2 py-2 text-xs text-slate-600">
                       <Package className="size-4" />
                       <span>Riwayat tracking belum tersedia.</span>
                     </div>
@@ -296,11 +243,11 @@ export default function OrderDetailPage({
                 </div>
               </div>
             )}
-          </section>
+          </SectionCard>
         )}
 
         {/* Section 2: Rincian Produk */}
-        <section className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all">
+        <SectionCard>
           <button
             type="button"
             className="flex w-full items-center justify-between text-left"
@@ -308,12 +255,12 @@ export default function OrderDetailPage({
             aria-expanded={expandedSections.products}
           >
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Rincian Produk</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h2 className="text-sm font-medium leading-5 text-slate-900">Rincian Produk</h2>
+              <p className="mt-0.5 text-xs tabular-nums text-slate-600">
                 {totalQuantity} item dalam {order.items.length} produk.
               </p>
             </div>
-            <div className="flex size-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50">
+            <div className="flex size-7 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50">
               <ChevronDown
                 className={`size-4 transition-transform duration-200 ${
                   expandedSections.products ? "" : "-rotate-90"
@@ -323,15 +270,15 @@ export default function OrderDetailPage({
           </button>
 
           {expandedSections.products && (
-            <div className="mt-5 pt-4 border-t border-slate-100 space-y-4">
-              <div className="divide-y divide-slate-100">
+            <div className="mt-5 space-y-4 border-t border-slate-200 pt-4">
+              <div className="divide-y divide-slate-200/80">
                 {order.items.map((item) => (
                   <div
                     key={item.title}
                     className="flex items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded bg-slate-100 border border-slate-200">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded border border-slate-200 bg-slate-100">
                         <BookCover
                           src={item.image}
                           alt={`Sampul ${item.title}`}
@@ -340,22 +287,22 @@ export default function OrderDetailPage({
                           sizes="40px"
                         />
                       </div>
-                      <div className="min-w-0 flex flex-col">
+                      <div className="flex min-w-0 flex-col">
                         <strong
-                          className="text-xs font-semibold text-slate-800 line-clamp-1"
+                          className="line-clamp-1 text-sm font-medium text-slate-900"
                           title={item.title}
                         >
                           {item.title}
                         </strong>
-                        <span className="text-[11px] text-slate-400 mt-0.5">
+                        <span className="mt-0.5 text-xs tabular-nums text-slate-600">
                           {formatCurrency(item.unitPrice)} × {item.quantity}
                         </span>
                       </div>
                     </div>
 
                     <div className="shrink-0 text-right">
-                      <span className="text-[10px] text-slate-400 block">Subtotal</span>
-                      <strong className="text-xs font-bold text-slate-900">
+                      <span className="block text-xs text-slate-600">Subtotal</span>
+                      <strong className="text-sm font-medium tabular-nums text-slate-900">
                         {formatCurrency(item.unitPrice * item.quantity)}
                       </strong>
                     </div>
@@ -363,139 +310,134 @@ export default function OrderDetailPage({
                 ))}
               </div>
 
-              {/* Total Row */}
-              <div className="flex items-center justify-between border-t border-slate-100 pt-4">
-                <span className="text-xs font-medium text-slate-600">Total Pembayaran</span>
-                <strong className="text-base font-bold text-slate-900">
+              <div className="flex items-center justify-between border-t border-slate-200 pt-4">
+                <span className="text-xs font-medium text-slate-700">Total Pembayaran</span>
+                <strong className="text-base font-medium tabular-nums text-slate-900">
                   {formatCurrency(totalAmount)}
                 </strong>
               </div>
             </div>
           )}
-        </section>
+        </SectionCard>
 
-        {/* Section 3: Informasi Pembayaran */}
-        <section className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all">
-          <button
-            type="button"
-            className="flex w-full items-center justify-between text-left"
-            onClick={() => toggleSection("payment")}
-            aria-expanded={expandedSections.payment}
-          >
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">Informasi Pembayaran</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Status sesuai catatan pembayaran pesanan.
-              </p>
-            </div>
-            <div className="flex size-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50">
-              <ChevronDown
-                className={`size-4 transition-transform duration-200 ${
-                  expandedSections.payment ? "" : "-rotate-90"
-                }`}
-              />
-            </div>
-          </button>
-
-          {expandedSections.payment && (
-            <div className="mt-5 pt-4 border-t border-slate-100 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <div>
-                  <span className="text-slate-400">Metode Pembayaran</span>
-                  <div className="font-semibold text-slate-800 mt-0.5">
-                    {order.payment.method || "—"}
-                  </div>
-                </div>
-                <div>
-                  <span className="text-slate-400">Waktu Pembayaran</span>
-                  <div className="font-semibold text-slate-800 mt-0.5">
-                    {order.payment.paidAt
-                      ? `${formatOrderDate(order.payment.paidAt)} WIB`
-                      : order.payment.status === "Berhasil"
-                      ? `${formatOrderDate(order.orderedAt)} WIB`
-                      : "Belum dibayar"}
-                  </div>
-                </div>
-                <div>
-                  <span className="text-slate-400">Status Pembayaran</span>
-                  <div className="mt-1">
-                    {order.payment.status === "Berhasil" ? (
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-600 border border-emerald-100/60">
-                        Berhasil
-                      </span>
-                    ) : order.payment.status === "Belum dibayar" ? (
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
-                        Belum dibayar
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
-                        Gagal
-                      </span>
-                    )}
-                  </div>
-                </div>
+        {/* Section 3 & 4 side by side on Desktop */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <SectionCard>
+            <button
+              type="button"
+              className="flex w-full items-center justify-between text-left"
+              onClick={() => toggleSection("payment")}
+              aria-expanded={expandedSections.payment}
+            >
+              <div>
+                <h2 className="text-sm font-medium leading-5 text-slate-900">
+                  Informasi Pembayaran
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  Status sesuai catatan pembayaran pesanan.
+                </p>
               </div>
+              <div className="flex size-7 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50">
+                <ChevronDown
+                  className={`size-4 transition-transform duration-200 ${
+                    expandedSections.payment ? "" : "-rotate-90"
+                  }`}
+                />
+              </div>
+            </button>
 
-              {order.payment.failureReason && (
-                <div className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50/60 p-3 text-xs text-rose-800">
-                  <AlertCircle className="size-4 shrink-0 mt-0.5 text-rose-600" />
+            {expandedSections.payment && (
+              <div className="mt-5 space-y-4 border-t border-slate-200 pt-4 text-xs">
+                <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <strong className="font-semibold">Penyebab kegagalan pembayaran</strong>
-                    <p className="mt-0.5">{order.payment.failureReason}</p>
+                    <span className="font-medium text-slate-600">Metode Pembayaran</span>
+                    <div className="mt-0.5 text-sm font-medium text-slate-900">
+                      {order.payment.method || "—"}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="font-medium text-slate-600">Waktu Pembayaran</span>
+                    <div className="mt-0.5 text-sm font-medium tabular-nums text-slate-900">
+                      {order.payment.paidAt
+                        ? `${formatOrderDate(order.payment.paidAt)} WIB`
+                        : order.payment.status === "Berhasil"
+                          ? `${formatOrderDate(order.orderedAt)} WIB`
+                          : "Belum dibayar"}
+                    </div>
+                  </div>
+                  <div className="col-span-2">
+                    <span className="font-medium text-slate-600">Status Pembayaran</span>
+                    <div className="mt-1.5">
+                      <StatusBadge status={order.payment.status} domain="payment" />
+                    </div>
                   </div>
                 </div>
-              )}
-            </div>
-          )}
-        </section>
 
-        {/* Section 4: Informasi Pembeli */}
-        <section className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all">
-          <button
-            type="button"
-            className="flex w-full items-center justify-between text-left"
-            onClick={() => toggleSection("buyer")}
-            aria-expanded={expandedSections.buyer}
-          >
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">Informasi Pembeli</h2>
-              <p className="text-xs text-slate-500 mt-0.5">Data penerima pesanan.</p>
-            </div>
-            <div className="flex size-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50">
-              <ChevronDown
-                className={`size-4 transition-transform duration-200 ${
-                  expandedSections.buyer ? "" : "-rotate-90"
-                }`}
-              />
-            </div>
-          </button>
+                {order.payment.failureReason && (
+                  <div className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900">
+                    <AlertCircle className="mt-0.5 size-4 shrink-0 text-rose-700" />
+                    <div>
+                      <strong className="font-medium">Penyebab kegagalan pembayaran</strong>
+                      <p className="mt-0.5">{order.payment.failureReason}</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </SectionCard>
 
-          {expandedSections.buyer && (
-            <div className="mt-5 pt-4 border-t border-slate-100 space-y-4 text-xs">
+          <SectionCard>
+            <button
+              type="button"
+              className="flex w-full items-center justify-between text-left"
+              onClick={() => toggleSection("buyer")}
+              aria-expanded={expandedSections.buyer}
+            >
               <div>
-                <span className="text-slate-400">Nama Pembeli</span>
-                <div className="font-semibold text-slate-800 mt-0.5">{order.buyer.name}</div>
+                <h2 className="text-sm font-medium leading-5 text-slate-900">Informasi Pembeli</h2>
+                <p className="mt-0.5 text-xs text-slate-600">Data penerima pesanan.</p>
               </div>
-              <div>
-                <span className="text-slate-400">Email</span>
-                <div className="font-semibold text-slate-800 mt-0.5">{order.buyer.email}</div>
+              <div className="flex size-7 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50">
+                <ChevronDown
+                  className={`size-4 transition-transform duration-200 ${
+                    expandedSections.buyer ? "" : "-rotate-90"
+                  }`}
+                />
               </div>
-              <div>
-                <span className="text-slate-400">Nomor Telepon</span>
-                <div className="font-semibold text-slate-800 mt-0.5">
-                  {order.buyer.phone || "—"}
+            </button>
+
+            {expandedSections.buyer && (
+              <div className="mt-5 space-y-4 border-t border-slate-200 pt-4 text-xs">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <span className="font-medium text-slate-600">Nama Pembeli</span>
+                    <div className="mt-0.5 text-sm font-medium text-slate-900">
+                      {order.buyer.name}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="font-medium text-slate-600">Nomor Telepon</span>
+                    <div className="mt-0.5 text-sm font-medium tabular-nums text-slate-900">
+                      {order.buyer.phone || "—"}
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <span className="font-medium text-slate-600">Email</span>
+                  <div className="mt-0.5 text-sm font-medium text-slate-900">
+                    {order.buyer.email}
+                  </div>
+                </div>
+                <div>
+                  <span className="font-medium text-slate-600">Alamat Pengiriman</span>
+                  <div className="mt-0.5 text-sm font-medium leading-6 text-slate-800">
+                    {order.buyer.address || "—"}
+                  </div>
                 </div>
               </div>
-              <div>
-                <span className="text-slate-400">Alamat Pengiriman</span>
-                <div className="font-medium text-slate-800 mt-0.5 max-w-lg">
-                  {order.buyer.address ||
-                    "—"}
-                </div>
-              </div>
-            </div>
-          )}
-        </section>
+            )}
+          </SectionCard>
+        </div>
       </div>
     </div>
   );
