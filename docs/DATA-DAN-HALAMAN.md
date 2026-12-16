@@ -1,72 +1,74 @@
 # Peta Data dan Halaman Frontend
 
-Dokumen ini menggambarkan implementasi yang ada, termasuk bagian yang masih memakai data lokal. Mulai dari [README](../README.md), lalu gunakan dokumen ini saat mengubah halaman atau integrasi. Nama endpoint di bawah memakai prefix `/api` pada base URL.
+Dokumen ini memetakan seluruh route halaman App Router di `LPPM-FE`, sumber state/API yang dipakai, serta batasan alur saat ini. Mulai dari [README](../README.md) dan [SSoT workspace](../../SSoT.md). Seluruh nama endpoint backend di bawah berada di bawah prefix **`/api/v1`**.
 
 ## Aliran umum
 
 ```text
 Halaman / komponen
-  → Zustand store atau apiRequest
-  → Bearer token + HTTP → BE → database
-  ← data / error ← serializer BE
-  → state store → tampilan
+  → Zustand store atau apiRequest (lib/api.ts)
+  → Bearer token + HTTP (/api/v1/*) → LPPM-BE → Supabase PostgreSQL / Storage
+  ← JSON terserialisasi / error ← serializer BE
+  → state store → render UI
 ```
 
-`apiRequest` mengubah respons HTTP menjadi `ok`, `data`, `message`, `status`, dan `meta`. Admin mengirim token sesi secara eksplisit. Guard FE mengatur navigasi, sedangkan BE memverifikasi token dan role untuk setiap akses yang dilindungi.
+`apiRequest` menormalisasi respons HTTP menjadi `{ ok, data, message, status, meta }`. Panel admin meneruskan token sesi dari `sessionStorage` secara eksplisit melalui `adminRequest` di `stores/admin-store.ts`.
 
 ## Penyimpanan dan sumber data
 
-| State | Sumber dan masa hidup | Catatan |
+| State / Store | Penyimpanan & masa hidup | Catatan perilaku |
 | --- | --- | --- |
-| Auth toko | `auth-store`, persist `lppm-auth`; token `lppm-auth-token` di localStorage | Login/register memanggil BE. Profil dan alamat diubah lewat API dan dicerminkan ke store. |
-| Admin | `admin-store` dalam memori; token `lppm-admin-session` di sessionStorage | Resource diambil sesuai route, cache 30 detik. Navigasi dapat menampilkan cache sambil mengambil ulang data. |
-| Katalog toko | `catalog-store`, localStorage, awal `BOOK_LIST` / `CATEGORY_LIST` | `/dashboard` memanggil GET buku dan kategori. Halaman etalase membaca store; ketika belum berhasil dimuat dapat menampilkan data awal atau data tersimpan. |
-| Keranjang | `cart-store`, `lppm-cart` di localStorage | Operasi tambah, ubah dan hapus di FE bersifat lokal. BE memiliki API keranjang tersendiri, tetapi store ini tidak memanggilnya. |
-| Pesanan toko | `order-store`, `lppm-order-v2` di localStorage | Dimulai dengan `INITIAL_MOCK_ORDERS`. Pembuatan dan pembayaran memanggil API; fungsi `fetchOrders` tersedia, tetapi tidak dipanggil halaman pelacakan saat ini. |
-| Profil | `profile-store` dan `auth-store` | Perubahan profil dan password dikirim sebagai dua request berurutan. Profil bisa sudah berubah jika perubahan password berikutnya gagal. |
-| Pengajuan lama | `submission-store` persist dan data contoh | Admin baru memakai `admin-store`, form publik memanggil API secara langsung. Jangan menyamakan dua store tersebut. |
+| Auth toko (`auth-store`) | `localStorage` (`lppm-auth` & `lppm-auth-token`) | Login, registrasi, lupa password/OTP, profil, dan alamat terhubung ke endpoint `/auth/*`, `/profile*`, dan `/addresses*`. |
+| Admin (`admin-store`) | Memori proses tab + token `lppm-admin-session` di `sessionStorage` | `loadAdminPage` memuat resource sesuai `getPageRequirements(path)` dengan cache TTL `30_000 ms` (`hasCachedAdminData`). Pada respons `401`/`403`, sesi otomatis dihapus (`logoutAdmin`). |
+| Katalog toko (`catalog-store`) | `localStorage` (fallback data awal `BOOK_LIST` / `CATEGORY_LIST`) | `/dashboard` mengambil `GET /books` dan `GET /categories` saat mount; halaman `/catalog` memfilter buku `published` di sisi klien. |
+| Keranjang (`cart-store`) | `localStorage` (`lppm-cart`) | Operasi tambah/ubah/hapus item di sisi toko masih bersifat lokal di browser (belum memanggil `/cart` BE). |
+| Pesanan toko (`order-store`) | `localStorage` (`lppm-order-v2`, diinisialisasi dengan `INITIAL_MOCK_ORDERS`) | Checkout membuat pesanan nyata via `POST /orders` dan konfirmasi VA memanggil `POST /orders/:id/pay`. Fungsi `fetchOrders` tersedia di store tetapi belum dipanggil otomatis saat membuka `/orders`. |
+| Profil (`profile-store`) | Memori + delegasi ke `auth-store` | Perubahan profil (`PATCH /profile`) dan password (`PATCH /profile/password`) dikirim berurutan. |
+| Pengajuan lama (`submission-store`) | `localStorage` (legacy prototipe pembeli) | Tidak digunakan oleh panel admin maupun formulir publik `/submissions`. Admin menggunakan `admin-store`, sedangkan `/submissions` memanggil API langsung. |
 
-## Sumber data per halaman
+## Sumber data dan perilaku per halaman
 
-| Halaman | Data yang digunakan dan tindakan |
+### 1. Halaman Publik & Pembeli (`app/`, `app/(auth)/`, `app/(shop)/`, `app/submissions/`)
+
+| Route Halaman | Sumber data, endpoint, dan perilaku utama |
 | --- | --- |
-| `/` | `auth-store.currentUserId` menentukan redirect ke dashboard atau login. |
-| `/login`, `/daftar` | `auth-store` memanggil `/auth/login` atau `/auth/register`; menyimpan user dan token. |
-| `/forgot-password`, `/verifikasi-otp`, `/reset-password` | `auth-store` memanggil endpoint reset berurutan; state OTP FE menyimpan konteks alur. OTP BE disertakan dalam respons hanya di non-production. |
-| `/dashboard` | Membaca buku dari catalog-store dan memanggil fetch buku/kategori saat mount; gambar UI dapat berasal dari `mock-content`. |
-| `/etalase` | Membaca dan memfilter buku berstatus published di catalog-store; pencarian dan sorting dilakukan di browser, juga memakai `lib/discounts.ts`. |
-| `/etalase/[id]` | Mencari buku di catalog-store dan menambah ke cart-store; galeri memakai helper `mock-content`. |
-| `/keranjang` | Item dan subtotal dari cart-store, data buku dari catalog-store. |
-| `/checkout` | Auth-store untuk pengguna/alamat, cart-store dan catalog-store untuk item, order-store untuk menyimpan alamat checkout. |
-| `/pembayaran` | Cart dan alamat checkout lokal → `POST /orders` dengan item dan metode → respons disimpan di order-store → keranjang lokal dibersihkan jika berhasil. |
-| `/pembayaran/va` | Pesanan dari order-store berdasarkan query `orderId`; `markOrderPaid` memanggil `POST /orders/:id/pay`. Saat ini navigasi ke halaman berhasil terjadi tanpa menunggu hasil request. |
-| `/pembayaran/berhasil` | Mencari orderId di order-store, bukan mengambil detail langsung dari API. |
-| `/lacak-pesanan` | Membaca order-store dan catalog-store; tidak memanggil `fetchOrders` saat halaman dibuka. |
-| `/profil` | Pengguna dari auth-store; profile-store mendelegasikan perubahan profil dan alamat ke auth-store/API. |
-| `/pengajuan` | Mengambil kategori dari `GET /categories`; mengirim formulir dan file base64 ke `POST /public/submissions`. |
-| `/admin/login` | `loginAdmin` pada admin-store → `POST /auth/admin/login` → token sessionStorage. |
-| `/admin`, `/admin/laporan` | Guard memuat buku, kategori dan pesanan admin. `useAdminReport` dan `report-utils` mengubahnya menjadi metrik dan tabel di browser. |
-| `/admin/pengajuan` | Pengajuan dari admin-store; stream SSE memicu pemuatan ulang paksa. |
-| `/admin/pengajuan/[id]` | Pengajuan dan buku dari admin-store; perubahan status melalui API admin. |
-| `/admin/produk`, `/admin/produk/draft` | Buku dan kategori admin-store; perubahan buku/status melalui API admin. |
-| `/admin/produk/buat` | Kategori dan pengajuan dari admin-store; membuat buku melalui `POST /admin/books`. |
-| `/admin/produk/ubah/[id]` | Buku, kategori dan pengajuan dari admin-store; menyimpan lewat `PUT /admin/books/:id`. |
-| `/admin/kategori` | Kategori admin-store; tambah, ubah, hapus lewat API admin. |
-| `/admin/pesanan`, `/admin/pesanan/[id]` | Daftar dari admin-store; detail mengambil item dari daftar yang sudah dimuat dan menggunakan adaptasi laporan. |
-| `/admin/pengaturan` | Ubah password melalui admin-store dan `PATCH /admin/password`. |
+| `/` | Mengecek `auth-store.currentUserId` untuk mengarahkan pengguna ke `/dashboard` atau `/login`. |
+| `/login`, `/register` | Memanggil `POST /auth/login` atau `POST /auth/register`, menyimpan profil user dan `lppm-auth-token`. |
+| `/forgot-password`, `/verify-otp`, `/reset-password` | Menjalankan alur `POST /auth/forgot-password` → `POST /auth/verify-otp` → `POST /auth/reset-password` dengan tombol kembali ikon `BackNavLink`. |
+| `/dashboard` | Memuat katalog terbaru via `GET /books` dan `GET /categories` ke `catalog-store`. |
+| `/catalog` | Menampilkan daftar buku `published` dari `catalog-store` dengan pencarian, filter kategori, dan pengurutan di browser (`lib/discounts.ts`). |
+| `/catalog/[slug]` | Mencari buku berdasarkan `slug` (atau `id`) di `catalog-store` dan menambahkan buku ke `cart-store`. |
+| `/cart` | Membaca item keranjang dari `cart-store` dan mencocokkan detail buku dari `catalog-store`. |
+| `/checkout` | Menggabungkan alamat pengguna (`auth-store`) dan item keranjang (`cart-store` + `catalog-store`), lalu menyimpan pilihan alamat checkout ke `order-store`. |
+| `/payment` | Mengirim alamat checkout, metode pembayaran (`BCA_VA`/`BNI_VA`/`BRI_VA`), dan daftar item ke `POST /orders`, menyimpan pesanan ke `order-store`, lalu mengosongkan `cart-store`. |
+| `/payment/virtual-account` | Menampilkan instruksi VA berdasarkan `?orderId=...` dari `order-store`; konfirmasi bayar memanggil `markOrderPaid` (`POST /orders/:id/pay`) dan mengarahkan ke `/payment/success` (saat ini navigasi dilakukan langsung saat aksi dipicu). |
+| `/payment/success` | Menampilkan ringkasan keberhasilan berdasarkan `?orderId=...` dari `order-store`. |
+| `/orders` | Halaman lacak pesanan pembeli; membaca `order-store` dan `catalog-store` di browser. |
+| `/profile` | Menampilkan dan memperbarui profil, password, serta daftar alamat pembeli lewat `profile-store` / `auth-store`. |
+| `/submissions` | Formulir pengajuan publik tanpa login dengan tema `html.admin-theme` (`90%` scale). Mengambil daftar kategori aktif dari `GET /categories`, lalu mengirim metadata karya, daftar penulis, kata kunci, **Dokumen Preview** (`isPreview: true`), dan lampiran naskah dalam base64 ke `POST /submissions/public` (disimpan ke bucket Supabase Storage `pengajuan-media`). |
 
-## Alur data utama dan batasannya
+### 2. Halaman Panel Admin (`app/admin/*` — tema `html.admin-theme` skala `90%`)
 
-**Pengajuan → produk.** Form publik mengambil kategori, mengirim data dan lampiran. BE menyimpan pengajuan dan memancarkan event; halaman admin berlangganan event dan meminta ulang daftar. Admin membuka detail, lalu form produk menggunakan data pengajuan. Pembuatan produk dapat menyertakan `submissionId`; BE mencatat hubungan dan memproses pengajuan.
+Seluruh route di bawah (kecuali `/admin/login`) dilindungi oleh `AdminGuard` di `app/admin/layout.tsx`. Topbar menampilkan breadcrumb di kiri dan **hanya** tombol tema (`Sun`/`Moon`) di kanan; sidebar menampilkan satu tombol collapse di header sidebar, grup collapsible (`Katalog & Publikasi`, `Transaksi & Analitik`), serta footer berisi profil akun, `Pengaturan`, dan tombol `Keluar` merah.
 
-**Katalog → pesanan.** Dashboard mengambil katalog ke store. Etalase membaca data itu, kemudian keranjang disimpan lokal. Checkout menyimpan pilihan alamat; halaman pembayaran mengirim daftar ID dan jumlah ke BE. Harga final dihitung oleh BE dari data buku, sehingga subtotal lokal dan server dapat berbeda jika harga berubah.
+| Route Halaman | Resource `admin-store` | Endpoint & perilaku utama |
+| --- | --- | --- |
+| `/admin/login` | — | `loginAdmin` → `POST /auth/admin/login` → simpan token ke `sessionStorage` → redirect default ke `/admin`. Menggunakan palet netral yang seragam dengan beranda admin, tanpa tombol kembali ke etalase. |
+| `/admin` | `books`, `categories`, `orders` | Beranda Dashboard: kartu KPI tanpa pembulatan (`Rp127.500`), `Performa Penjualan` (`7 hari` / `30 hari` / `90 hari`, grafik monokrom), `Ringkasan Pesanan`, `Performa Produk` (1 kartu full-width bertab `Terlaris` / `Terbaru Dipublikasikan`), dan `Akses Cepat`. |
+| `/admin/submissions` | `submissions` | Daftar Pengajuan Publish (15 baris/halaman, tanpa kolom `Status`). Dilengkapi `DebouncedSearchInput` (`1,5 detik`), dialog `Filter` rentang tanggal (tanpa filter status) dengan tombol `Reset` merah ghost, sinkronisasi SSE `/admin/submissions/stream`, serta aksi baris sejajar `Lihat Detail` (`outline`) dan `Buat Produk` (`default` hitam). |
+| `/admin/submissions/[code]` | `submissions` | Detail Pengajuan berdasarkan `kode` (mis. `DUMMY-SUB-001`). Menampilkan `Informasi Karya` dalam 3 sub-kelompok rapi, `Dokumen Preview` (*hug content*, modal `Preview` gambar/PDF + `Unduh`), `Lampiran Naskah & Berkas Lainnya` (tombol `Unduh` saja), dan aksi `Buat Produk` tanpa kontrol ubah status atau pengunci produk duplikat. |
+| `/admin/products` | `books`, `categories` | Kelola Produk (`Published` & `Archived`, 15 baris/halaman): tab `Semua` / `Published` / `Archived`, pencarian debounce `1,5 detik`, `ProductFilterDialog` (dengan `Reset` merah ghost dan penutupan otomatis saat diterapkan), pengurutan kolom, serta aksi sejajar `Ubah` (`outline`) dan `Arsipkan`/`Pulihkan` (`outline`). |
+| `/admin/products/drafts` | `books`, `categories` | Daftar produk berstatus `draft` yang sudah ada di database, dengan pencarian debounce, filter kategori, dan aksi `Ubah` (`outline`) serta `Publikasikan` (`default` hitam, `PATCH /admin/books/:id/status`). |
+| `/admin/products/new` | `categories`, `submissions` | Buat Produk (`ProductForm` `mode="create"`): mendukung prefill otomatis metadata & `Dokumen Preview` dari `?submission=<kode>`, unggah gambar sampul/galeri ke `POST /admin/uploads/product-images`, unggah `Dokumen Preview` ke `POST /admin/uploads/product-preview`, input `Stok`, dan **langsung mempublikasikan produk (`status: "published"`)** melalui `POST /admin/books` lalu kembali ke `/admin/products`. |
+| `/admin/products/[slug]/edit` | `books`, `categories`, `submissions` | Ubah Produk (`ProductForm` `mode="edit"` berdasarkan `slug`): memperbarui metadata, `Stok`, gambar, dan `Dokumen Preview` melalui `PATCH /admin/books/:id` (tanpa teks bantuan usulan harga pengajuan). |
+| `/admin/categories` | `categories` | Kelola Kategori (15 baris/halaman, tanpa label penghitung `"n kategori"`): pencarian debounce `1,5 detik`, dialog tambah/ubah kategori, dan aksi sejajar `Ubah` & `Hapus` (`POST/PATCH/DELETE /admin/categories*`). |
+| `/admin/orders` | `orders` | Daftar Pesanan (15 baris/halaman, tanpa badge `"Mode pemantauan"`, tanpa kolom `Status`, dan tanpa filter status): pencarian debounce `1,5 detik`, dialog `Filter` rentang tanggal, dan tombol `Detail` (`outline`). |
+| `/admin/orders/[orderNumber]` | `orders` | Detail Pesanan berdasarkan `orderNumber`: menampilkan item buku, rekonsiliasi biaya lengkap (subtotal + ongkir + biaya layanan − diskon = total pembayaran), serta akordeon informasi pembeli, pembayaran, dan kronologi pengiriman. |
+| `/admin/reports` | `books`, `categories`, `orders` | Laporan & Analitik (`useAdminReport` + `report-utils`): popover `Pilih Periode` terbagi menjadi `By Template` (`7 Hari Terakhir`, `30 Hari Terakhir`, `Tahun Ini`) dan `Custom` (input `Dari Tanggal` & `Sampai Tanggal` inline) dengan `Reset` merah ghost (tanpa tombol `"Kembalikan ke 30 hari terakhir"`). Tabel `Performa Produk` dan `Performa Kategori` menampilkan `Kontribusi` dalam persentase saja (tanpa progress bar dan tanpa paragraf teks rekonsiliasi) serta dropdown `Urutkan:`. |
+| `/admin/settings` | `user` (profil sesi) | Pengaturan Akun Admin: formulir ubah password tervalidasi yang memanggil `PATCH /profile/password`. |
 
-**Pembayaran dan laporan.** Konfirmasi VA memanggil API simulasi pembayaran. BE memvalidasi status dan stok lalu memperbarui pesanan. Halaman VA saat ini tidak menunggu hasil sebelum redirect; tampilan sukses tidak cukup untuk membuktikan pembayaran berhasil. Dashboard dan laporan admin menghitung metrik dari data admin yang dimuat, bukan menggunakan data statis `report-data.ts`.
+## Pemeriksaan saat memodifikasi halaman
 
-**Cache dan kegagalan.** `loadAdminPage` memuat resource yang dibutuhkan secara paralel dan membuang respons bila sesi berubah. Pada 401/403, `adminRequest` menghapus sesi. Sebelum menambah halaman, perbarui `getPageRequirements` dan pertimbangkan invalidasi resource setelah mutasi.
-
-## Pemeriksaan perubahan
-
-- Cocokkan payload dengan validator BE dan respons dengan `lib/types.ts`; uji kegagalan API, refresh halaman, sesi kedaluwarsa, dan data kosong.
-- Periksa akses langsung ke halaman yang membaca store lokal tanpa fetch. State yang tersimpan dapat berasal dari sesi sebelumnya atau data awal.
-- Jalankan `npx tsc --noEmit`, `npm run lint`, dan `npm run build`. Uji integrasi membutuhkan BE dan database uji yang sesuai.
+- Saat menambah atau mengubah route admin, periksa `getPageRequirements(path)` di `stores/admin-store.ts` dan breadcrumb di `app/admin/layout.tsx`.
+- Pastikan komponen tabel menggunakan `DEFAULT_ADMIN_PAGE_SIZE` (`15`) dan `AdminPagination` dengan `itemLabel` yang sesuai agar teks `"Menampilkan n dari m <item>"` tetap konsisten.
+- Jalankan `npx tsc --noEmit`, `npm run lint`, dan `npm run build` sebelum menyelesaikan tugas.

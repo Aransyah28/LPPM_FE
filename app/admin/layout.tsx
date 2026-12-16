@@ -3,15 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Moon, Settings, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { AdminGuard } from "@/components/guards/admin-guard";
 import { Button } from "@/components/ui/button";
-import { getInitialName } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useAdminStore } from "@/stores/admin-store";
 
 export default function AdminLayout({
   children,
@@ -21,7 +19,6 @@ export default function AdminLayout({
   const pathname = usePathname();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const { resolvedTheme, setTheme } = useTheme();
-  const currentUser = useAdminStore((state) => state.user);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -177,7 +174,6 @@ export default function AdminLayout({
   };
 
   const isDark = resolvedTheme === "dark";
-  const initials = getInitialName(currentUser?.nama || "Admin UPNVJ") || "AU";
 
   return (
     <AdminGuard
@@ -216,22 +212,6 @@ export default function AdminLayout({
                     <Sun className="hidden size-4 dark:block" aria-hidden="true" />
                     <Moon className="size-4 dark:hidden" aria-hidden="true" />
                   </Button>
-
-                  <Link
-                    href="/admin/settings"
-                    aria-label="Pengaturan Akun"
-                    title="Pengaturan"
-                    className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                  >
-                    <Settings className="size-4" aria-hidden="true" />
-                  </Link>
-
-                  <div
-                    className="ml-1 flex size-8 items-center justify-center rounded-full bg-muted text-xs font-medium text-foreground"
-                    title={currentUser?.nama || "Admin UPNVJ"}
-                  >
-                    {initials}
-                  </div>
                 </div>
               </header>
 
