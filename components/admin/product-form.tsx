@@ -302,6 +302,7 @@ export function ProductForm({
         return;
       }
       setGambarList((prev) => [...prev, ...res.urls]);
+      clearError("gambarProduk");
       toast.success(`${res.urls.length} gambar berhasil diunggah ke Supabase Storage.`);
     } finally {
       setUploadingImages(false);
@@ -329,6 +330,7 @@ export function ProductForm({
         return;
       }
       setPreviewDokumen(res.document);
+      clearError("previewDokumen");
       toast.success("Dokumen preview berhasil diunggah ke Supabase Storage.");
     } finally {
       setUploadingPreviewDoc(false);
@@ -385,6 +387,8 @@ export function ProductForm({
 
     const filteredAuthors = penulisList.map((p) => p.trim()).filter(Boolean);
     if (filteredAuthors.length === 0) newErrors.penulis = true;
+    if (gambarList.length === 0) newErrors.gambarProduk = true;
+    if (!previewDokumen?.url) newErrors.previewDokumen = true;
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -970,11 +974,15 @@ export function ProductForm({
 
       {/* Section 2: Gambar Produk */}
       <SectionCard
-        title="Gambar Produk"
+        title={
+          <>
+            Gambar Produk <span className="text-destructive">*</span>
+          </>
+        }
         description={
           mode === "create"
-            ? "Unggah beberapa gambar untuk pratinjau produk di katalog."
-            : "Kelola gambar dan pilih sampul utama produk."
+            ? "Unggah minimal satu gambar untuk pratinjau produk di katalog."
+            : "Kelola gambar dan pilih sampul utama produk (minimal 1 gambar)."
         }
         headerAction={
           <span className="rounded-md bg-muted px-2.5 py-1 text-xs font-medium tabular-nums text-foreground">
@@ -1006,9 +1014,11 @@ export function ProductForm({
             }
           }}
           className={`flex min-h-[120px] cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed p-6 text-center transition-colors ${
-            isDraggingImages
-              ? "border-primary bg-muted/60"
-              : "border-border bg-muted/30 hover:border-foreground/40 hover:bg-muted/50"
+            errors.gambarProduk
+              ? "border-destructive bg-destructive/5"
+              : isDraggingImages
+                ? "border-primary bg-muted/60"
+                : "border-border bg-muted/30 hover:border-foreground/40 hover:bg-muted/50"
           }`}
         >
           <Upload className="mb-2 size-5 text-muted-foreground" aria-hidden="true" />
@@ -1034,6 +1044,12 @@ export function ProductForm({
             className="hidden"
           />
         </div>
+
+        {errors.gambarProduk && gambarList.length === 0 && (
+          <p className="text-xs font-medium text-destructive">
+            Minimal satu gambar produk wajib diunggah.
+          </p>
+        )}
 
         {gambarList.length > 0 && (
           <div className="grid grid-cols-2 gap-4 pt-2 lg:grid-cols-4">
@@ -1090,7 +1106,11 @@ export function ProductForm({
 
       {/* Section 3: Dokumen Preview */}
       <SectionCard
-        title="Dokumen Preview"
+        title={
+          <>
+            Dokumen Preview <span className="text-destructive">*</span>
+          </>
+        }
         description="Unggah 1 berkas PDF pratinjau buku (contoh halaman, daftar isi, atau cuplikan isi) yang akan ditampilkan ke pembeli publik."
         contentClassName="space-y-4"
       >
@@ -1181,9 +1201,11 @@ export function ProductForm({
               }
             }}
             className={`flex min-h-[112px] cursor-pointer items-center justify-between gap-4 rounded-lg border border-dashed px-5 py-4 transition-colors ${
-              isDraggingPreviewDoc
-                ? "border-primary bg-muted/60"
-                : "border-border bg-muted/30 hover:border-foreground/40 hover:bg-muted/50"
+              errors.previewDokumen
+                ? "border-destructive bg-destructive/5"
+                : isDraggingPreviewDoc
+                  ? "border-primary bg-muted/60"
+                  : "border-border bg-muted/30 hover:border-foreground/40 hover:bg-muted/50"
             }`}
           >
             <div className="flex items-center gap-3">
@@ -1215,6 +1237,12 @@ export function ProductForm({
               className="hidden"
             />
           </div>
+        )}
+
+        {errors.previewDokumen && !previewDokumen && (
+          <p className="text-xs font-medium text-destructive">
+            Dokumen preview (PDF) wajib diunggah.
+          </p>
         )}
       </SectionCard>
 

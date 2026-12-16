@@ -15,14 +15,14 @@ interface BookPriceCellProps {
 export function BookPriceCell({
   price,
   discount,
-  align = "right",
+  align = "left",
 }: BookPriceCellProps) {
   const hasDiscount = Boolean(discount && discount.originalPrice > price);
 
   return (
     <div
       className={cn(
-        "flex flex-col gap-1",
+        "flex flex-col gap-1 whitespace-nowrap",
         align === "right" ? "items-end text-right" : "items-start text-left",
       )}
     >

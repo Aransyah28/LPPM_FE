@@ -356,7 +356,11 @@ export default function LaporanPage() {
       render: (row) => {
         const matchedProduct = products.find((p) => p.id === row.productId);
         return (
-          <BookPriceCell price={row.unitPrice} discount={matchedProduct?.discount} />
+          <BookPriceCell
+            price={row.unitPrice}
+            discount={matchedProduct?.discount}
+            align="right"
+          />
         );
       },
     },

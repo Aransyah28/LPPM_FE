@@ -161,6 +161,17 @@ export async function updateSubmissionStatus(id: string, status: PublishSubmissi
 export const changeAdminPassword = (currentPassword: string, newPassword: string) =>
   adminRequest("/profile/password", "PATCH", { currentPassword, newPassword });
 
+export async function changeAdminEmail(currentPassword: string, newEmail: string) {
+  const res = await adminRequest<Profile>("/profile/email", "PATCH", {
+    currentPassword,
+    newEmail,
+  });
+  if (res.ok && "data" in res && res.data) {
+    useAdminStore.setState({ user: res.data });
+  }
+  return res;
+}
+
 type BookMutationPayload = Partial<Book> & {
   originalPrice?: number | null;
   discountLabel?: string | null;

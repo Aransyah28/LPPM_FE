@@ -5,6 +5,10 @@ import Link from "next/link";
 import { Filter, Percent, Plus, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
+import {
+  AdminSelectionBar,
+  createSelectionColumn,
+} from "@/components/admin/admin-selection-bar";
 import { AdminDataTable, type AdminTableColumn } from "@/components/admin/admin-data-table";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminPagination } from "@/components/admin/admin-pagination";
@@ -14,7 +18,6 @@ import { DebouncedSearchInput } from "@/components/admin/debounced-search-input"
 import { ProductFilterDialog } from "@/components/admin/product-filter-dialog";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -183,10 +186,6 @@ export default function KelolaProdukPage() {
   );
 
   const visibleBookIds = useMemo(() => paginatedBooks.map((b) => b.id), [paginatedBooks]);
-  const allVisibleSelected =
-    visibleBookIds.length > 0 && visibleBookIds.every((id) => selectedBookIdSet.has(id));
-  const someVisibleSelected =
-    visibleBookIds.some((id) => selectedBookIdSet.has(id)) && !allVisibleSelected;
 
   const toggleBookSelection = (bookId: string, checked: boolean) => {
     setSelectedBookIds((prev) =>
@@ -287,25 +286,15 @@ export default function KelolaProdukPage() {
   const hasActiveFilter = Boolean(searchQuery.trim()) || activeFilterCount > 0;
 
   const columns: AdminTableColumn<Book>[] = [
-    {
-      key: "select",
-      header: (
-        <Checkbox
-          checked={allVisibleSelected ? true : someVisibleSelected ? "indeterminate" : false}
-          onCheckedChange={toggleAllVisibleBooks}
-          aria-label="Pilih semua produk pada halaman ini"
-        />
-      ),
-      headerClassName: "w-10",
-      cellClassName: "w-10",
-      render: (book) => (
-        <Checkbox
-          checked={selectedBookIdSet.has(book.id)}
-          onCheckedChange={(checked) => toggleBookSelection(book.id, checked)}
-          aria-label={`Pilih ${book.judul}`}
-        />
-      ),
-    },
+    createSelectionColumn<Book>({
+      visibleIds: visibleBookIds,
+      selectedSet: selectedBookIdSet,
+      getRowId: (book) => book.id,
+      getRowLabel: (book) => `Pilih ${book.judul}`,
+      selectAllLabel: "Pilih semua produk pada halaman ini",
+      onToggleRow: toggleBookSelection,
+      onToggleVisible: toggleAllVisibleBooks,
+    }),
     {
       key: "judul",
       header: "Produk",
@@ -518,46 +507,34 @@ export default function KelolaProdukPage() {
           </div>
         </div>
 
-        {validSelectedBookIds.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-4 py-2.5">
-            <span className="text-sm font-medium tabular-nums text-foreground">
-              {validSelectedBookIds.length} produk dipilih
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => {
-                  setBulkDiscountPercent("10");
-                  setIsBulkDiscountOpen(true);
-                }}
-              >
-                <Percent className="size-3.5" aria-hidden="true" />
-                <span>Tetapkan Diskon</span>
-              </Button>
-              {hasSelectedDiscount && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={isSubmittingBulkDiscount}
-                  onClick={() => void handleRemoveBulkDiscount()}
-                >
-                  Hapus Diskon
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                onClick={() => setSelectedBookIds([])}
-              >
-                Batal Pilih
-              </Button>
-            </div>
-          </div>
-        )}
+        <AdminSelectionBar
+          selectedCount={validSelectedBookIds.length}
+          itemLabel="produk"
+          onClear={() => setSelectedBookIds([])}
+        >
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => {
+              setBulkDiscountPercent("10");
+              setIsBulkDiscountOpen(true);
+            }}
+          >
+            <Percent className="size-3.5" aria-hidden="true" />
+            <span>Tetapkan Diskon</span>
+          </Button>
+          {hasSelectedDiscount && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isSubmittingBulkDiscount}
+              onClick={() => void handleRemoveBulkDiscount()}
+            >
+              Hapus Diskon
+            </Button>
+          )}
+        </AdminSelectionBar>
 
         <AdminDataTable
           columns={columns}

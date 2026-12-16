@@ -1,12 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CheckSquare, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { AdminDataTable, type AdminTableColumn } from "@/components/admin/admin-data-table";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import {
+  AdminSelectionBar,
+  createSelectionColumn,
+} from "@/components/admin/admin-selection-bar";
 import { DebouncedSearchInput } from "@/components/admin/debounced-search-input";
 import {
   AlertDialog,
@@ -19,7 +23,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -56,7 +59,6 @@ export default function KelolaKategoriPage() {
   const [namaKategori, setNamaKategori] = useState("");
   const [deskripsiKategori, setDeskripsiKategori] = useState("");
   const [deletingCategory, setDeletingCategory] = useState<Category | null>(null);
-  const [isSelectMode, setIsSelectMode] = useState(false);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
   const [isBulkDeleteConfirmOpen, setIsBulkDeleteConfirmOpen] = useState(false);
   const [isSubmittingBulkDelete, setIsSubmittingBulkDelete] = useState(false);
@@ -100,10 +102,6 @@ export default function KelolaKategoriPage() {
     () => paginatedCategories.map((c) => c.id),
     [paginatedCategories]
   );
-  const allVisibleSelected =
-    visibleCategoryIds.length > 0 && visibleCategoryIds.every((id) => selectedCategorySet.has(id));
-  const someVisibleSelected =
-    visibleCategoryIds.some((id) => selectedCategorySet.has(id)) && !allVisibleSelected;
 
   const toggleCategorySelection = (categoryId: string, checked: boolean) => {
     setSelectedCategoryIds((prev) =>
@@ -123,31 +121,6 @@ export default function KelolaKategoriPage() {
       const visibleSet = new Set(visibleCategoryIds);
       return prev.filter((id) => !visibleSet.has(id));
     });
-  };
-
-  const handleToggleSelectMode = () => {
-    setIsSelectMode((prev) => {
-      if (prev) setSelectedCategoryIds([]);
-      return !prev;
-    });
-  };
-
-  const handleConfirmBulkDelete = async () => {
-    if (isSubmittingBulkDelete || validSelectedCategoryIds.length === 0) return;
-    setIsSubmittingBulkDelete(true);
-    try {
-      const res = await bulkDeleteCategories(validSelectedCategoryIds);
-      if (!res.ok) {
-        toast.error(res.message);
-        return;
-      }
-      toast.success(res.message);
-      setIsBulkDeleteConfirmOpen(false);
-      setSelectedCategoryIds([]);
-      setIsSelectMode(false);
-    } finally {
-      setIsSubmittingBulkDelete(false);
-    }
   };
 
   const handleSort = (key: string) => {
@@ -215,7 +188,33 @@ export default function KelolaKategoriPage() {
     setDeletingCategory(null);
   };
 
-  const baseColumns: AdminTableColumn<Category>[] = [
+  const handleConfirmBulkDelete = async () => {
+    if (isSubmittingBulkDelete || validSelectedCategoryIds.length === 0) return;
+    setIsSubmittingBulkDelete(true);
+    try {
+      const res = await bulkDeleteCategories(validSelectedCategoryIds);
+      if (!res.ok) {
+        toast.error(res.message);
+        return;
+      }
+      toast.success(res.message);
+      setIsBulkDeleteConfirmOpen(false);
+      setSelectedCategoryIds([]);
+    } finally {
+      setIsSubmittingBulkDelete(false);
+    }
+  };
+
+  const columns: AdminTableColumn<Category>[] = [
+    createSelectionColumn<Category>({
+      visibleIds: visibleCategoryIds,
+      selectedSet: selectedCategorySet,
+      getRowId: (cat) => cat.id,
+      getRowLabel: (cat) => `Pilih kategori ${cat.nama}`,
+      selectAllLabel: "Pilih semua kategori pada halaman ini",
+      onToggleRow: toggleCategorySelection,
+      onToggleVisible: toggleAllVisibleCategories,
+    }),
     {
       key: "nama",
       header: "Nama Kategori",
@@ -263,31 +262,6 @@ export default function KelolaKategoriPage() {
     },
   ];
 
-  const columns: AdminTableColumn<Category>[] = isSelectMode
-    ? [
-        {
-          key: "select",
-          header: (
-            <Checkbox
-              checked={allVisibleSelected ? true : someVisibleSelected ? "indeterminate" : false}
-              onCheckedChange={toggleAllVisibleCategories}
-              aria-label="Pilih semua kategori pada halaman ini"
-            />
-          ),
-          headerClassName: "w-10",
-          cellClassName: "w-10",
-          render: (cat) => (
-            <Checkbox
-              checked={selectedCategorySet.has(cat.id)}
-              onCheckedChange={(checked) => toggleCategorySelection(cat.id, checked)}
-              aria-label={`Pilih kategori ${cat.nama}`}
-            />
-          ),
-        },
-        ...baseColumns,
-      ]
-    : baseColumns;
-
   return (
     <div className="space-y-6">
       <AdminPageHeader
@@ -330,28 +304,23 @@ export default function KelolaKategoriPage() {
               </Button>
             )}
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {isSelectMode && validSelectedCategoryIds.length > 0 && (
-              <Button
-                type="button"
-                variant="destructive"
-                onClick={() => setIsBulkDeleteConfirmOpen(true)}
-              >
-                <Trash2 className="size-4" aria-hidden="true" />
-                <span>Hapus Terpilih ({validSelectedCategoryIds.length})</span>
-              </Button>
-            )}
-            <Button
-              type="button"
-              variant={isSelectMode ? "secondary" : "outline"}
-              onClick={handleToggleSelectMode}
-            >
-              <CheckSquare className="size-4" aria-hidden="true" />
-              <span>{isSelectMode ? "Batal Pilih" : "Pilih Banyak"}</span>
-            </Button>
-          </div>
         </div>
+
+        <AdminSelectionBar
+          selectedCount={validSelectedCategoryIds.length}
+          itemLabel="kategori"
+          onClear={() => setSelectedCategoryIds([])}
+        >
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            onClick={() => setIsBulkDeleteConfirmOpen(true)}
+          >
+            <Trash2 className="size-3.5" aria-hidden="true" />
+            <span>Hapus Terpilih</span>
+          </Button>
+        </AdminSelectionBar>
 
         <AdminDataTable
           columns={columns}
