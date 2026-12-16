@@ -434,7 +434,7 @@ export default function AdminDashboardPage() {
                   onClick={() => setPeriod(val)}
                   className={`rounded-md px-3 py-1 text-xs font-medium transition-all ${
                     period === val
-                      ? "bg-background text-foreground shadow-xs"
+                      ? "bg-primary text-primary-foreground shadow-xs"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                   aria-pressed={period === val}
@@ -519,7 +519,7 @@ export default function AdminDashboardPage() {
           </div>
           <Link
             href="/admin/orders"
-            className={buttonVariants({ variant: "secondary", size: "sm" })}
+            className={buttonVariants({ variant: "default", size: "sm" })}
           >
             Kelola pesanan <ChevronRight className="size-4" />
           </Link>
@@ -553,7 +553,7 @@ export default function AdminDashboardPage() {
           </div>
           <Link
             href="/admin/products"
-            className={buttonVariants({ variant: "secondary", size: "sm" })}
+            className={buttonVariants({ variant: "default", size: "sm" })}
           >
             Lihat katalog <ChevronRight className="size-4" />
           </Link>
@@ -597,7 +597,7 @@ export default function AdminDashboardPage() {
                   onClick={() => setProductTab(tab.key)}
                   className={`rounded-md px-3 py-1 text-xs font-medium transition-all ${
                     productTab === tab.key
-                      ? "bg-background text-foreground shadow-xs"
+                      ? "bg-primary text-primary-foreground shadow-xs"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >

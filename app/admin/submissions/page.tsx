@@ -9,7 +9,6 @@ import { AdminDataTable, type AdminTableColumn } from "@/components/admin/admin-
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminPagination } from "@/components/admin/admin-pagination";
 import { DebouncedSearchInput } from "@/components/admin/debounced-search-input";
-import { StatusBadge } from "@/components/admin/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
@@ -21,35 +20,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { SectionCard } from "@/components/ui/section-card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { formatAuthors, isWithinLocalDateRange, parseFlexibleDate } from "@/lib/format";
-import type { PublishSubmission, PublishSubmissionStatus } from "@/lib/types";
+import type { PublishSubmission } from "@/lib/types";
 import {
   loadAdminPage,
   subscribeAdminSubmissionStream,
   useAdminStore,
 } from "@/stores/admin-store";
 
-type SubmissionSortField = "kode" | "judul" | "kategori" | "tanggal" | "status";
-
-const SUBMISSION_STATUS_RANK: Record<PublishSubmissionStatus, number> = {
-  menunggu: 1,
-  diproses: 2,
-  selesai: 3,
-};
-
-const SUBMISSION_STATUS_LABELS: Record<"all" | PublishSubmissionStatus, string> = {
-  all: "Semua Status",
-  menunggu: "Diterima",
-  diproses: "Diproses",
-  selesai: "Selesai",
-};
+type SubmissionSortField = "kode" | "judul" | "kategori" | "tanggal";
 
 export default function PengajuanPublishPage() {
   const submissions = useAdminStore((state) => state.submissions);
@@ -86,7 +65,6 @@ export default function PengajuanPublishPage() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResetKey, setSearchResetKey] = useState(0);
-  const [statusFilter, setStatusFilter] = useState<"all" | PublishSubmissionStatus>("all");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [sortField, setSortField] = useState<SubmissionSortField>("tanggal");
@@ -94,7 +72,6 @@ export default function PengajuanPublishPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const [draftStatusFilter, setDraftStatusFilter] = useState<"all" | PublishSubmissionStatus>("all");
   const [draftStartDate, setDraftStartDate] = useState("");
   const [draftEndDate, setDraftEndDate] = useState("");
 
@@ -109,10 +86,6 @@ export default function PengajuanPublishPage() {
           item.kategori.toLowerCase().includes(q) ||
           (item.penulis || "").toLowerCase().includes(q);
         if (!matchQuery) return false;
-      }
-
-      if (statusFilter !== "all" && item.status !== statusFilter) {
-        return false;
       }
 
       if (startDate || endDate) {
@@ -138,13 +111,11 @@ export default function PengajuanPublishPage() {
         const tsA = parseFlexibleDate(a.createdAt, a.tanggalPengajuan);
         const tsB = parseFlexibleDate(b.createdAt, b.tanggalPengajuan);
         comparison = tsA - tsB;
-      } else if (sortField === "status") {
-        comparison = SUBMISSION_STATUS_RANK[a.status] - SUBMISSION_STATUS_RANK[b.status];
       }
 
       return sortDirection === "asc" ? comparison : -comparison;
     });
-  }, [submissions, searchQuery, statusFilter, startDate, endDate, sortField, sortDirection]);
+  }, [submissions, searchQuery, startDate, endDate, sortField, sortDirection]);
 
   const totalPages = Math.max(1, Math.ceil(filteredSubmissions.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -167,7 +138,6 @@ export default function PengajuanPublishPage() {
   const handleResetFilter = () => {
     setSearchQuery("");
     setSearchResetKey((k) => k + 1);
-    setStatusFilter("all");
     setStartDate("");
     setEndDate("");
     setSortField("tanggal");
@@ -175,8 +145,7 @@ export default function PengajuanPublishPage() {
     setCurrentPage(1);
   };
 
-  const activeFilterCount =
-    (statusFilter !== "all" ? 1 : 0) + (startDate ? 1 : 0) + (endDate ? 1 : 0);
+  const activeFilterCount = (startDate ? 1 : 0) + (endDate ? 1 : 0);
 
   const hasActiveFilter = Boolean(
     searchQuery.trim() ||
@@ -186,14 +155,12 @@ export default function PengajuanPublishPage() {
   );
 
   const handleOpenFilterModal = () => {
-    setDraftStatusFilter(statusFilter);
     setDraftStartDate(startDate);
     setDraftEndDate(endDate);
     setIsFilterModalOpen(true);
   };
 
   const handleApplyFilterModal = () => {
-    setStatusFilter(draftStatusFilter);
     setStartDate(draftStartDate);
     setEndDate(draftEndDate);
     setCurrentPage(1);
@@ -245,13 +212,6 @@ export default function PengajuanPublishPage() {
       render: (item) => item.tanggalPengajuan,
     },
     {
-      key: "status",
-      header: "Status",
-      sortKey: "status",
-      cellClassName: "whitespace-nowrap",
-      render: (item) => <StatusBadge status={item.status} domain="submission" />,
-    },
-    {
       key: "aksi",
       header: "Aksi",
       align: "right",
@@ -268,7 +228,7 @@ export default function PengajuanPublishPage() {
             </Link>
             <Link
               href={`/admin/products/new?submission=${encodeURIComponent(code)}`}
-              className={buttonVariants({ variant: "secondary", size: "sm", className: "font-normal" })}
+              className={buttonVariants({ variant: "default", size: "sm", className: "font-normal" })}
             >
               Buat Produk
             </Link>
@@ -329,6 +289,7 @@ export default function PengajuanPublishPage() {
               <Button
                 type="button"
                 variant="ghost"
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                 onClick={handleResetFilter}
               >
                 <RotateCcw className="size-4" aria-hidden="true" />
@@ -343,34 +304,11 @@ export default function PengajuanPublishPage() {
             <DialogHeader>
               <DialogTitle>Filter Pengajuan</DialogTitle>
               <DialogDescription>
-                Saring daftar pengajuan berdasarkan status dan rentang tanggal pengajuan.
+                Saring daftar pengajuan berdasarkan rentang tanggal pengajuan.
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4 pt-1">
-              <div className="space-y-1.5">
-                <label className="block text-sm font-medium text-foreground">
-                  Status
-                </label>
-                <Select
-                  value={draftStatusFilter}
-                  items={SUBMISSION_STATUS_LABELS}
-                  onValueChange={(val) => {
-                    setDraftStatusFilter((val as "all" | PublishSubmissionStatus) ?? "all");
-                  }}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Semua Status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Semua Status</SelectItem>
-                    <SelectItem value="menunggu">Diterima</SelectItem>
-                    <SelectItem value="diproses">Diproses</SelectItem>
-                    <SelectItem value="selesai">Selesai</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <span className="block text-sm font-medium text-foreground">

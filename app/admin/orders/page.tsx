@@ -8,7 +8,6 @@ import { AdminDataTable, type AdminTableColumn } from "@/components/admin/admin-
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminPagination } from "@/components/admin/admin-pagination";
 import { DebouncedSearchInput } from "@/components/admin/debounced-search-input";
-import { StatusBadge } from "@/components/admin/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
@@ -20,45 +19,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { SectionCard } from "@/components/ui/section-card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { formatRupiah, isWithinLocalDateRange } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { useAdminStore } from "@/stores/admin-store";
 
-const STATUS_GROUP: Record<string, string> = {
-  menunggu_pembayaran: "menunggu_pembayaran",
-  pending_payment: "menunggu_pembayaran",
-  menunggu_pengiriman: "menunggu_pengiriman",
-  paid: "menunggu_pengiriman",
-  sedang_dikirim: "sedang_dikirim",
-  selesai: "selesai",
-  gagal: "gagal",
-};
-
-const ORDER_STATUS_RANK: Record<string, number> = {
-  menunggu_pembayaran: 1,
-  menunggu_pengiriman: 2,
-  sedang_dikirim: 3,
-  selesai: 4,
-  gagal: 5,
-};
-
-const ORDER_STATUS_FILTER_LABELS: Record<string, string> = {
-  all: "Semua Status",
-  menunggu_pembayaran: "Menunggu Pembayaran",
-  menunggu_pengiriman: "Menunggu Pengiriman",
-  sedang_dikirim: "Sedang Dikirim",
-  selesai: "Selesai",
-  gagal: "Gagal",
-};
-
-type OrderSortField = "id" | "tanggal" | "pembeli" | "jumlah" | "total" | "status";
+type OrderSortField = "id" | "tanggal" | "pembeli" | "jumlah" | "total";
 
 function formatOrderDate(isoStr: string) {
   const d = new Date(isoStr);
@@ -90,7 +55,6 @@ export default function AdminPesananPage() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResetKey, setSearchResetKey] = useState(0);
-  const [statusFilter, setStatusFilter] = useState("all");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [sortField, setSortField] = useState<OrderSortField>("tanggal");
@@ -98,7 +62,6 @@ export default function AdminPesananPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const [draftStatusFilter, setDraftStatusFilter] = useState("all");
   const [draftStartDate, setDraftStartDate] = useState("");
   const [draftEndDate, setDraftEndDate] = useState("");
 
@@ -115,11 +78,6 @@ export default function AdminPesananPage() {
         if (!matchId && !matchOrderNumber && !matchName && !matchEmail && !matchProduct) {
           return false;
         }
-      }
-
-      if (statusFilter !== "all") {
-        const normalizedGroup = STATUS_GROUP[order.status.toLowerCase()] ?? order.status;
-        if (normalizedGroup !== statusFilter) return false;
       }
 
       if (startDate || endDate) {
@@ -147,15 +105,11 @@ export default function AdminPesananPage() {
         comparison = getTotalQty(a) - getTotalQty(b);
       } else if (sortField === "total") {
         comparison = a.total - b.total;
-      } else if (sortField === "status") {
-        const rankA = ORDER_STATUS_RANK[STATUS_GROUP[a.status.toLowerCase()] ?? a.status] ?? 99;
-        const rankB = ORDER_STATUS_RANK[STATUS_GROUP[b.status.toLowerCase()] ?? b.status] ?? 99;
-        comparison = rankA - rankB;
       }
 
       return sortDirection === "asc" ? comparison : -comparison;
     });
-  }, [orders, searchQuery, statusFilter, startDate, endDate, sortField, sortDirection]);
+  }, [orders, searchQuery, startDate, endDate, sortField, sortDirection]);
 
   const totalPages = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -178,26 +132,22 @@ export default function AdminPesananPage() {
   const handleResetFilter = () => {
     setSearchQuery("");
     setSearchResetKey((k) => k + 1);
-    setStatusFilter("all");
     setStartDate("");
     setEndDate("");
     setCurrentPage(1);
   };
 
-  const activeFilterCount =
-    (statusFilter !== "all" ? 1 : 0) + (startDate ? 1 : 0) + (endDate ? 1 : 0);
+  const activeFilterCount = (startDate ? 1 : 0) + (endDate ? 1 : 0);
 
   const hasActiveFilter = Boolean(searchQuery.trim() || activeFilterCount > 0);
 
   const handleOpenFilterModal = () => {
-    setDraftStatusFilter(statusFilter);
     setDraftStartDate(startDate);
     setDraftEndDate(endDate);
     setIsFilterModalOpen(true);
   };
 
   const handleApplyFilterModal = () => {
-    setStatusFilter(draftStatusFilter);
     setStartDate(draftStartDate);
     setEndDate(draftEndDate);
     setCurrentPage(1);
@@ -285,13 +235,6 @@ export default function AdminPesananPage() {
       render: (order) => formatRupiah(order.total),
     },
     {
-      key: "status",
-      header: "Status",
-      sortKey: "status",
-      cellClassName: "whitespace-nowrap",
-      render: (order) => <StatusBadge status={order.status} domain="order" />,
-    },
-    {
       key: "aksi",
       header: "Aksi",
       align: "right",
@@ -347,6 +290,7 @@ export default function AdminPesananPage() {
               <Button
                 type="button"
                 variant="ghost"
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                 onClick={handleResetFilter}
               >
                 <RotateCcw className="size-4" aria-hidden="true" />
@@ -361,36 +305,11 @@ export default function AdminPesananPage() {
             <DialogHeader>
               <DialogTitle>Filter Pesanan</DialogTitle>
               <DialogDescription>
-                Saring daftar pesanan berdasarkan status pemenuhan dan rentang tanggal pesanan.
+                Saring daftar pesanan berdasarkan rentang tanggal pesanan.
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4 pt-1">
-              <div className="space-y-1.5">
-                <label className="block text-sm font-medium text-foreground">
-                  Status
-                </label>
-                <Select
-                  value={draftStatusFilter}
-                  items={ORDER_STATUS_FILTER_LABELS}
-                  onValueChange={(val) => {
-                    setDraftStatusFilter(val ?? "all");
-                  }}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Semua Status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Semua Status</SelectItem>
-                    <SelectItem value="menunggu_pembayaran">Menunggu Pembayaran</SelectItem>
-                    <SelectItem value="menunggu_pengiriman">Menunggu Pengiriman</SelectItem>
-                    <SelectItem value="sedang_dikirim">Sedang Dikirim</SelectItem>
-                    <SelectItem value="selesai">Selesai</SelectItem>
-                    <SelectItem value="gagal">Gagal</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <span className="block text-sm font-medium text-foreground">

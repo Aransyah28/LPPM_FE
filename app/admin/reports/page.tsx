@@ -600,7 +600,7 @@ export default function LaporanPage() {
                     size="xs"
                     disabled={!hasNonDefaultReportFilter}
                     onClick={handleResetReportFilters}
-                    className="shrink-0"
+                    className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
                   >
                     Reset
                   </Button>
@@ -608,7 +608,7 @@ export default function LaporanPage() {
 
                 {/* Kelompok 1: By Template */}
                 <div className="space-y-1.5">
-                  <p className="px-1 text-[11px] font-semibold uppercase tracking-wider text-foreground">
+                  <p className="px-1 text-xs font-normal text-muted-foreground">
                     By Template
                   </p>
                   <div className="space-y-1">
@@ -635,9 +635,7 @@ export default function LaporanPage() {
                   <button
                     type="button"
                     onClick={() => handlePeriodSelect("kustom")}
-                    className={`flex w-full items-center justify-between rounded-sm px-1 py-1 text-left text-[11px] font-semibold uppercase tracking-wider transition-colors ${
-                      period === "kustom" ? "text-foreground" : "text-foreground hover:text-foreground/80"
-                    }`}
+                    className="flex w-full items-center justify-between rounded-sm px-1 py-1 text-left text-xs font-normal text-muted-foreground transition-colors hover:text-foreground"
                   >
                     <span>Custom</span>
                     {period === "kustom" && <Check className="size-3.5 text-foreground" />}
@@ -699,16 +697,6 @@ export default function LaporanPage() {
               Ringkasan ({dateRangeLabel})
             </h2>
           </div>
-          {hasNonDefaultReportFilter && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={handleResetReportFilters}
-            >
-              Kembalikan ke 30 hari terakhir
-            </Button>
-          )}
         </div>
 
         <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">

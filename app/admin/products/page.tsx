@@ -251,7 +251,7 @@ export default function KelolaProdukPage() {
           </Link>
           <Button
             type="button"
-            variant="secondary"
+            variant="outline"
             size="sm"
             className="font-normal"
             onClick={() => void handleToggleArchive(book)}
@@ -311,12 +311,18 @@ export default function KelolaProdukPage() {
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-all ${
                     isActive
-                      ? "bg-background text-foreground shadow-xs"
+                      ? "bg-primary text-primary-foreground shadow-xs"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   <span>{tab.label}</span>
-                  <span className="tabular-nums text-muted-foreground">({tab.count})</span>
+                  <span
+                    className={`tabular-nums ${
+                      isActive ? "text-primary-foreground/80" : "text-muted-foreground"
+                    }`}
+                  >
+                    ({tab.count})
+                  </span>
                 </button>
               );
             })}
@@ -356,6 +362,7 @@ export default function KelolaProdukPage() {
               <Button
                 type="button"
                 variant="ghost"
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                 onClick={() => {
                   setSearchQuery("");
                   setSearchResetKey((k) => k + 1);

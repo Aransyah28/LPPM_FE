@@ -318,6 +318,7 @@ export default function DraftProdukPage() {
               <Button
                 type="button"
                 variant="ghost"
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                 onClick={() => {
                   setSearchQuery("");
                   setSearchResetKey((k) => k + 1);

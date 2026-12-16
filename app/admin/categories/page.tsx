@@ -223,6 +223,7 @@ export default function KelolaKategoriPage() {
               <Button
                 type="button"
                 variant="ghost"
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                 onClick={() => {
                   setSearchQuery("");
                   setSearchResetKey((k) => k + 1);
@@ -233,10 +234,6 @@ export default function KelolaKategoriPage() {
                 <span>Reset</span>
               </Button>
             )}
-          </div>
-
-          <div className="text-xs font-normal tabular-nums text-muted-foreground">
-            <span className="font-medium text-foreground">{filteredCategories.length}</span> kategori
           </div>
         </div>
 
