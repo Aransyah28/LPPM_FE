@@ -97,31 +97,27 @@ export function ProductFilterDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="rounded-xl p-6 md:max-w-[480px]">
-        <DialogHeader className="space-y-1.5">
-          <DialogTitle className="text-base font-medium leading-6 text-slate-900">
-            Filter Produk
-          </DialogTitle>
-          <DialogDescription className="text-xs font-normal leading-5 text-slate-600">
-            {description}
-          </DialogDescription>
+      <DialogContent className="sm:max-w-[480px]">
+        <DialogHeader>
+          <DialogTitle>Filter Produk</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5 pt-2">
+        <div className="space-y-5 pt-1">
           {/* Kategori Filter */}
           <div className="space-y-1.5" ref={dropdownRef}>
             <div className="flex items-center justify-between">
-              <label className="text-xs font-medium text-slate-800">Kategori</label>
+              <label className="text-sm font-medium text-foreground">Kategori</label>
               {selectedCategories.length > 0 ? (
                 <button
                   type="button"
                   onClick={() => setDraftCategories([])}
-                  className="text-xs font-medium text-blue-700 hover:underline"
+                  className="text-xs font-medium text-foreground underline-offset-4 hover:underline"
                 >
                   Bersihkan pilihan
                 </button>
               ) : (
-                <span className="text-xs font-normal text-slate-600">Opsional</span>
+                <span className="text-xs font-normal text-muted-foreground">Opsional</span>
               )}
             </div>
 
@@ -130,7 +126,7 @@ export function ProductFilterDialog({
                 type="button"
                 onClick={() => setIsCategoryDropdownOpen((prev) => !prev)}
                 aria-expanded={isCategoryDropdownOpen}
-                className="flex h-10 w-full items-center justify-between rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 shadow-xs transition-colors hover:border-slate-400"
+                className="flex h-9 w-full items-center justify-between rounded-md border border-input bg-background px-3 text-sm font-normal text-foreground shadow-xs transition-colors hover:bg-accent/40 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
               >
                 <span className="truncate">
                   {selectedCategories.length === 0
@@ -138,27 +134,27 @@ export function ProductFilterDialog({
                     : `${selectedCategories.length} kategori dipilih`}
                 </span>
                 <ChevronDown
-                  className={`size-4 text-slate-500 transition-transform ${
+                  className={`size-4 text-muted-foreground transition-transform ${
                     isCategoryDropdownOpen ? "rotate-180" : ""
                   }`}
                 />
               </button>
 
               {isCategoryDropdownOpen && (
-                <div className="mt-1.5 w-full space-y-2 rounded-lg border border-slate-200 bg-white p-2.5 shadow-md">
+                <div className="absolute left-0 top-full z-30 mt-1.5 w-full space-y-2 rounded-md border border-border bg-popover p-2 text-popover-foreground shadow-md">
                   <InputWithIcon
                     icon={Search}
                     type="text"
                     placeholder="Cari kategori..."
                     value={categorySearchQuery}
                     onChange={(e) => setCategorySearchQuery(e.target.value)}
-                    className="h-9 border-slate-300 text-xs focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/20"
+                    className="h-8 text-sm"
                     autoFocus
                   />
 
                   <div className="max-h-48 space-y-1 overflow-y-auto pr-1">
                     {matchingCategories.length === 0 ? (
-                      <p className="py-3 text-center text-xs font-normal text-slate-600">
+                      <p className="py-3 text-center text-xs text-muted-foreground">
                         Kategori tidak ditemukan.
                       </p>
                     ) : (
@@ -167,10 +163,10 @@ export function ProductFilterDialog({
                         return (
                           <label
                             key={cat.id}
-                            className={`flex cursor-pointer select-none items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium transition-colors ${
+                            className={`flex cursor-pointer select-none items-center gap-2.5 rounded-sm px-2 py-1.5 text-sm transition-colors ${
                               isChecked
-                                ? "bg-blue-50 text-blue-800"
-                                : "text-slate-700 hover:bg-slate-50"
+                                ? "bg-accent font-medium text-accent-foreground"
+                                : "text-foreground hover:bg-accent/60"
                             }`}
                           >
                             <input
@@ -182,7 +178,7 @@ export function ProductFilterDialog({
                                   : [...selectedCategories, cat.nama]
                                 setDraftCategories(next)
                               }}
-                              className="size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                              className="size-4 rounded border-input accent-primary"
                             />
                             <span className="truncate">{cat.nama}</span>
                           </label>
@@ -197,16 +193,16 @@ export function ProductFilterDialog({
 
           {/* Rentang Harga */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-800">Rentang Harga</span>
-              <span className="font-medium tabular-nums text-slate-700">
+            <div className="flex items-center justify-between text-sm">
+              <span className="font-medium text-foreground">Rentang Harga</span>
+              <span className="text-xs font-medium tabular-nums text-muted-foreground">
                 {formatRupiah(parsedMin)} – {formatRupiah(parsedMax)}
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-xs font-normal text-slate-600">Harga Minimum</label>
+                <label className="text-xs font-medium text-muted-foreground">Harga Minimum</label>
                 <Input
                   type="number"
                   min={0}
@@ -215,11 +211,11 @@ export function ProductFilterDialog({
                   value={minPrice}
                   onChange={(e) => setDraftMinPrice(e.target.value)}
                   onBlur={handleNormalizeInputs}
-                  className="h-9 text-xs tabular-nums"
+                  className="h-9 text-sm tabular-nums"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-normal text-slate-600">Harga Maksimum</label>
+                <label className="text-xs font-medium text-muted-foreground">Harga Maksimum</label>
                 <Input
                   type="number"
                   min={0}
@@ -228,16 +224,16 @@ export function ProductFilterDialog({
                   value={maxPrice}
                   onChange={(e) => setDraftMaxPrice(e.target.value)}
                   onBlur={handleNormalizeInputs}
-                  className="h-9 text-xs tabular-nums"
+                  className="h-9 text-sm tabular-nums"
                 />
               </div>
             </div>
 
             <div className="pt-1">
-              <div className="relative flex h-11 w-full items-center rounded-lg border border-blue-200 bg-slate-50 px-3">
-                <div className="relative h-1.5 w-full rounded-full bg-slate-200">
+              <div className="relative flex h-10 w-full items-center rounded-md border border-border bg-muted/40 px-3">
+                <div className="relative h-1.5 w-full rounded-full bg-muted">
                   <div
-                    className="absolute h-full rounded-full bg-blue-600"
+                    className="absolute h-full rounded-full bg-primary"
                     style={{
                       left: `${Math.min(100, Math.max(0, (parsedMin / safeCeiling) * 100))}%`,
                       right: `${Math.min(100, Math.max(0, 100 - (parsedMax / safeCeiling) * 100))}%`,
@@ -256,7 +252,7 @@ export function ProductFilterDialog({
                     const val = Math.min(Number(e.target.value), Math.max(0, parsedMax - 5000))
                     setDraftMinPrice(String(Math.max(0, val)))
                   }}
-                  className="pointer-events-none absolute inset-x-3 w-[calc(100%-24px)] appearance-none bg-transparent [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-blue-600 [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow-md [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-blue-600 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110"
+                  className="pointer-events-none absolute inset-x-3 w-[calc(100%-24px)] appearance-none bg-transparent [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-primary [&::-moz-range-thumb]:bg-background [&::-moz-range-thumb]:shadow-xs [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-primary [&::-webkit-slider-thumb]:bg-background [&::-webkit-slider-thumb]:shadow-xs [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110"
                 />
 
                 <input
@@ -270,11 +266,11 @@ export function ProductFilterDialog({
                     const val = Math.max(Number(e.target.value), Math.min(safeCeiling, parsedMin + 5000))
                     setDraftMaxPrice(String(Math.min(safeCeiling, val)))
                   }}
-                  className="pointer-events-none absolute inset-x-3 w-[calc(100%-24px)] appearance-none bg-transparent [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-blue-600 [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow-md [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-blue-600 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110"
+                  className="pointer-events-none absolute inset-x-3 w-[calc(100%-24px)] appearance-none bg-transparent [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-primary [&::-moz-range-thumb]:bg-background [&::-moz-range-thumb]:shadow-xs [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-primary [&::-webkit-slider-thumb]:bg-background [&::-webkit-slider-thumb]:shadow-xs [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110"
                 />
               </div>
 
-              <div className="flex justify-between px-0.5 pt-1.5 text-xs font-medium tabular-nums text-slate-600">
+              <div className="flex justify-between px-0.5 pt-1.5 text-xs font-medium tabular-nums text-muted-foreground">
                 <span>{formatRupiah(parsedMin)}</span>
                 <span>{formatRupiah(parsedMax)}</span>
               </div>
@@ -282,22 +278,19 @@ export function ProductFilterDialog({
           </div>
         </div>
 
-        <DialogFooter className="mt-6 flex items-center justify-between gap-3 pt-2 sm:justify-between">
+        <DialogFooter className="mt-2 flex items-center justify-between gap-2 pt-2 sm:justify-between">
           <Button
             type="button"
             variant="outline"
-            size="md"
             onClick={() => {
               onReset()
               handleOpenChange(false)
             }}
-            className="border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
             Reset Filter
           </Button>
           <Button
             type="button"
-            size="md"
             onClick={() => {
               const finalMin = parsePriceInput(minPrice, 0, safeCeiling)
               const finalMax = Math.max(
@@ -311,7 +304,6 @@ export function ProductFilterDialog({
               })
               handleOpenChange(false)
             }}
-            className="bg-blue-600 text-xs font-medium text-white hover:bg-blue-700"
           >
             Tampilkan Hasil
           </Button>

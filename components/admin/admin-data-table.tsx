@@ -58,7 +58,7 @@ export function AdminDataTable<T>({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-lg border border-slate-200 bg-white",
+        "overflow-hidden rounded-lg border border-border bg-card",
         className
       )}
     >
@@ -80,7 +80,8 @@ export function AdminDataTable<T>({
                       type="button"
                       onClick={() => onSort?.(col.sortKey!)}
                       className={cn(
-                        "inline-flex items-center gap-1.5 font-medium uppercase tracking-wide text-slate-700 transition-colors hover:text-blue-700",
+                        "inline-flex items-center gap-1.5 text-sm font-normal text-muted-foreground transition-colors hover:text-foreground",
+                        isActive && "text-foreground",
                         align === "right" && "ml-auto",
                         align === "center" && "mx-auto"
                       )}
@@ -88,12 +89,12 @@ export function AdminDataTable<T>({
                       <span>{col.header}</span>
                       {isActive ? (
                         sortDirection === "asc" ? (
-                          <ArrowUp className="size-3.5 text-blue-600" aria-hidden="true" />
+                          <ArrowUp className="size-3.5 text-foreground" aria-hidden="true" />
                         ) : (
-                          <ArrowDown className="size-3.5 text-blue-600" aria-hidden="true" />
+                          <ArrowDown className="size-3.5 text-foreground" aria-hidden="true" />
                         )
                       ) : (
-                        <ArrowUpDown className="size-3.5 text-slate-400" aria-hidden="true" />
+                        <ArrowUpDown className="size-3.5 text-muted-foreground/60" aria-hidden="true" />
                       )}
                     </button>
                   ) : (
@@ -109,16 +110,13 @@ export function AdminDataTable<T>({
             <TableRow className="hover:bg-transparent">
               <TableCell colSpan={columns.length} className="py-12 text-center">
                 {emptyState ?? (
-                  <p className="text-sm font-medium text-slate-600">{emptyMessage}</p>
+                  <p className="text-sm font-medium text-muted-foreground">{emptyMessage}</p>
                 )}
               </TableCell>
             </TableRow>
           ) : (
             data.map((item) => (
-              <TableRow
-                key={rowKey(item)}
-                className={cn(striped && "even:bg-slate-50/45")}
-              >
+              <TableRow key={rowKey(item)} data-striped={striped ? "off" : undefined}>
                 {columns.map((col) => (
                   <TableCell
                     key={col.key}

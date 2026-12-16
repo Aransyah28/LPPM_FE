@@ -65,11 +65,11 @@ export default function PengaturanPage() {
         title="Ganti Password"
         description="Masukkan password saat ini dan buat password baru yang memenuhi ketentuan keamanan."
       >
-        <form onSubmit={handleSubmit} className="max-w-lg space-y-5">
+        <form onSubmit={handleSubmit} className="max-w-lg space-y-6">
           <div className="space-y-2">
             <label
               htmlFor="current-password"
-              className="block text-xs font-medium text-slate-800"
+              className="block text-sm font-medium text-foreground"
             >
               Password Saat Ini
             </label>
@@ -78,10 +78,11 @@ export default function PengaturanPage() {
               placeholder="Masukkan password saat ini"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
+              className="h-9 rounded-md border-input bg-background text-sm"
             />
             <button
               type="button"
-              className="text-xs font-medium text-blue-700 hover:text-blue-800 hover:underline"
+              className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
               onClick={() =>
                 toast.info(
                   "Fitur lupa password admin akan tersedia di versi mendatang."
@@ -95,7 +96,7 @@ export default function PengaturanPage() {
           <div className="space-y-2">
             <label
               htmlFor="new-password"
-              className="block text-xs font-medium text-slate-800"
+              className="block text-sm font-medium text-foreground"
             >
               Password Baru
             </label>
@@ -104,6 +105,7 @@ export default function PengaturanPage() {
               placeholder="Masukkan password baru"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
+              className="h-9 rounded-md border-input bg-background text-sm"
             />
 
             <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1">
@@ -116,7 +118,7 @@ export default function PengaturanPage() {
           <div className="space-y-2">
             <label
               htmlFor="confirm-password"
-              className="block text-xs font-medium text-slate-800"
+              className="block text-sm font-medium text-foreground"
             >
               Konfirmasi Password Baru
             </label>
@@ -125,15 +127,12 @@ export default function PengaturanPage() {
               placeholder="Ulangi password baru"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
+              className="h-9 rounded-md border-input bg-background text-sm"
             />
           </div>
 
-          <div className="pt-2">
-            <Button
-              type="submit"
-              className="h-10 rounded-md bg-blue-600 px-8 text-xs font-medium text-white hover:bg-blue-700"
-              disabled={isSubmitting}
-            >
+          <div className="pt-1">
+            <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
             </Button>
           </div>
@@ -147,7 +146,7 @@ function PasswordRule({ met, label }: { met: boolean; label: string }) {
   return (
     <span
       className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-        met ? "text-emerald-700" : "text-slate-600"
+        met ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"
       }`}
     >
       {met ? <Check className="size-3.5" /> : <Circle className="size-3.5" />}

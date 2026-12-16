@@ -4,27 +4,17 @@ export type StatusBadgeDomain = "order" | "payment" | "product" | "submission"
 
 type BadgeTone = "success" | "warning" | "info" | "danger" | "neutral"
 
-const TONE_CLASSES: Record<BadgeTone, { wrapper: string; dot: string }> = {
-  success: {
-    wrapper: "border-emerald-200 bg-emerald-50 text-emerald-800",
-    dot: "bg-emerald-600",
-  },
-  warning: {
-    wrapper: "border-amber-200 bg-amber-50 text-amber-900",
-    dot: "bg-amber-600",
-  },
-  info: {
-    wrapper: "border-blue-200 bg-blue-50 text-blue-800",
-    dot: "bg-blue-600",
-  },
-  danger: {
-    wrapper: "border-rose-200 bg-rose-50 text-rose-800",
-    dot: "bg-rose-600",
-  },
-  neutral: {
-    wrapper: "border-slate-200 bg-slate-100 text-slate-700",
-    dot: "bg-slate-500",
-  },
+const TONE_CLASSES: Record<BadgeTone, string> = {
+  success:
+    "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300",
+  warning:
+    "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300",
+  info:
+    "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-300",
+  danger:
+    "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300",
+  neutral:
+    "border-border bg-muted text-muted-foreground",
 }
 
 const STATUS_CONFIG: Record<StatusBadgeDomain, Record<string, { label: string; tone: BadgeTone }>> = {
@@ -57,9 +47,9 @@ const STATUS_CONFIG: Record<StatusBadgeDomain, Record<string, { label: string; t
     draft: { label: "Draft", tone: "neutral" },
   },
   submission: {
-    menunggu: { label: "Diterima", tone: "neutral" },
-    diterima: { label: "Diterima", tone: "neutral" },
-    diproses: { label: "Diproses", tone: "info" },
+    menunggu: { label: "Diterima", tone: "info" },
+    diterima: { label: "Diterima", tone: "info" },
+    diproses: { label: "Diproses", tone: "warning" },
     selesai: { label: "Selesai", tone: "success" },
   },
 }
@@ -68,7 +58,6 @@ export function StatusBadge({
   status,
   domain = "order",
   labelOverride,
-  showDot = true,
   className,
 }: {
   status: string
@@ -82,20 +71,16 @@ export function StatusBadge({
     label: status,
     tone: "neutral" as BadgeTone,
   }
-  const toneStyle = TONE_CLASSES[config.tone]
 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium leading-4",
-        toneStyle.wrapper,
+        "inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-semibold leading-4",
+        TONE_CLASSES[config.tone],
         className
       )}
     >
-      {showDot && (
-        <span className={cn("size-1.5 shrink-0 rounded-full", toneStyle.dot)} aria-hidden="true" />
-      )}
-      <span>{labelOverride ?? config.label}</span>
+      {labelOverride ?? config.label}
     </span>
   )
 }

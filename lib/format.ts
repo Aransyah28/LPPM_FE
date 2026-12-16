@@ -5,7 +5,9 @@ export function formatRupiah(value: number): string {
     style: "currency",
     currency: "IDR",
     maximumFractionDigits: 0,
-  }).format(value);
+  })
+    .format(value)
+    .replace(/^(-?)Rp\s+/, "$1Rp");
 }
 
 export function formatDate(value: string): string {

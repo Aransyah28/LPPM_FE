@@ -34,17 +34,17 @@ export function AdminPageHeader({
             href={backHref}
             aria-label={backLabel}
             title={backLabel}
-            className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 shadow-xs transition-colors hover:bg-slate-50 hover:text-slate-900"
+            className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-background text-muted-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
           </Link>
         )}
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold leading-8 tracking-tight text-slate-900">
+          <h1 className="text-2xl font-bold leading-8 tracking-tight text-foreground">
             {title}
           </h1>
           {description && (
-            <p className="max-w-3xl text-sm font-normal leading-5 text-slate-600">
+            <p className="max-w-3xl text-sm font-normal leading-5 text-muted-foreground">
               {description}
             </p>
           )}

@@ -22,6 +22,7 @@ import {
 import { BookCover } from "@/components/admin/book-cover";
 import { KpiStatCard } from "@/components/admin/kpi-stat-card";
 import { StatusBadge } from "@/components/admin/status-badge";
+import { buttonVariants } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/section-card";
 import { useAdminReport } from "@/hooks/use-admin-report";
 import {
@@ -192,7 +193,7 @@ export default function AdminDashboardPage() {
       cellClassName: "min-w-[260px]",
       render: ({ product }) => (
         <div className="flex items-center gap-3">
-          <div className="relative h-12 w-9 shrink-0 overflow-hidden rounded border border-slate-200 bg-slate-100">
+          <div className="relative h-12 w-9 shrink-0 overflow-hidden rounded border border-border bg-muted">
             <BookCover
               src={product.cover}
               alt={`Sampul ${product.title}`}
@@ -204,12 +205,12 @@ export default function AdminDashboardPage() {
           <div className="min-w-0">
             <Link
               href={`/admin/products/${product.slug || product.id}/edit`}
-              className="line-clamp-1 font-medium text-slate-900 transition-colors hover:text-blue-700"
+              className="line-clamp-1 font-normal text-foreground underline-offset-4 hover:underline"
               title={product.title}
             >
               {product.title}
             </Link>
-            <p className="line-clamp-1 text-xs text-slate-600">{product.author || "—"}</p>
+            <p className="line-clamp-1 text-xs text-muted-foreground">{product.author || "—"}</p>
           </div>
         </div>
       ),
@@ -217,7 +218,7 @@ export default function AdminDashboardPage() {
     {
       key: "category",
       header: "Kategori",
-      cellClassName: "whitespace-nowrap text-slate-700",
+      cellClassName: "whitespace-nowrap text-muted-foreground",
       render: ({ product }) => product.category || "—",
     },
     {
@@ -230,14 +231,14 @@ export default function AdminDashboardPage() {
       key: "price",
       header: "Harga",
       numeric: true,
-      cellClassName: "whitespace-nowrap font-medium text-slate-900",
+      cellClassName: "whitespace-nowrap font-normal text-foreground",
       render: ({ product }) => formatCurrency(product.price),
     },
     {
       key: "unitsSold",
       header: "Terjual",
       numeric: true,
-      cellClassName: "whitespace-nowrap font-medium text-slate-900",
+      cellClassName: "whitespace-nowrap font-normal text-foreground",
       render: ({ unitsSold }) => `${unitsSold} unit`,
     },
     {
@@ -246,8 +247,8 @@ export default function AdminDashboardPage() {
       numeric: productTab === "bestseller",
       cellClassName:
         productTab === "bestseller"
-          ? "whitespace-nowrap font-medium text-slate-900"
-          : "whitespace-nowrap tabular-nums text-slate-700",
+          ? "whitespace-nowrap font-normal text-foreground"
+          : "whitespace-nowrap tabular-nums text-muted-foreground",
       render: (item) =>
         productTab === "bestseller"
           ? formatCurrency(item.totalSales)
@@ -261,9 +262,9 @@ export default function AdminDashboardPage() {
       render: ({ product }) => (
         <Link
           href={`/admin/products/${product.slug || product.id}/edit`}
-          className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-normal text-foreground underline-offset-4 hover:underline"
         >
-          Ubah <ChevronRight className="size-3.5" />
+          Ubah <ChevronRight className="size-3.5 text-muted-foreground" />
         </Link>
       ),
     },
@@ -279,7 +280,7 @@ export default function AdminDashboardPage() {
         <Link
           href={`/admin/orders/${order.orderNumber || order.id}`}
           title={order.id}
-          className="font-mono text-xs font-medium text-blue-700 hover:underline"
+          className="font-mono text-xs font-normal text-foreground underline-offset-4 hover:underline"
         >
           {order.orderNumber || order.id}
         </Link>
@@ -289,14 +290,14 @@ export default function AdminDashboardPage() {
       key: "buyer",
       header: "Nama Pembeli",
       sortKey: "buyer",
-      cellClassName: "font-medium text-slate-900",
+      cellClassName: "font-normal text-foreground",
       render: (order) => order.buyer.name,
     },
     {
       key: "date",
       header: "Tanggal Pesanan",
       sortKey: "date",
-      cellClassName: "whitespace-nowrap tabular-nums text-slate-700",
+      cellClassName: "whitespace-nowrap tabular-nums text-muted-foreground",
       render: (order) => formatDashboardDate(order.orderedAt.slice(0, 10)),
     },
     {
@@ -304,7 +305,7 @@ export default function AdminDashboardPage() {
       header: "Total Pembayaran",
       sortKey: "total",
       numeric: true,
-      cellClassName: "whitespace-nowrap font-medium text-slate-900",
+      cellClassName: "whitespace-nowrap font-normal text-foreground",
       render: (order) => formatCurrency(getOrderTotal(order)),
     },
     {
@@ -317,7 +318,7 @@ export default function AdminDashboardPage() {
     {
       key: "fulfillment",
       header: "Status Pemenuhan",
-      cellClassName: "whitespace-nowrap text-slate-700",
+      cellClassName: "whitespace-nowrap text-muted-foreground",
       render: (order) =>
         order.status === "Selesai"
           ? "Paket diterima pembeli"
@@ -335,9 +336,9 @@ export default function AdminDashboardPage() {
       render: (order) => (
         <Link
           href={`/admin/orders/${order.orderNumber || order.id}`}
-          className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-normal text-foreground underline-offset-4 hover:underline"
         >
-          Detail <ChevronRight className="size-3.5" />
+          Detail <ChevronRight className="size-3.5 text-muted-foreground" />
         </Link>
       ),
     },
@@ -348,15 +349,20 @@ export default function AdminDashboardPage() {
       <AdminPageHeader
         title="Dashboard"
         description="Pantau kondisi operasional UPNVJ Press dan aktivitas yang membutuhkan tindak lanjut."
+        actions={
+          <Link href="/admin/reports" className={buttonVariants({ variant: "default" })}>
+            Lihat Laporan
+          </Link>
+        }
       />
 
       {/* Section 1: Ringkasan Operasional */}
       <section aria-label="Ringkasan operasional" className="space-y-4">
         <div>
-          <h2 className="text-base font-medium leading-6 text-slate-900">
+          <h2 className="text-base font-semibold leading-6 text-foreground">
             Ringkasan Operasional
           </h2>
-          <p className="text-xs leading-5 text-slate-600">
+          <p className="text-sm font-normal leading-5 text-muted-foreground">
             Gambaran singkat kondisi katalog dan transaksi.
           </p>
         </div>
@@ -389,14 +395,12 @@ export default function AdminDashboardPage() {
             value={formatCurrency(totalVerifiedSales)}
             helper="Pembayaran terverifikasi"
             icon={TrendingUp}
-            iconTone="emerald"
           />
           <KpiStatCard
             label="Menunggu Pembayaran"
             value={pendingPayments.length}
             helper="Belum ada konfirmasi pembayaran"
             icon={Clock}
-            iconTone="amber"
           />
         </div>
       </section>
@@ -404,25 +408,25 @@ export default function AdminDashboardPage() {
       {/* Section 2: Performa Penjualan */}
       <section aria-label="Performa penjualan" className="space-y-4">
         <div>
-          <h2 className="text-base font-medium leading-6 text-slate-900">Performa Penjualan</h2>
-          <p className="text-xs leading-5 text-slate-600">
+          <h2 className="text-base font-semibold leading-6 text-foreground">Performa Penjualan</h2>
+          <p className="text-sm font-normal leading-5 text-muted-foreground">
             Pendapatan dihitung dari transaksi dengan pembayaran yang telah terverifikasi.
           </p>
         </div>
 
-        <SectionCard className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
+        <SectionCard contentClassName="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
             <div>
-              <span className="text-xs font-medium uppercase tracking-wide text-slate-600">
+              <span className="text-xs font-medium text-muted-foreground">
                 Periode analisis
               </span>
-              <div className="mt-0.5 text-sm font-medium text-slate-900">
+              <div className="mt-0.5 text-sm font-medium text-foreground">
                 {formatDateRangeLabel(startDate, endDate)}
               </div>
             </div>
 
             <div
-              className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1 text-xs font-medium"
+              className="inline-flex h-9 items-center rounded-lg bg-muted p-1 text-sm font-medium"
               role="group"
               aria-label="Pilih periode grafik"
             >
@@ -431,10 +435,10 @@ export default function AdminDashboardPage() {
                   key={val}
                   type="button"
                   onClick={() => setPeriod(val)}
-                  className={`rounded-md px-3 py-1.5 transition-all ${
+                  className={`rounded-md px-3 py-1 text-xs font-medium transition-all ${
                     period === val
-                      ? "bg-white font-medium text-blue-700 shadow-xs"
-                      : "text-slate-700 hover:text-slate-900"
+                      ? "bg-background text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                   aria-pressed={period === val}
                 >
@@ -445,36 +449,36 @@ export default function AdminDashboardPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-              <span className="text-xs font-medium text-slate-600">
+            <div className="rounded-lg border border-border bg-muted/30 p-4">
+              <span className="text-xs font-medium text-muted-foreground">
                 Total Pendapatan Terverifikasi
               </span>
-              <div className="mt-1 text-2xl font-medium tabular-nums text-slate-900">
+              <div className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-foreground">
                 {formatCurrency(periodAnalytics.summary.totalSales)}
               </div>
             </div>
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-              <span className="text-xs font-medium text-slate-600">
+            <div className="rounded-lg border border-border bg-muted/30 p-4">
+              <span className="text-xs font-medium text-muted-foreground">
                 Total Pesanan pada Periode
               </span>
-              <div className="mt-1 text-2xl font-medium tabular-nums text-slate-900">
+              <div className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-foreground">
                 {periodAnalytics.summary.totalOrders}{" "}
-                <small className="text-sm font-medium text-slate-600">pesanan</small>
+                <small className="text-sm font-medium text-muted-foreground">pesanan</small>
               </div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <div className="rounded-xl border border-border bg-card p-5">
               <div className="mb-3 flex items-start justify-between gap-4">
                 <div>
-                  <h3 className="text-sm font-medium text-slate-900">Tren Pendapatan</h3>
-                  <p className="text-xs text-slate-600">
+                  <h3 className="text-base font-semibold text-foreground">Tren Pendapatan</h3>
+                  <p className="text-xs text-muted-foreground">
                     Nilai transaksi dengan pembayaran terverifikasi
                   </p>
                 </div>
-                <div className="flex items-center gap-1.5 text-xs font-medium text-slate-700">
-                  <span className="inline-block size-2 rounded-full bg-blue-600" />
+                <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                  <span className="inline-block size-2 rounded-full bg-primary" />
                   <span>Pendapatan</span>
                 </div>
               </div>
@@ -484,16 +488,16 @@ export default function AdminDashboardPage() {
               />
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <div className="rounded-xl border border-border bg-card p-5">
               <div className="mb-3 flex items-start justify-between gap-4">
                 <div>
-                  <h3 className="text-sm font-medium text-slate-900">Jumlah Pesanan</h3>
-                  <p className="text-xs text-slate-600">
+                  <h3 className="text-base font-semibold text-foreground">Jumlah Pesanan</h3>
+                  <p className="text-xs text-muted-foreground">
                     Total pesanan masuk pada setiap periode
                   </p>
                 </div>
-                <div className="flex items-center gap-1.5 text-xs font-medium text-slate-700">
-                  <span className="inline-block size-2 rounded-full bg-blue-600" />
+                <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                  <span className="inline-block size-2 rounded-full bg-primary" />
                   <span>Pesanan</span>
                 </div>
               </div>
@@ -511,16 +515,16 @@ export default function AdminDashboardPage() {
       <section aria-label="Ringkasan pesanan" className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-base font-medium leading-6 text-slate-900">Ringkasan Pesanan</h2>
-            <p className="text-xs leading-5 text-slate-600">
+            <h2 className="text-base font-semibold leading-6 text-foreground">Ringkasan Pesanan</h2>
+            <p className="text-sm font-normal leading-5 text-muted-foreground">
               Pesanan terbaru dengan status pembayaran dan pemenuhan yang dipisahkan.
             </p>
           </div>
           <Link
             href="/admin/orders"
-            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 hover:underline"
+            className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-foreground underline-offset-4 hover:underline"
           >
-            Kelola pesanan <ChevronRight className="size-3.5" />
+            Kelola pesanan <ChevronRight className="size-4 text-muted-foreground" />
           </Link>
         </div>
 
@@ -536,7 +540,7 @@ export default function AdminDashboardPage() {
             sortDirection={orderSortDir}
             onSort={handleSortOrders}
             emptyMessage="Belum ada pesanan masuk."
-            striped
+            className="[&_th]:px-2.5 [&_td]:px-2.5"
           />
         </SectionCard>
       </section>
@@ -545,26 +549,26 @@ export default function AdminDashboardPage() {
       <section aria-label="Performa produk" className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-base font-medium leading-6 text-slate-900">Performa Produk</h2>
-            <p className="text-xs leading-5 text-slate-600">
+            <h2 className="text-base font-semibold leading-6 text-foreground">Performa Produk</h2>
+            <p className="text-sm font-normal leading-5 text-muted-foreground">
               Pantau produk terlaris dan produk terbaru yang tersedia di katalog.
             </p>
           </div>
           <Link
             href="/admin/products"
-            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 hover:underline"
+            className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-foreground underline-offset-4 hover:underline"
           >
-            Lihat katalog <ChevronRight className="size-3.5" />
+            Lihat katalog <ChevronRight className="size-4 text-muted-foreground" />
           </Link>
         </div>
 
-        <SectionCard className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
+        <SectionCard contentClassName="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
             <div>
-              <h3 className="text-sm font-medium text-slate-900">
+              <h3 className="text-base font-semibold text-foreground">
                 {productTab === "bestseller" ? "Produk Terlaris" : "Terbaru Dipublikasikan"}
               </h3>
-              <p className="text-xs text-slate-600">
+              <p className="text-sm font-normal text-muted-foreground">
                 {productTab === "bestseller"
                   ? "Urutan unit terjual terbanyak dari transaksi terverifikasi."
                   : "Produk publikasi aktif dengan pembaruan paling baru."}
@@ -572,7 +576,7 @@ export default function AdminDashboardPage() {
             </div>
 
             <div
-              className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1 text-xs font-medium"
+              className="inline-flex h-9 items-center rounded-lg bg-muted p-1 text-sm font-medium"
               role="tablist"
               aria-label="Pilih tampilan performa produk"
             >
@@ -594,10 +598,10 @@ export default function AdminDashboardPage() {
                   role="tab"
                   aria-selected={productTab === tab.key}
                   onClick={() => setProductTab(tab.key)}
-                  className={`rounded-md px-3 py-1.5 transition-all ${
+                  className={`rounded-md px-3 py-1 text-xs font-medium transition-all ${
                     productTab === tab.key
-                      ? "bg-white font-medium text-blue-700 shadow-xs"
-                      : "text-slate-700 hover:text-slate-900"
+                      ? "bg-background text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   {tab.label}
@@ -615,7 +619,6 @@ export default function AdminDashboardPage() {
                 ? "Belum ada data penjualan terverifikasi."
                 : "Belum ada produk yang dipublikasikan."
             }
-            striped
           />
         </SectionCard>
       </section>
@@ -623,8 +626,8 @@ export default function AdminDashboardPage() {
       {/* Section 6: Akses Cepat */}
       <section aria-label="Akses cepat" className="space-y-4">
         <div>
-          <h2 className="text-base font-medium leading-6 text-slate-900">Akses Cepat</h2>
-          <p className="text-xs leading-5 text-slate-600">
+          <h2 className="text-base font-semibold leading-6 text-foreground">Akses Cepat</h2>
+          <p className="text-sm font-normal leading-5 text-muted-foreground">
             Langsung menuju aktivitas administrasi.
           </p>
         </div>
@@ -642,15 +645,15 @@ export default function AdminDashboardPage() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="group flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition-all hover:border-blue-400 hover:shadow-sm"
+                className="group flex items-center justify-between rounded-xl border border-border bg-card p-4 shadow-xs transition-colors hover:bg-accent/60"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex size-8 items-center justify-center rounded-lg bg-blue-50 text-blue-700 transition-colors group-hover:bg-blue-600 group-hover:text-white">
+                  <div className="flex size-8 items-center justify-center rounded-md bg-muted text-muted-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                     <Icon className="size-4" />
                   </div>
-                  <strong className="text-xs font-medium text-slate-900">{item.label}</strong>
+                  <span className="text-sm font-medium text-foreground">{item.label}</span>
                 </div>
-                <ChevronRight className="size-4 text-slate-500 transition-colors group-hover:text-blue-600" />
+                <ChevronRight className="size-4 text-muted-foreground transition-colors group-hover:text-foreground" />
               </Link>
             );
           })}

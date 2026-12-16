@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ExternalLink, RotateCcw } from "lucide-react";
+import { ExternalLink, MoreHorizontal, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
 import { AdminDataTable, type AdminTableColumn } from "@/components/admin/admin-data-table";
@@ -10,8 +10,14 @@ import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminPagination } from "@/components/admin/admin-pagination";
 import { DebouncedSearchInput } from "@/components/admin/debounced-search-input";
 import { StatusBadge } from "@/components/admin/status-badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { SectionCard } from "@/components/ui/section-card";
 import {
   Select,
@@ -27,8 +33,6 @@ import {
   subscribeAdminSubmissionStream,
   useAdminStore,
 } from "@/stores/admin-store";
-
-const ITEMS_PER_PAGE = 8;
 
 type SubmissionSortField = "kode" | "judul" | "kategori" | "tanggal" | "status";
 
@@ -86,6 +90,7 @@ export default function PengajuanPublishPage() {
   const [sortField, setSortField] = useState<SubmissionSortField>("tanggal");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(8);
 
   const filteredSubmissions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -135,11 +140,11 @@ export default function PengajuanPublishPage() {
     });
   }, [submissions, searchQuery, statusFilter, startDate, endDate, sortField, sortDirection]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredSubmissions.length / ITEMS_PER_PAGE));
+  const totalPages = Math.max(1, Math.ceil(filteredSubmissions.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
   const paginatedSubmissions = filteredSubmissions.slice(
-    (safePage - 1) * ITEMS_PER_PAGE,
-    safePage * ITEMS_PER_PAGE
+    (safePage - 1) * pageSize,
+    safePage * pageSize
   );
 
   const handleSort = (key: string) => {
@@ -176,23 +181,27 @@ export default function PengajuanPublishPage() {
   const columns: AdminTableColumn<PublishSubmission>[] = [
     {
       key: "kode",
-      header: "Nomor Pengajuan",
+      header: "Nomor",
       sortKey: "kode",
-      cellClassName: "whitespace-nowrap font-medium text-slate-900",
+      cellClassName: "whitespace-nowrap font-normal text-foreground",
       render: (item) => item.kode || item.id,
     },
     {
       key: "judul",
       header: "Judul Karya",
       sortKey: "judul",
-      cellClassName: "max-w-sm",
+      cellClassName: "max-w-[240px]",
       render: (item) => (
-        <div className="space-y-0.5">
-          <p className="truncate font-medium text-slate-900" title={item.judulKarya}>
+        <div className="min-w-0">
+          <Link
+            href={`/admin/submissions/${item.kode || item.id}`}
+            className="block truncate font-normal text-foreground hover:underline"
+            title={item.judulKarya}
+          >
             {item.judulKarya}
-          </p>
+          </Link>
           {(item.daftarPenulis?.length || item.penulis) && (
-            <p className="truncate text-xs font-normal text-slate-600">
+            <p className="truncate text-xs font-normal text-muted-foreground">
               {formatAuthors(item.daftarPenulis, item.penulis)}
             </p>
           )}
@@ -203,14 +212,14 @@ export default function PengajuanPublishPage() {
       key: "kategori",
       header: "Kategori",
       sortKey: "kategori",
-      cellClassName: "whitespace-nowrap font-normal text-slate-700",
+      cellClassName: "whitespace-nowrap font-normal text-muted-foreground",
       render: (item) => item.kategori,
     },
     {
       key: "tanggal",
-      header: "Tanggal Pengajuan",
+      header: "Tanggal",
       sortKey: "tanggal",
-      cellClassName: "whitespace-nowrap font-normal tabular-nums text-slate-700",
+      cellClassName: "whitespace-nowrap font-normal tabular-nums text-muted-foreground",
       render: (item) => item.tanggalPengajuan,
     },
     {
@@ -225,22 +234,37 @@ export default function PengajuanPublishPage() {
       header: "Aksi",
       align: "right",
       cellClassName: "whitespace-nowrap",
-      render: (item) => (
-        <div className="inline-flex items-center gap-2">
-          <Link
-            href={`/admin/submissions/${item.kode || item.id}`}
-            className="inline-flex h-8 items-center rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
-          >
-            Lihat Detail
-          </Link>
-          <Link
-            href={`/admin/products/new?submission=${encodeURIComponent(item.kode || item.id)}`}
-            className="inline-flex h-8 items-center rounded-md bg-blue-600 px-3 text-xs font-medium text-white transition-colors hover:bg-blue-700"
-          >
-            Buat Produk
-          </Link>
-        </div>
-      ),
+      render: (item) => {
+        const code = item.kode || item.id;
+        return (
+          <div className="inline-flex items-center justify-end gap-1.5">
+            <Link
+              href={`/admin/submissions/${code}`}
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              Lihat Detail
+            </Link>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button variant="ghost" size="icon-sm" aria-label={`Aksi lain untuk ${item.judulKarya}`} />
+                }
+              >
+                <MoreHorizontal className="size-4" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-40">
+                <DropdownMenuItem
+                  render={
+                    <Link href={`/admin/products/new?submission=${encodeURIComponent(code)}`} />
+                  }
+                >
+                  Buat Produk
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        );
+      },
     },
   ];
 
@@ -248,24 +272,24 @@ export default function PengajuanPublishPage() {
     <div className="space-y-6">
       <AdminPageHeader
         title="Pengajuan Publish"
-        description="Daftar pengajuan publish yang diterima dari formulir publik. Data diperbarui otomatis ketika ada pengajuan baru."
+        description="Daftar pengajuan publish dari formulir publik. Data diperbarui otomatis ketika ada pengajuan baru."
         actions={
           <Link
             href="/submissions"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 text-xs font-medium text-slate-700 shadow-xs transition-colors hover:bg-slate-50"
+            className={buttonVariants({ variant: "outline" })}
           >
-            <ExternalLink className="size-3.5" />
-            Buka Formulir Publik
+            <ExternalLink className="size-4" aria-hidden="true" />
+            <span>Buka Formulir Publik</span>
           </Link>
         }
       />
 
-      <SectionCard>
-        <div className="mb-6 grid grid-cols-1 items-end gap-3 md:grid-cols-3 xl:grid-cols-[minmax(240px,1fr)_168px_168px_168px_auto]">
+      <SectionCard contentClassName="space-y-4">
+        <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-3 xl:grid-cols-[minmax(240px,1fr)_168px_168px_168px_auto]">
           <div className="md:col-span-3 xl:col-span-1">
-            <label className="mb-1.5 block text-xs font-medium leading-4 text-slate-700">
+            <label className="mb-1.5 block text-xs font-medium leading-4 text-muted-foreground">
               Pencarian
             </label>
             <DebouncedSearchInput
@@ -276,12 +300,11 @@ export default function PengajuanPublishPage() {
                 setSearchQuery(val);
                 setCurrentPage(1);
               }}
-              className="h-10 text-sm"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium leading-4 text-slate-700">
+            <label className="mb-1.5 block text-xs font-medium leading-4 text-muted-foreground">
               Status
             </label>
             <Select
@@ -292,7 +315,7 @@ export default function PengajuanPublishPage() {
                 setCurrentPage(1);
               }}
             >
-              <SelectTrigger className="h-10 w-full border-slate-300 bg-white text-xs font-medium text-slate-800">
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Semua Status" />
               </SelectTrigger>
               <SelectContent>
@@ -305,7 +328,7 @@ export default function PengajuanPublishPage() {
           </div>
 
           <div>
-            <span className="mb-1.5 block text-xs font-medium leading-4 text-slate-700">
+            <span className="mb-1.5 block text-xs font-medium leading-4 text-muted-foreground">
               Dari Tanggal
             </span>
             <DatePicker
@@ -321,7 +344,7 @@ export default function PengajuanPublishPage() {
           </div>
 
           <div>
-            <span className="mb-1.5 block text-xs font-medium leading-4 text-slate-700">
+            <span className="mb-1.5 block text-xs font-medium leading-4 text-muted-foreground">
               Sampai Tanggal
             </span>
             <DatePicker
@@ -342,12 +365,11 @@ export default function PengajuanPublishPage() {
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
                 onClick={handleResetFilter}
-                className="h-10 w-full border-slate-300 px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 md:w-auto"
+                className="w-full md:w-auto"
               >
-                <RotateCcw className="mr-1.5 size-3.5" />
-                Reset
+                <RotateCcw className="size-4" aria-hidden="true" />
+                <span>Reset</span>
               </Button>
             </div>
           )}
@@ -361,7 +383,7 @@ export default function PengajuanPublishPage() {
           sortDirection={sortDirection}
           onSort={handleSort}
           emptyMessage="Tidak ada data pengajuan yang sesuai dengan filter."
-          striped
+          className="[&_th]:px-2 [&_td]:px-2"
         />
 
         <AdminPagination
@@ -370,8 +392,12 @@ export default function PengajuanPublishPage() {
           itemLabel="pengajuan"
           currentPage={safePage}
           totalPages={totalPages}
-          pageSize={ITEMS_PER_PAGE}
+          pageSize={pageSize}
           onPageChange={setCurrentPage}
+          onPageSizeChange={(next) => {
+            setPageSize(next);
+            setCurrentPage(1);
+          }}
         />
       </SectionCard>
     </div>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ExternalLink, Eye, FileText } from "lucide-react";
 
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -77,7 +78,7 @@ export default function PengajuanDetailPage({ params }: PageProps) {
         actions={
           <Link
             href={`/admin/products/new?submission=${encodeURIComponent(submission.kode || submission.id)}`}
-            className="inline-flex h-9 items-center justify-center rounded-md bg-blue-600 px-5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-blue-700"
+            className={buttonVariants({ variant: "default" })}
           >
             Buat Produk
           </Link>
@@ -93,79 +94,79 @@ export default function PengajuanDetailPage({ params }: PageProps) {
           >
             <div className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
               <div className="space-y-1.5">
-                <span className="block text-xs font-medium leading-4 text-slate-600">
+                <span className="block text-xs font-medium leading-4 text-muted-foreground">
                   Nomor Pengajuan
                 </span>
-                <p className="text-sm font-medium leading-5 text-slate-900">
+                <p className="text-sm font-medium leading-5 text-foreground">
                   {submission.kode || submission.id}
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <span className="block text-xs font-medium leading-4 text-slate-600">
+                <span className="block text-xs font-medium leading-4 text-muted-foreground">
                   Tanggal Pengajuan
                 </span>
-                <p className="text-sm font-medium leading-5 tabular-nums text-slate-900">
+                <p className="text-sm font-medium leading-5 tabular-nums text-foreground">
                   {submission.tanggalPengajuan}
                 </p>
               </div>
 
               <div className="space-y-1.5 md:col-span-2">
-                <span className="block text-xs font-medium leading-4 text-slate-600">
+                <span className="block text-xs font-medium leading-4 text-muted-foreground">
                   Judul Karya
                 </span>
-                <p className="text-sm font-medium leading-5 text-slate-900">
+                <p className="text-sm font-medium leading-5 text-foreground">
                   {submission.judulKarya}
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <span className="block text-xs font-medium leading-4 text-slate-600">
+                <span className="block text-xs font-medium leading-4 text-muted-foreground">
                   Kategori
                 </span>
-                <p className="text-sm font-medium leading-5 text-slate-900">
+                <p className="text-sm font-medium leading-5 text-foreground">
                   {submission.kategori}
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <span className="block text-xs font-medium leading-4 text-slate-600">
+                <span className="block text-xs font-medium leading-4 text-muted-foreground">
                   Usulan Harga Pengajuan
                 </span>
-                <p className="text-sm font-medium leading-5 tabular-nums text-slate-900">
+                <p className="text-sm font-medium leading-5 tabular-nums text-foreground">
                   {submission.harga ? formatRupiah(submission.harga) : "—"}
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <span className="block text-xs font-medium leading-4 text-slate-600">
+                <span className="block text-xs font-medium leading-4 text-muted-foreground">
                   ISBN
                 </span>
-                <p className="text-sm font-medium leading-5 tabular-nums text-slate-900">
+                <p className="text-sm font-medium leading-5 tabular-nums text-foreground">
                   {submission.isbn || "—"}
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <span className="block text-xs font-medium leading-4 text-slate-600">
+                <span className="block text-xs font-medium leading-4 text-muted-foreground">
                   Tahun Terbit
                 </span>
-                <p className="text-sm font-medium leading-5 tabular-nums text-slate-900">
+                <p className="text-sm font-medium leading-5 tabular-nums text-foreground">
                   {submission.tahunTerbit || "—"}
                 </p>
               </div>
 
               <div className="space-y-1.5 md:col-span-2">
-                <span className="block text-xs font-medium leading-4 text-slate-600">
+                <span className="block text-xs font-medium leading-4 text-muted-foreground">
                   Deskripsi Karya
                 </span>
-                <p className="text-sm font-medium leading-6 text-slate-900">
+                <p className="text-sm font-medium leading-6 text-foreground">
                   {submission.deskripsi || "—"}
                 </p>
               </div>
 
               <div className="space-y-2">
-                <span className="block text-xs font-medium leading-4 text-slate-600">
+                <span className="block text-xs font-medium leading-4 text-muted-foreground">
                   Daftar Penulis
                 </span>
                 {authorList.length > 0 ? (
@@ -173,20 +174,20 @@ export default function PengajuanDetailPage({ params }: PageProps) {
                     {authorList.map((author) => (
                       <li
                         key={author}
-                        className="flex items-center gap-2 text-sm font-medium leading-5 text-slate-900"
+                        className="flex items-center gap-2 text-sm font-medium leading-5 text-foreground"
                       >
-                        <span className="size-1.5 shrink-0 rounded-full bg-blue-600" />
+                        <span className="size-1.5 shrink-0 rounded-full bg-muted-foreground" />
                         <span>{author}</span>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-sm font-medium leading-5 text-slate-500">—</p>
+                  <p className="text-sm font-medium leading-5 text-muted-foreground">—</p>
                 )}
               </div>
 
               <div className="space-y-2">
-                <span className="block text-xs font-medium leading-4 text-slate-600">
+                <span className="block text-xs font-medium leading-4 text-muted-foreground">
                   Kata Kunci
                 </span>
                 {(submission.kataKunci || []).length > 0 ? (
@@ -194,14 +195,14 @@ export default function PengajuanDetailPage({ params }: PageProps) {
                     {submission.kataKunci?.map((tag) => (
                       <span
                         key={tag}
-                        className="rounded-full border border-slate-300 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-800"
+                        className="rounded-md border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground"
                       >
                         {tag}
                       </span>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm font-medium leading-5 text-slate-500">—</p>
+                  <p className="text-sm font-medium leading-5 text-muted-foreground">—</p>
                 )}
               </div>
             </div>
@@ -213,11 +214,11 @@ export default function PengajuanDetailPage({ params }: PageProps) {
             description="Dokumen pratinjau buku yang akan ditampilkan kepada pembaca publik agar mendapat gambaran sebelum membeli."
           >
             {previewAssets.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50/70 px-5 py-8 text-center">
-                <p className="text-sm font-medium text-slate-700">
+              <div className="rounded-lg border border-dashed border-border bg-muted/30 px-5 py-8 text-center">
+                <p className="text-sm font-medium text-foreground">
                   Belum ada dokumen preview yang dilampirkan.
                 </p>
-                <p className="mt-1 text-xs font-normal text-slate-600">
+                <p className="mt-1 text-xs font-normal text-muted-foreground">
                   Berkas dari input Dokumen Preview pada formulir pengajuan publik akan ditampilkan di bagian ini.
                 </p>
               </div>
@@ -232,18 +233,18 @@ export default function PengajuanDetailPage({ params }: PageProps) {
                   return (
                     <div
                       key={`${file.nama}-${idx}`}
-                      className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50/50"
+                      className="overflow-hidden rounded-lg border border-border bg-muted/20"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3">
                         <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+                          <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
                             <FileText className="size-4" />
                           </div>
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-medium leading-5 text-slate-900">
+                            <p className="truncate text-sm font-medium leading-5 text-foreground">
                               {file.nama}
                             </p>
-                            <p className="text-xs font-normal leading-4 text-slate-600">
+                            <p className="text-xs font-normal leading-4 text-muted-foreground">
                               {file.tipe} · {file.ukuran}
                             </p>
                           </div>
@@ -254,7 +255,7 @@ export default function PengajuanDetailPage({ params }: PageProps) {
                             <button
                               type="button"
                               onClick={() => setPreviewAsset(file)}
-                              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                              className={buttonVariants({ variant: "outline", size: "sm" })}
                             >
                               <Eye className="size-3.5" />
                               Perbesar
@@ -265,12 +266,12 @@ export default function PengajuanDetailPage({ params }: PageProps) {
                               href={file.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-blue-700 transition-colors hover:bg-slate-50"
+                              className={buttonVariants({ variant: "outline", size: "sm" })}
                             >
                               Buka <ExternalLink className="size-3.5" />
                             </a>
                           ) : (
-                            <span className="text-xs font-medium text-slate-500">
+                            <span className="text-xs font-medium text-muted-foreground">
                               Belum tersedia
                             </span>
                           )}
@@ -283,7 +284,7 @@ export default function PengajuanDetailPage({ params }: PageProps) {
                           <img
                             src={file.url}
                             alt={file.nama}
-                            className="max-h-[380px] w-auto rounded-md border border-slate-200 bg-white object-contain"
+                            className="max-h-[380px] w-auto rounded-md border border-border bg-background object-contain"
                           />
                         </div>
                       )}
@@ -292,12 +293,12 @@ export default function PengajuanDetailPage({ params }: PageProps) {
                         <iframe
                           src={file.url}
                           title={`Preview ${file.nama}`}
-                          className="h-[460px] w-full bg-white"
+                          className="h-[460px] w-full bg-background"
                         />
                       )}
 
                       {hasUrl && !isImage && !isPdf && (
-                        <div className="px-4 py-6 text-center text-xs font-normal text-slate-600">
+                        <div className="px-4 py-6 text-center text-xs font-normal text-muted-foreground">
                           Pratinjau langsung tidak tersedia untuk format {file.tipe}. Gunakan tombol Buka untuk melihat berkas.
                         </div>
                       )}
@@ -317,7 +318,7 @@ export default function PengajuanDetailPage({ params }: PageProps) {
         >
           <div className="space-y-3">
             {attachmentAssets.length === 0 ? (
-              <p className="py-6 text-center text-sm font-medium text-slate-500">
+              <p className="py-6 text-center text-sm font-medium text-muted-foreground">
                 Tidak ada berkas pendukung lainnya.
               </p>
             ) : (
@@ -328,17 +329,17 @@ export default function PengajuanDetailPage({ params }: PageProps) {
                 return (
                   <div
                     key={`${file.nama}-${idx}`}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3"
+                    className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+                      <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
                         <FileText className="size-4" />
                       </div>
                       <div className="min-w-0 space-y-0.5">
-                        <p className="truncate text-sm font-medium leading-5 text-slate-900">
+                        <p className="truncate text-sm font-medium leading-5 text-foreground">
                           {file.nama}
                         </p>
-                        <p className="text-xs font-normal leading-4 text-slate-600">
+                        <p className="text-xs font-normal leading-4 text-muted-foreground">
                           {file.tipe} · {file.ukuran}
                         </p>
                       </div>
@@ -349,7 +350,7 @@ export default function PengajuanDetailPage({ params }: PageProps) {
                         <button
                           type="button"
                           onClick={() => setPreviewAsset(file)}
-                          className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                          className={buttonVariants({ variant: "outline", size: "sm" })}
                         >
                           <Eye className="size-3.5" />
                           Preview
@@ -360,12 +361,14 @@ export default function PengajuanDetailPage({ params }: PageProps) {
                           href={file.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-xs font-medium text-blue-700 hover:underline"
+                          className="text-xs font-medium text-foreground underline-offset-4 hover:underline"
                         >
                           Buka
                         </a>
                       ) : (
-                        <span className="text-xs font-medium text-slate-500">Belum tersedia</span>
+                        <span className="text-xs font-medium text-muted-foreground">
+                          Belum tersedia
+                        </span>
                       )}
                     </div>
                   </div>
@@ -384,15 +387,15 @@ export default function PengajuanDetailPage({ params }: PageProps) {
       >
         <DialogContent className="sm:max-w-4xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-medium text-slate-900">
+            <DialogTitle className="flex items-center gap-2 text-base font-semibold">
               <span>{previewAsset?.nama}</span>
               {previewAsset?.isPreview && (
-                <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
+                <span className="rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
                   Dokumen Preview
                 </span>
               )}
             </DialogTitle>
-            <DialogDescription className="flex items-center justify-between gap-2 text-xs font-normal text-slate-600">
+            <DialogDescription className="flex items-center justify-between gap-2 text-xs">
               <span>
                 {previewAsset?.tipe} · {previewAsset?.ukuran}
               </span>
@@ -401,7 +404,7 @@ export default function PengajuanDetailPage({ params }: PageProps) {
                   href={previewAsset.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-medium text-blue-700 hover:underline"
+                  className="inline-flex items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline"
                 >
                   Buka di tab baru <ExternalLink className="size-3" />
                 </a>
@@ -410,7 +413,7 @@ export default function PengajuanDetailPage({ params }: PageProps) {
           </DialogHeader>
 
           {previewAsset?.url && (
-            <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
+            <div className="overflow-hidden rounded-lg border border-border bg-muted/40">
               {IMAGE_ASSET_TYPES.has(previewAsset.tipe.toUpperCase()) ? (
                 <div className="flex max-h-[70vh] items-center justify-center p-4">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -424,7 +427,7 @@ export default function PengajuanDetailPage({ params }: PageProps) {
                 <iframe
                   src={previewAsset.url}
                   title={`Preview ${previewAsset.nama}`}
-                  className="h-[70vh] w-full bg-white"
+                  className="h-[70vh] w-full bg-background"
                 />
               )}
             </div>

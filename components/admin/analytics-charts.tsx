@@ -62,30 +62,30 @@ export function SalesValueTrendChart({
 
   return (
     <div className="space-y-3">
-      <div className="rounded-lg border border-blue-200/80 bg-blue-50/70 p-3 text-xs text-slate-800">
+      <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-foreground">
         {activePoint ? (
           <>
-            <span className="block text-xs text-slate-600">
+            <span className="block text-xs text-muted-foreground">
               {activeIndex !== null ? "Periode dipilih" : `Puncak per ${granularityLabel}`}:{" "}
-              <strong className="font-medium text-slate-900">
+              <strong className="font-medium text-foreground">
                 {activePoint.bucket.tooltipRange}
               </strong>
             </span>
-            <span className="mt-1 flex flex-wrap items-center gap-2 text-base font-medium tabular-nums text-blue-700">
+            <span className="mt-1 flex flex-wrap items-center gap-2 text-base font-semibold tabular-nums text-foreground">
               {formatCurrency(activePoint.bucket.salesValue)}
-              <small className="text-xs font-medium text-slate-600">
+              <small className="text-xs font-normal text-muted-foreground">
                 • {activePoint.bucket.paidOrderCount} transaksi terbayar
               </small>
             </span>
           </>
         ) : (
-          <span className="text-slate-600">Belum ada data pada rentang ini.</span>
+          <span className="text-xs text-muted-foreground">Belum ada data pada rentang ini.</span>
         )}
       </div>
 
       <div className="overflow-x-auto pb-1">
         <svg
-          className="h-auto w-full min-w-[520px] select-none overflow-visible"
+          className="h-auto w-full select-none overflow-visible text-primary"
           viewBox={`0 0 ${svgWidth} ${svgHeight}`}
           role="img"
           aria-label="Grafik perkembangan nilai penjualan"
@@ -93,8 +93,8 @@ export function SalesValueTrendChart({
         >
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#2563eb" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#2563eb" stopOpacity="0.02" />
+              <stop offset="0%" stopColor="currentColor" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="currentColor" stopOpacity="0.01" />
             </linearGradient>
           </defs>
 
@@ -105,11 +105,12 @@ export function SalesValueTrendChart({
                 x2={svgWidth - padRight}
                 y1={tick.y}
                 y2={tick.y}
-                stroke="#e2e8f0"
+                stroke="currentColor"
+                className="text-border"
                 strokeDasharray="3 3"
               />
               <text
-                className="fill-slate-600 text-[11px] font-medium"
+                className="fill-muted-foreground text-xs font-normal"
                 x={padLeft - 8}
                 y={tick.y + 4}
                 textAnchor="end"
@@ -120,7 +121,7 @@ export function SalesValueTrendChart({
           ))}
 
           {areaPath && <path d={areaPath} fill={`url(#${gradientId})`} />}
-          {linePath && <path d={linePath} fill="none" stroke="#2563eb" strokeWidth="2.5" />}
+          {linePath && <path d={linePath} fill="none" stroke="currentColor" strokeWidth="2" />}
 
           {activePoint && activeIndex !== null && (
             <line
@@ -128,7 +129,8 @@ export function SalesValueTrendChart({
               x2={activePoint.x}
               y1={padTop}
               y2={padTop + plotHeight}
-              stroke="#64748b"
+              stroke="currentColor"
+              className="text-muted-foreground"
               strokeOpacity={0.45}
               strokeDasharray="2 2"
               strokeWidth="1.5"
@@ -141,8 +143,8 @@ export function SalesValueTrendChart({
             return (
               <g key={point.bucket.key}>
                 <text
-                  className={`text-[11px] font-medium transition-colors ${
-                    isHovered ? "fill-slate-900" : "fill-slate-600"
+                  className={`text-xs font-normal transition-colors ${
+                    isHovered ? "fill-foreground font-medium" : "fill-muted-foreground"
                   }`}
                   x={point.x}
                   y={svgHeight - 10}
@@ -153,11 +155,9 @@ export function SalesValueTrendChart({
                 <circle
                   cx={point.x}
                   cy={point.y}
-                  r={isHovered ? 5.5 : 3.5}
-                  fill="#ffffff"
-                  stroke="#2563eb"
-                  strokeWidth={isHovered ? 3 : 2}
-                  className="transition-all"
+                  r={isHovered ? 5 : 3.5}
+                  className="fill-background stroke-primary transition-all"
+                  strokeWidth={isHovered ? 2.5 : 2}
                 />
                 <rect
                   className="cursor-pointer fill-transparent"
@@ -225,30 +225,30 @@ export function OrderVolumeTrendChart({
 
   return (
     <div className="space-y-3">
-      <div className="rounded-lg border border-blue-200/80 bg-blue-50/70 p-3 text-xs text-slate-800">
+      <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-foreground">
         {activeBucket ? (
           <>
-            <span className="block text-xs text-slate-600">
+            <span className="block text-xs text-muted-foreground">
               {activeIndex !== null ? "Periode dipilih" : `Volume tertinggi per ${granularityLabel}`}:{" "}
-              <strong className="font-medium text-slate-900">
+              <strong className="font-medium text-foreground">
                 {activeBucket.tooltipRange}
               </strong>
             </span>
-            <span className="mt-1 flex flex-wrap items-center gap-2 text-base font-medium tabular-nums text-blue-700">
+            <span className="mt-1 flex flex-wrap items-center gap-2 text-base font-semibold tabular-nums text-foreground">
               {activeBucket.orderCount} pesanan
-              <small className="text-xs font-medium text-slate-600">
+              <small className="text-xs font-normal text-muted-foreground">
                 • {activeBucket.paidOrderCount} pembayaran berhasil
               </small>
             </span>
           </>
         ) : (
-          <span className="text-slate-600">Belum ada data pada rentang ini.</span>
+          <span className="text-xs text-muted-foreground">Belum ada data pada rentang ini.</span>
         )}
       </div>
 
       <div className="overflow-x-auto pb-1">
         <svg
-          className="h-auto w-full min-w-[520px] select-none overflow-visible"
+          className="h-auto w-full select-none overflow-visible"
           viewBox={`0 0 ${svgWidth} ${svgHeight}`}
           role="img"
           aria-label="Grafik jumlah pesanan berdasarkan periode"
@@ -261,11 +261,12 @@ export function OrderVolumeTrendChart({
                 x2={svgWidth - padRight}
                 y1={tick.y}
                 y2={tick.y}
-                stroke="#e2e8f0"
+                stroke="currentColor"
+                className="text-border"
                 strokeDasharray="3 3"
               />
               <text
-                className="fill-slate-600 text-[11px] font-medium"
+                className="fill-muted-foreground text-xs font-normal"
                 x={padLeft - 8}
                 y={tick.y + 4}
                 textAnchor="end"
@@ -286,27 +287,31 @@ export function OrderVolumeTrendChart({
               <g key={bucket.key}>
                 {bucket.orderCount > 0 && (
                   <rect
-                    className={`transition-all ${isHovered ? "fill-slate-400" : "fill-slate-300"}`}
+                    className={`transition-all ${
+                      isHovered ? "fill-muted-foreground/40" : "fill-muted-foreground/25"
+                    }`}
                     x={centerX - barWidth / 2}
                     y={totalY}
                     width={barWidth}
                     height={Math.max(2, totalBarHeight)}
-                    rx={3}
+                    rx={4}
                   />
                 )}
                 {bucket.paidOrderCount > 0 && (
                   <rect
-                    className={`transition-all ${isHovered ? "fill-blue-700" : "fill-blue-600"}`}
+                    className={`transition-all ${
+                      isHovered ? "fill-primary" : "fill-primary/90"
+                    }`}
                     x={centerX - barWidth / 2}
                     y={paidY}
                     width={barWidth}
                     height={Math.max(2, paidBarHeight)}
-                    rx={3}
+                    rx={4}
                   />
                 )}
                 <text
-                  className={`text-[11px] font-medium transition-colors ${
-                    isHovered ? "fill-slate-900" : "fill-slate-600"
+                  className={`text-xs font-normal transition-colors ${
+                    isHovered ? "fill-foreground font-medium" : "fill-muted-foreground"
                   }`}
                   x={centerX}
                   y={svgHeight - 10}
@@ -334,13 +339,13 @@ export function OrderVolumeTrendChart({
       </div>
 
       {showLegend && (
-        <div className="flex items-center justify-center gap-5 pt-1 text-xs font-medium text-slate-700">
+        <div className="flex items-center justify-center gap-5 pt-1 text-xs font-medium text-muted-foreground">
           <span className="flex items-center gap-2">
-            <i className="inline-block size-2.5 rounded-xs bg-blue-600" />
+            <i className="inline-block size-2.5 rounded-xs bg-primary" />
             Pembayaran berhasil
           </span>
           <span className="flex items-center gap-2">
-            <i className="inline-block size-2.5 rounded-xs bg-slate-300" />
+            <i className="inline-block size-2.5 rounded-xs bg-muted-foreground/30" />
             Belum / gagal bayar
           </span>
         </div>

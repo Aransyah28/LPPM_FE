@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Filter, RotateCcw } from "lucide-react";
+import { Filter, MoreHorizontal, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
 import { AdminDataTable, type AdminTableColumn } from "@/components/admin/admin-data-table";
@@ -19,6 +19,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { SectionCard } from "@/components/ui/section-card";
 import {
@@ -32,8 +38,6 @@ import { formatAuthors, formatRupiah, parseFlexibleDate } from "@/lib/format";
 import type { Book } from "@/lib/types";
 import { setProductStatus, updateBook, useAdminStore } from "@/stores/admin-store";
 
-const ITEMS_PER_PAGE = 10;
-
 type DraftSortField = "judul" | "kategori" | "harga" | "stok" | "terakhirDiubah";
 
 export default function DraftProdukPage() {
@@ -45,6 +49,7 @@ export default function DraftProdukPage() {
   const [sortField, setSortField] = useState<DraftSortField>("judul");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const maxPriceCeiling = useMemo(() => {
     if (!books || books.length === 0) return 300000;
@@ -81,7 +86,12 @@ export default function DraftProdukPage() {
           if (!match) return false;
         }
 
-        if (appliedCategories.length > 0 && !appliedCategories.includes(book.kategori)) {
+        if (
+          appliedCategories.length > 0 &&
+          !appliedCategories.some(
+            (cat) => cat.trim().toLowerCase() === book.kategori.trim().toLowerCase()
+          )
+        ) {
           return false;
         }
 
@@ -119,11 +129,11 @@ export default function DraftProdukPage() {
     appliedMaxPrice,
   ]);
 
-  const totalPages = Math.max(1, Math.ceil(draftBooks.length / ITEMS_PER_PAGE));
+  const totalPages = Math.max(1, Math.ceil(draftBooks.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
   const paginatedDrafts = draftBooks.slice(
-    (safePage - 1) * ITEMS_PER_PAGE,
-    safePage * ITEMS_PER_PAGE
+    (safePage - 1) * pageSize,
+    safePage * pageSize
   );
 
   const handleOpenEdit = (book: Book) => {
@@ -187,18 +197,24 @@ export default function DraftProdukPage() {
       sortKey: "judul",
       render: (book) => (
         <div className="flex items-center gap-3">
-          <div className="relative size-12 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-100">
+          <div className="relative h-11 w-8 shrink-0 overflow-hidden rounded border border-border bg-muted">
             <BookCover
               src={book.coverUrl || ""}
               alt={book.judul}
               fill
-              sizes="48px"
+              sizes="32px"
               className="object-cover"
             />
           </div>
           <div className="min-w-0 max-w-sm">
-            <p className="line-clamp-2 font-medium text-slate-900">{book.judul}</p>
-            <p className="truncate text-xs font-normal text-slate-600">
+            <button
+              type="button"
+              onClick={() => handleOpenEdit(book)}
+              className="line-clamp-1 text-left font-normal text-foreground underline-offset-4 hover:underline"
+            >
+              {book.judul}
+            </button>
+            <p className="truncate text-xs font-normal text-muted-foreground">
               {formatAuthors(book.daftarPenulis, book.penulis)}
             </p>
           </div>
@@ -209,7 +225,7 @@ export default function DraftProdukPage() {
       key: "kategori",
       header: "Kategori",
       sortKey: "kategori",
-      cellClassName: "whitespace-nowrap font-normal text-slate-700",
+      cellClassName: "whitespace-nowrap font-normal text-muted-foreground",
       render: (book) => book.kategori,
     },
     {
@@ -217,7 +233,7 @@ export default function DraftProdukPage() {
       header: "Harga",
       sortKey: "harga",
       numeric: true,
-      cellClassName: "whitespace-nowrap font-medium text-slate-900",
+      cellClassName: "whitespace-nowrap font-normal text-foreground",
       render: (book) => formatRupiah(book.harga),
     },
     {
@@ -226,14 +242,14 @@ export default function DraftProdukPage() {
       sortKey: "stok",
       align: "center",
       numeric: true,
-      cellClassName: "whitespace-nowrap font-medium text-slate-800",
+      cellClassName: "whitespace-nowrap font-normal text-foreground",
       render: (book) => `${book.stok ?? 0}`,
     },
     {
       key: "terakhirDiubah",
       header: "Terakhir Diubah",
       sortKey: "terakhirDiubah",
-      cellClassName: "whitespace-nowrap font-normal tabular-nums text-slate-700",
+      cellClassName: "whitespace-nowrap font-normal tabular-nums text-muted-foreground",
       render: (book) => book.terakhirDiubah || "—",
     },
     {
@@ -242,24 +258,29 @@ export default function DraftProdukPage() {
       align: "right",
       cellClassName: "whitespace-nowrap",
       render: (book) => (
-        <div className="inline-flex items-center gap-2">
+        <div className="inline-flex items-center justify-end gap-1.5">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => handleOpenEdit(book)}
-            className="h-8 border-slate-300 px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
             Ubah
           </Button>
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => handlePublishNow(book)}
-            className="h-8 bg-blue-600 px-3 text-xs font-medium text-white hover:bg-blue-700"
-          >
-            Lanjutkan Publikasi
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button variant="ghost" size="icon-sm" aria-label={`Aksi lain untuk ${book.judul}`} />
+              }
+            >
+              <MoreHorizontal className="size-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem onClick={() => void handlePublishNow(book)}>
+                Lanjutkan Publikasi
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       ),
     },
@@ -274,36 +295,30 @@ export default function DraftProdukPage() {
         backLabel="Kembali ke Katalog"
       />
 
-      <SectionCard>
-        <div className="mb-6 grid grid-cols-1 items-center gap-3 md:grid-cols-[minmax(260px,1fr)_auto]">
-          <DebouncedSearchInput
-            key={searchResetKey}
-            initialValue={searchQuery}
-            placeholder="Cari judul, kategori, penulis, atau ISBN..."
-            onDebouncedChange={(val) => {
-              setSearchQuery(val);
-              setCurrentPage(1);
-            }}
-            containerClassName="max-w-md"
-            className="h-10 text-sm"
-          />
+      <SectionCard contentClassName="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <DebouncedSearchInput
+              key={searchResetKey}
+              initialValue={searchQuery}
+              placeholder="Cari judul, kategori, penulis, atau ISBN..."
+              onDebouncedChange={(val) => {
+                setSearchQuery(val);
+                setCurrentPage(1);
+              }}
+              containerClassName="w-72 lg:w-80"
+            />
 
-          <div className="flex items-center justify-end gap-2">
             <Button
               type="button"
-              variant={activeFilterCount > 0 ? "default" : "outline"}
-              size="md"
+              variant="outline"
               onClick={() => setIsFilterModalOpen(true)}
-              className={`h-10 px-3.5 text-xs font-medium ${
-                activeFilterCount > 0
-                  ? "bg-blue-600 text-white hover:bg-blue-700"
-                  : "border-slate-300 text-slate-700 hover:bg-slate-50"
-              }`}
+              className="border-dashed"
             >
-              <Filter className="mr-1.5 size-3.5" />
-              Filter
+              <Filter className="size-4" aria-hidden="true" />
+              <span>Filter</span>
               {activeFilterCount > 0 && (
-                <span className="ml-1.5 rounded-full bg-white/25 px-1.5 py-0.5 text-[11px] font-medium tabular-nums">
+                <span className="ml-1 rounded-md bg-muted px-1.5 py-0.5 text-xs font-semibold tabular-nums text-foreground">
                   {activeFilterCount}
                 </span>
               )}
@@ -312,8 +327,7 @@ export default function DraftProdukPage() {
             {hasActiveFilter && (
               <Button
                 type="button"
-                variant="outline"
-                size="md"
+                variant="ghost"
                 onClick={() => {
                   setSearchQuery("");
                   setSearchResetKey((k) => k + 1);
@@ -322,10 +336,9 @@ export default function DraftProdukPage() {
                   setAppliedMaxPrice(null);
                   setCurrentPage(1);
                 }}
-                className="h-10 border-slate-300 px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900"
               >
-                <RotateCcw className="mr-1.5 size-3.5" />
-                Reset
+                <RotateCcw className="size-4" aria-hidden="true" />
+                <span>Reset</span>
               </Button>
             )}
           </div>
@@ -339,7 +352,6 @@ export default function DraftProdukPage() {
           sortDirection={sortDirection}
           onSort={handleSort}
           emptyMessage="Tidak ada produk draft saat ini."
-          striped
         />
 
         <AdminPagination
@@ -348,53 +360,53 @@ export default function DraftProdukPage() {
           itemLabel="produk draft"
           currentPage={safePage}
           totalPages={totalPages}
-          pageSize={ITEMS_PER_PAGE}
+          pageSize={pageSize}
           onPageChange={setCurrentPage}
+          onPageSizeChange={(next) => {
+            setPageSize(next);
+            setCurrentPage(1);
+          }}
         />
       </SectionCard>
 
       {/* Modal Ubah Data Draft */}
       <Dialog open={Boolean(editingBook)} onOpenChange={(open) => !open && setEditingBook(null)}>
-        <DialogContent className="rounded-xl p-6 md:max-w-md">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-base font-medium leading-6 text-slate-900">
-              Ubah Data Draft
-            </DialogTitle>
-            <DialogDescription className="text-xs font-normal leading-5 text-slate-600">
+            <DialogTitle>Ubah Data Draft</DialogTitle>
+            <DialogDescription>
               Perbarui rincian naskah sebelum dipublikasikan.
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSaveEdit} className="space-y-4 py-2 text-xs">
+          <form onSubmit={handleSaveEdit} className="space-y-4 pt-1">
             <div className="space-y-1.5">
-              <label className="font-medium text-slate-800">Judul Karya *</label>
+              <label className="text-sm font-medium text-foreground">Judul Karya *</label>
               <Input
                 value={formJudul}
                 onChange={(e) => setFormJudul(e.target.value)}
-                className="h-9 text-xs"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-medium text-slate-800">Penulis</label>
+              <label className="text-sm font-medium text-foreground">Penulis</label>
               <Input
                 value={formPenulis}
                 onChange={(e) => setFormPenulis(e.target.value)}
-                className="h-9 text-xs"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="font-medium text-slate-800">Kategori *</label>
+                <label className="text-sm font-medium text-foreground">Kategori *</label>
                 <Select value={formKategori} onValueChange={(val) => setFormKategori(val ?? "")}>
-                  <SelectTrigger className="h-9 border-slate-300 text-xs text-slate-900">
+                  <SelectTrigger>
                     <SelectValue placeholder="Pilih kategori" />
                   </SelectTrigger>
                   <SelectContent>
                     {categories.map((cat) => (
-                      <SelectItem key={cat.id} value={cat.nama} className="text-xs">
+                      <SelectItem key={cat.id} value={cat.nama}>
                         {cat.nama}
                       </SelectItem>
                     ))}
@@ -403,47 +415,39 @@ export default function DraftProdukPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="font-medium text-slate-800">Harga (Rp) *</label>
+                <label className="text-sm font-medium text-foreground">Harga (Rp) *</label>
                 <Input
                   type="number"
                   value={formHarga}
                   onChange={(e) => setFormHarga(e.target.value)}
-                  className="h-9 text-xs tabular-nums"
+                  className="tabular-nums"
                   required
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-medium text-slate-800">Stok (unit) *</label>
+              <label className="text-sm font-medium text-foreground">Stok (unit) *</label>
               <Input
                 type="number"
                 min={0}
                 step={1}
                 value={formStok}
                 onChange={(e) => setFormStok(e.target.value)}
-                className="h-9 text-xs tabular-nums"
+                className="tabular-nums"
                 required
               />
             </div>
 
-            <DialogFooter className="pt-2">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
-                size="md"
                 onClick={() => setEditingBook(null)}
-                className="border-slate-300 text-xs font-medium text-slate-700"
               >
                 Batal
               </Button>
-              <Button
-                type="submit"
-                size="md"
-                className="bg-blue-600 text-xs font-medium text-white hover:bg-blue-700"
-              >
-                Simpan Draft
-              </Button>
+              <Button type="submit">Simpan Draft</Button>
             </DialogFooter>
           </form>
         </DialogContent>

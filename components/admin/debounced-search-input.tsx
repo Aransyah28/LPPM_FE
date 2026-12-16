@@ -59,7 +59,7 @@ export function DebouncedSearchInput({
     <div className={cn("relative w-full", containerClassName)}>
       <Search
         aria-hidden="true"
-        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500"
+        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
       />
       <Input
         type="text"
@@ -67,14 +67,14 @@ export function DebouncedSearchInput({
         onChange={handleChange}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
-        className={cn("pl-9 pr-9", className)}
+        className={cn("h-9 pl-9 pr-9 text-sm", className)}
       />
       {localValue && (
         <button
           type="button"
           onClick={handleClear}
           aria-label="Bersihkan pencarian"
-          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           <X className="size-3.5" aria-hidden="true" />
         </button>

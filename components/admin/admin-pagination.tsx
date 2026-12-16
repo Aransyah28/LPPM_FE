@@ -3,6 +3,13 @@
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 
 interface AdminPaginationProps {
@@ -13,6 +20,8 @@ interface AdminPaginationProps {
   totalPages: number
   pageSize?: number
   onPageChange: (page: number) => void
+  onPageSizeChange?: (pageSize: number) => void
+  pageSizeOptions?: number[]
   className?: string
 }
 
@@ -51,6 +60,8 @@ export function AdminPagination({
   totalPages,
   pageSize,
   onPageChange,
+  onPageSizeChange,
+  pageSizeOptions = [8, 10, 20, 50],
   className,
 }: AdminPaginationProps) {
   const safeTotalPages = Math.max(1, totalPages)
@@ -61,8 +72,8 @@ export function AdminPagination({
     if (totalCount === 0 || showingCount === 0) {
       return (
         <>
-          Menampilkan <span className="font-medium text-slate-900">0</span> dari{" "}
-          <span className="font-medium text-slate-900">0</span> {itemLabel}
+          Menampilkan <span className="font-medium text-foreground">0</span> dari{" "}
+          <span className="font-medium text-foreground">0</span> {itemLabel}
         </>
       )
     }
@@ -73,18 +84,18 @@ export function AdminPagination({
       return (
         <>
           Menampilkan{" "}
-          <span className="font-medium text-slate-900">
+          <span className="font-medium text-foreground">
             {start}–{end}
           </span>{" "}
-          dari <span className="font-medium text-slate-900">{totalCount}</span> {itemLabel}
+          dari <span className="font-medium text-foreground">{totalCount}</span> {itemLabel}
         </>
       )
     }
 
     return (
       <>
-        Menampilkan <span className="font-medium text-slate-900">{showingCount}</span> dari{" "}
-        <span className="font-medium text-slate-900">{totalCount}</span> {itemLabel}
+        Menampilkan <span className="font-medium text-foreground">{showingCount}</span> dari{" "}
+        <span className="font-medium text-foreground">{totalCount}</span> {itemLabel}
       </>
     )
   })()
@@ -92,74 +103,100 @@ export function AdminPagination({
   return (
     <div
       className={cn(
-        "mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-4 text-xs leading-5 text-slate-600",
+        "mt-4 flex flex-wrap items-center justify-between gap-4 pt-2 text-sm leading-5 text-muted-foreground",
         className
       )}
     >
-      <p className="tabular-nums font-normal text-slate-600">{rangeText}</p>
+      <p className="text-xs font-normal tabular-nums text-muted-foreground">{rangeText}</p>
 
-      <nav aria-label="Navigasi halaman" className="flex items-center gap-1.5">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={safeCurrentPage <= 1}
-          onClick={() => onPageChange(safeCurrentPage - 1)}
-          className="h-8 rounded-md border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-45"
-        >
-          <ChevronLeft className="mr-1 size-3.5" aria-hidden="true" />
-          <span>Sebelumnya</span>
-        </Button>
+      <div className="flex flex-wrap items-center gap-4 lg:gap-6">
+        {onPageSizeChange && pageSize ? (
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-muted-foreground">Baris per halaman</span>
+            <Select
+              value={String(pageSize)}
+              onValueChange={(val) => {
+                const parsed = Number(val)
+                if (parsed > 0) onPageSizeChange(parsed)
+              }}
+            >
+              <SelectTrigger size="sm" className="h-8 w-[70px] text-xs font-medium">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end">
+                {pageSizeOptions.map((opt) => (
+                  <SelectItem key={opt} value={String(opt)}>
+                    {opt}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
 
-        <div className="flex items-center gap-1">
-          {pageTokens.map((token) => {
-            if (typeof token !== "number") {
+        <nav aria-label="Navigasi halaman" className="flex items-center gap-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={safeCurrentPage <= 1}
+            onClick={() => onPageChange(safeCurrentPage - 1)}
+            className="h-8 px-2.5 text-xs font-medium"
+          >
+            <ChevronLeft className="size-3.5" aria-hidden="true" />
+            <span>Sebelumnya</span>
+          </Button>
+
+          <div className="flex items-center gap-1">
+            {pageTokens.map((token) => {
+              if (typeof token !== "number") {
+                return (
+                  <span
+                    key={token}
+                    aria-hidden="true"
+                    className="inline-flex h-8 w-7 select-none items-center justify-center text-xs text-muted-foreground"
+                  >
+                    …
+                  </span>
+                )
+              }
+
+              const isActive = token === safeCurrentPage
               return (
-                <span
+                <button
                   key={token}
-                  aria-hidden="true"
-                  className="inline-flex h-8 w-7 select-none items-center justify-center text-xs font-normal text-slate-500"
+                  type="button"
+                  aria-label={`Halaman ${token}`}
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => {
+                    if (!isActive) onPageChange(token)
+                  }}
+                  className={cn(
+                    "inline-flex size-8 items-center justify-center rounded-md border text-xs font-medium tabular-nums transition-colors",
+                    isActive
+                      ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                      : "border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground"
+                  )}
                 >
-                  …
-                </span>
+                  {token}
+                </button>
               )
-            }
+            })}
+          </div>
 
-            const isActive = token === safeCurrentPage
-            return (
-              <button
-                key={token}
-                type="button"
-                aria-label={`Halaman ${token}`}
-                aria-current={isActive ? "page" : undefined}
-                onClick={() => {
-                  if (!isActive) onPageChange(token)
-                }}
-                className={cn(
-                  "inline-flex h-8 min-w-8 items-center justify-center rounded-md border px-2 text-xs font-medium tabular-nums transition-colors",
-                  isActive
-                    ? "border-blue-600 bg-blue-600 text-white shadow-xs"
-                    : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
-                )}
-              >
-                {token}
-              </button>
-            )
-          })}
-        </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={safeCurrentPage >= safeTotalPages}
-          onClick={() => onPageChange(safeCurrentPage + 1)}
-          className="h-8 rounded-md border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-45"
-        >
-          <span>Berikutnya</span>
-          <ChevronRight className="ml-1 size-3.5" aria-hidden="true" />
-        </Button>
-      </nav>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={safeCurrentPage >= safeTotalPages}
+            onClick={() => onPageChange(safeCurrentPage + 1)}
+            className="h-8 px-2.5 text-xs font-medium"
+          >
+            <span>Berikutnya</span>
+            <ChevronRight className="size-3.5" aria-hidden="true" />
+          </Button>
+        </nav>
+      </div>
     </div>
   )
 }

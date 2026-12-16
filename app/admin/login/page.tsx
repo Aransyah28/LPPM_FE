@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   BookOpen,
@@ -44,6 +45,14 @@ const ADMIN_HIGHLIGHTS = [
 export default function AdminLoginPage() {
   const router = useRouter();
 
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("admin-theme");
+    return () => {
+      root.classList.remove("admin-theme");
+    };
+  }, []);
+
   const form = useForm<AdminLoginInput>({
     resolver: zodResolver(adminLoginSchema),
     defaultValues: {
@@ -64,39 +73,39 @@ export default function AdminLoginPage() {
 
   return (
     <AdminGuestGuard>
-      <div className="flex min-h-screen w-full items-center justify-center bg-slate-100 px-6 py-10">
-        <div className="grid w-full max-w-4xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg md:grid-cols-12">
+      <div className="flex min-h-screen w-full items-center justify-center bg-sidebar px-6 py-10">
+        <div className="grid w-full max-w-4xl overflow-hidden rounded-xl border border-border bg-card shadow-xs md:grid-cols-12">
           {/* Left Identity Panel */}
-          <aside className="flex flex-col justify-between gap-8 bg-slate-900 p-8 text-white md:col-span-5 md:p-10">
+          <aside className="flex flex-col justify-between gap-8 border-b border-border bg-muted/40 p-8 text-foreground md:col-span-5 md:border-b-0 md:border-r md:p-10">
             <div className="space-y-6">
-              <div className="flex items-center gap-3.5">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs">
-                  <BookOpen className="size-5" aria-hidden="true" />
+              <div className="flex items-center gap-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                  <BookOpen className="size-4" aria-hidden="true" />
                 </div>
                 <div className="space-y-0.5">
-                  <p className="text-base font-medium leading-6 text-white">
+                  <p className="text-sm font-semibold leading-5 text-foreground">
                     UPNVJ Press
                   </p>
-                  <p className="text-xs font-normal leading-4 text-slate-300">
+                  <p className="text-xs font-normal leading-4 text-muted-foreground">
                     LPPM E-Commerce Admin
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-2.5 border-t border-slate-800 pt-6">
-                <p className="text-base font-medium leading-6 text-white">
+              <div className="space-y-2 border-t border-border pt-6">
+                <p className="text-base font-semibold leading-6 text-foreground">
                   Pusat kendali publikasi dan transaksi buku akademik.
                 </p>
-                <p className="text-xs font-normal leading-5 text-slate-300">
+                <p className="text-sm font-normal leading-5 text-muted-foreground">
                   Masuk menggunakan akun administrator resmi untuk mengelola alur penerbitan LPPM hingga pemenuhan pesanan.
                 </p>
               </div>
 
-              <ul className="space-y-3 text-xs font-normal leading-5 text-slate-200">
+              <ul className="space-y-2.5 text-xs font-normal leading-5 text-muted-foreground">
                 {ADMIN_HIGHLIGHTS.map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <CheckCircle2
-                      className="mt-0.5 size-4 shrink-0 text-blue-400"
+                      className="mt-0.5 size-4 shrink-0 text-foreground"
                       aria-hidden="true"
                     />
                     <span>{item}</span>
@@ -105,23 +114,23 @@ export default function AdminLoginPage() {
               </ul>
             </div>
 
-            <div className="flex items-center gap-2.5 border-t border-slate-800 pt-5 text-xs font-normal leading-5 text-slate-300">
-              <ShieldCheck className="size-4 shrink-0 text-blue-400" aria-hidden="true" />
+            <div className="flex items-center gap-2.5 border-t border-border pt-5 text-xs font-normal leading-5 text-muted-foreground">
+              <ShieldCheck className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span>Akses terbatas khusus pengelola terotorisasi LPPM.</span>
             </div>
           </aside>
 
           {/* Right Form Panel */}
-          <main className="flex flex-col justify-center bg-white p-8 md:col-span-7 md:p-10">
+          <main className="flex flex-col justify-center bg-card p-8 md:col-span-7 md:p-10">
             <div className="w-full space-y-5">
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium uppercase tracking-wider text-blue-700">
+              <div className="space-y-1">
+                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                   Portal Administrator
                 </p>
-                <h1 className="text-2xl font-bold leading-8 tracking-tight text-slate-900">
+                <h1 className="text-2xl font-bold leading-8 tracking-tight text-foreground">
                   Login Admin
                 </h1>
-                <p className="text-sm font-normal leading-5 text-slate-600">
+                <p className="text-sm font-normal leading-5 text-muted-foreground">
                   Masukkan email dan password Anda untuk mengakses dashboard.
                 </p>
               </div>
@@ -133,7 +142,7 @@ export default function AdminLoginPage() {
                     name="email"
                     render={({ field }) => (
                       <FormItem className="space-y-1.5">
-                        <FormLabel className="text-xs font-medium text-slate-800">
+                        <FormLabel className="text-sm font-medium text-foreground">
                           Email Administrator
                         </FormLabel>
                         <FormControl>
@@ -142,7 +151,6 @@ export default function AdminLoginPage() {
                             type="email"
                             autoComplete="email"
                             placeholder="nama@upnvj.ac.id"
-                            className="h-10 rounded-lg border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-500"
                             {...field}
                           />
                         </FormControl>
@@ -157,7 +165,7 @@ export default function AdminLoginPage() {
                     render={({ field }) => (
                       <FormItem className="space-y-1.5">
                         <div className="flex items-center justify-between gap-4">
-                          <FormLabel className="text-xs font-medium text-slate-800">
+                          <FormLabel className="text-sm font-medium text-foreground">
                             Password
                           </FormLabel>
                           <Link
@@ -168,7 +176,7 @@ export default function AdminLoginPage() {
                                 "Hubungi Administrator LPPM untuk reset password admin."
                               );
                             }}
-                            className="text-xs font-medium text-blue-700 hover:text-blue-800 hover:underline"
+                            className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                           >
                             Lupa Password?
                           </Link>
@@ -178,7 +186,7 @@ export default function AdminLoginPage() {
                             leftIcon={LockKeyhole}
                             autoComplete="current-password"
                             placeholder="Masukkan password"
-                            className="h-10 rounded-lg border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-500"
+                            className="h-9 rounded-md border-input bg-background text-sm text-foreground placeholder:text-muted-foreground"
                             {...field}
                           />
                         </FormControl>
@@ -190,7 +198,7 @@ export default function AdminLoginPage() {
                   <Button
                     type="submit"
                     disabled={form.formState.isSubmitting}
-                    className="h-10 w-full rounded-lg bg-blue-600 text-sm font-medium text-white shadow-xs hover:bg-blue-700"
+                    className="w-full"
                   >
                     {form.formState.isSubmitting ? "Memproses..." : "Masuk ke Panel Admin"}
                   </Button>

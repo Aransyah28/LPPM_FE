@@ -111,7 +111,7 @@ export default function BuatProdukPage() {
   return (
     <Suspense
       fallback={
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-xs font-medium text-slate-600">
+        <div className="rounded-xl border border-border bg-card p-8 text-center text-sm font-medium text-muted-foreground">
           Memuat formulir produk...
         </div>
       }

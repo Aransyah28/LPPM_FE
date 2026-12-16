@@ -4,13 +4,6 @@ import { cn } from "@/lib/utils"
 
 type IconTone = "blue" | "emerald" | "amber" | "slate"
 
-const ICON_TONE_CLASS: Record<IconTone, string> = {
-  blue: "bg-blue-50 text-blue-700",
-  emerald: "bg-emerald-50 text-emerald-700",
-  amber: "bg-amber-50 text-amber-800",
-  slate: "bg-slate-100 text-slate-700",
-}
-
 interface KpiStatCardProps {
   label: string
   value: React.ReactNode
@@ -25,37 +18,29 @@ export function KpiStatCard({
   value,
   helper,
   icon: Icon,
-  iconTone = "blue",
   className,
 }: KpiStatCardProps) {
   return (
     <div
       className={cn(
-        "flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs",
+        "flex flex-col justify-between gap-2 rounded-xl border border-border bg-card p-6 text-card-foreground shadow-xs",
         className
       )}
     >
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-medium leading-4 text-slate-600">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm font-medium leading-5 text-foreground">
           {label}
         </span>
         {Icon && (
-          <div
-            className={cn(
-              "flex size-8 shrink-0 items-center justify-center rounded-lg",
-              ICON_TONE_CLASS[iconTone]
-            )}
-          >
-            <Icon className="size-4" aria-hidden="true" />
-          </div>
+          <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         )}
       </div>
-      <div className="mt-3 space-y-1">
-        <div className="text-2xl font-medium leading-8 tracking-tight tabular-nums text-slate-900">
+      <div className="space-y-1">
+        <div className="text-2xl font-bold leading-8 tracking-tight tabular-nums text-foreground">
           {value}
         </div>
         {helper && (
-          <p className="text-xs leading-4 text-slate-600">{helper}</p>
+          <p className="text-xs font-normal leading-4 text-muted-foreground">{helper}</p>
         )}
       </div>
     </div>

@@ -9,7 +9,7 @@ import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminPagination } from "@/components/admin/admin-pagination";
 import { DebouncedSearchInput } from "@/components/admin/debounced-search-input";
 import { StatusBadge } from "@/components/admin/status-badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { SectionCard } from "@/components/ui/section-card";
 import {
@@ -50,8 +50,6 @@ const ORDER_STATUS_FILTER_LABELS: Record<string, string> = {
   gagal: "Gagal",
 };
 
-const ITEMS_PER_PAGE = 8;
-
 type OrderSortField = "id" | "tanggal" | "pembeli" | "jumlah" | "total" | "status";
 
 function formatOrderDate(isoStr: string) {
@@ -90,6 +88,7 @@ export default function AdminPesananPage() {
   const [sortField, setSortField] = useState<OrderSortField>("tanggal");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(8);
 
   const filteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -146,11 +145,11 @@ export default function AdminPesananPage() {
     });
   }, [orders, searchQuery, statusFilter, startDate, endDate, sortField, sortDirection]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / ITEMS_PER_PAGE));
+  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
   const paginatedOrders = filteredOrders.slice(
-    (safePage - 1) * ITEMS_PER_PAGE,
-    safePage * ITEMS_PER_PAGE
+    (safePage - 1) * pageSize,
+    safePage * pageSize
   );
 
   const handleSort = (key: string) => {
@@ -180,15 +179,14 @@ export default function AdminPesananPage() {
   const columns: AdminTableColumn<Order>[] = [
     {
       key: "id",
-      header: "Nomor Pesanan",
+      header: "No. Pesanan",
       sortKey: "id",
-      headerClassName: "px-3",
-      cellClassName: "whitespace-nowrap px-3 font-medium",
+      cellClassName: "max-w-[130px] whitespace-nowrap font-normal",
       render: (order) => (
         <Link
           href={`/admin/orders/${order.orderNumber || order.id}`}
           title={order.id}
-          className="font-mono text-xs font-medium text-blue-700 hover:underline"
+          className="font-mono text-xs font-normal text-foreground underline-offset-4 hover:underline"
         >
           {order.orderNumber || order.id}
         </Link>
@@ -196,14 +194,13 @@ export default function AdminPesananPage() {
     },
     {
       key: "tanggal",
-      header: "Tanggal & Waktu",
+      header: "Tanggal",
       sortKey: "tanggal",
-      headerClassName: "px-3",
-      cellClassName: "whitespace-nowrap px-3 tabular-nums",
+      cellClassName: "whitespace-nowrap tabular-nums",
       render: (order) => (
         <div>
-          <div className="font-medium text-slate-900">{formatOrderDate(order.createdAt)}</div>
-          <div className="text-xs font-normal text-slate-600">{formatOrderTime(order.createdAt)}</div>
+          <div className="font-normal text-foreground">{formatOrderDate(order.createdAt)}</div>
+          <div className="text-xs font-normal text-muted-foreground">{formatOrderTime(order.createdAt)}</div>
         </div>
       ),
     },
@@ -211,14 +208,13 @@ export default function AdminPesananPage() {
       key: "pembeli",
       header: "Pembeli",
       sortKey: "pembeli",
-      headerClassName: "px-3",
-      cellClassName: "max-w-[165px] px-3",
+      cellClassName: "max-w-[130px]",
       render: (order) => (
         <div className="min-w-0">
-          <div className="truncate font-medium text-slate-900">
+          <div className="truncate font-normal text-foreground" title={getBuyerName(order) || undefined}>
             {getBuyerName(order) || "—"}
           </div>
-          <div className="truncate text-xs font-normal text-slate-600">
+          <div className="truncate text-xs font-normal text-muted-foreground" title={order.customerEmail || undefined}>
             {order.customerEmail || "—"}
           </div>
         </div>
@@ -227,15 +223,14 @@ export default function AdminPesananPage() {
     {
       key: "produk",
       header: "Produk",
-      headerClassName: "px-3",
-      cellClassName: "max-w-[190px] px-3",
+      cellClassName: "max-w-[140px]",
       render: (order) => (
         <div className="min-w-0">
-          <div className="truncate font-medium text-slate-900" title={order.firstProductTitle}>
+          <div className="truncate font-normal text-foreground" title={order.firstProductTitle}>
             {order.firstProductTitle || `Produk #${order.items[0]?.bookId || "?"}`}
           </div>
           {(order.otherProductsCount ?? 0) > 0 && (
-            <div className="text-xs font-normal text-slate-600">
+            <div className="text-xs font-normal text-muted-foreground">
               +{order.otherProductsCount} produk lainnya
             </div>
           )}
@@ -244,12 +239,12 @@ export default function AdminPesananPage() {
     },
     {
       key: "jumlah",
-      header: "Jumlah",
+      header: "Qty",
       sortKey: "jumlah",
       align: "center",
       numeric: true,
-      headerClassName: "px-2.5",
-      cellClassName: "px-2.5 font-medium text-slate-900",
+      headerClassName: "px-2",
+      cellClassName: "px-2 font-normal text-foreground",
       render: (order) => getTotalQty(order),
     },
     {
@@ -258,28 +253,25 @@ export default function AdminPesananPage() {
       sortKey: "total",
       align: "right",
       numeric: true,
-      headerClassName: "px-3",
-      cellClassName: "whitespace-nowrap px-3 font-medium text-slate-900",
+      cellClassName: "whitespace-nowrap font-normal text-foreground",
       render: (order) => formatRupiah(order.total),
     },
     {
       key: "status",
       header: "Status",
       sortKey: "status",
-      headerClassName: "px-3",
-      cellClassName: "whitespace-nowrap px-3",
+      cellClassName: "whitespace-nowrap",
       render: (order) => <StatusBadge status={order.status} domain="order" />,
     },
     {
       key: "aksi",
       header: "Aksi",
       align: "right",
-      headerClassName: "px-3",
-      cellClassName: "whitespace-nowrap px-3",
+      cellClassName: "whitespace-nowrap",
       render: (order) => (
         <Link
           href={`/admin/orders/${order.orderNumber || order.id}`}
-          className="inline-flex h-8 items-center justify-center rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 shadow-xs transition-colors hover:bg-slate-50"
+          className={buttonVariants({ variant: "outline", size: "sm" })}
         >
           Detail
         </Link>
@@ -293,17 +285,17 @@ export default function AdminPesananPage() {
         title="Pesanan"
         description="Pantau pembayaran dan pengiriman pesanan. Data berasal dari transaksi toko."
         actions={
-          <span className="inline-flex h-9 items-center rounded-md border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 shadow-xs">
-            <Eye className="mr-1.5 size-3.5 text-slate-600" />
-            Mode pemantauan
+          <span className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-medium text-muted-foreground shadow-xs">
+            <Eye className="size-3.5" aria-hidden="true" />
+            <span>Mode pemantauan</span>
           </span>
         }
       />
 
-      <SectionCard>
-        <div className="mb-6 grid grid-cols-1 items-end gap-3 md:grid-cols-3 xl:grid-cols-[minmax(240px,1fr)_188px_168px_168px_auto]">
+      <SectionCard contentClassName="space-y-4">
+        <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-3 xl:grid-cols-[minmax(240px,1fr)_188px_168px_168px_auto]">
           <div className="md:col-span-3 xl:col-span-1">
-            <label className="mb-1.5 block text-xs font-medium leading-4 text-slate-700">
+            <label className="mb-1.5 block text-xs font-medium leading-4 text-muted-foreground">
               Pencarian
             </label>
             <DebouncedSearchInput
@@ -314,12 +306,11 @@ export default function AdminPesananPage() {
                 setSearchQuery(val);
                 setCurrentPage(1);
               }}
-              className="h-10 text-sm"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium leading-4 text-slate-700">
+            <label className="mb-1.5 block text-xs font-medium leading-4 text-muted-foreground">
               Status
             </label>
             <Select
@@ -330,7 +321,7 @@ export default function AdminPesananPage() {
                 setCurrentPage(1);
               }}
             >
-              <SelectTrigger className="h-10 w-full border-slate-300 bg-white text-xs font-medium text-slate-800">
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Semua Status" />
               </SelectTrigger>
               <SelectContent>
@@ -345,7 +336,7 @@ export default function AdminPesananPage() {
           </div>
 
           <div>
-            <span className="mb-1.5 block text-xs font-medium leading-4 text-slate-700">
+            <span className="mb-1.5 block text-xs font-medium leading-4 text-muted-foreground">
               Dari Tanggal
             </span>
             <DatePicker
@@ -361,7 +352,7 @@ export default function AdminPesananPage() {
           </div>
 
           <div>
-            <span className="mb-1.5 block text-xs font-medium leading-4 text-slate-700">
+            <span className="mb-1.5 block text-xs font-medium leading-4 text-muted-foreground">
               Sampai Tanggal
             </span>
             <DatePicker
@@ -382,12 +373,11 @@ export default function AdminPesananPage() {
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
                 onClick={handleResetFilter}
-                className="h-10 w-full border-slate-300 px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 md:w-auto"
+                className="w-full md:w-auto"
               >
-                <RotateCcw className="mr-1.5 size-3.5" />
-                Reset
+                <RotateCcw className="size-4" aria-hidden="true" />
+                <span>Reset</span>
               </Button>
             </div>
           )}
@@ -401,7 +391,7 @@ export default function AdminPesananPage() {
           sortDirection={sortDirection}
           onSort={handleSort}
           emptyMessage="Tidak ada pesanan yang sesuai dengan filter."
-          striped
+          className="[&_th]:px-2 [&_td]:px-2"
         />
 
         <AdminPagination
@@ -410,8 +400,12 @@ export default function AdminPesananPage() {
           itemLabel="pesanan"
           currentPage={safePage}
           totalPages={totalPages}
-          pageSize={ITEMS_PER_PAGE}
+          pageSize={pageSize}
           onPageChange={setCurrentPage}
+          onPageSizeChange={(next) => {
+            setPageSize(next);
+            setCurrentPage(1);
+          }}
         />
       </SectionCard>
     </div>

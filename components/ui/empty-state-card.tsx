@@ -25,21 +25,21 @@ export function EmptyStateCard({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center",
+        "flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center",
         className
       )}
     >
-      <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+      <div className="mb-3 flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
         <Icon className="size-5" aria-hidden="true" />
       </div>
-      <h3 className="text-sm font-medium leading-5 text-slate-900">{title}</h3>
-      <p className="mt-1 max-w-md text-xs font-normal leading-5 text-slate-600">
+      <h3 className="text-sm font-semibold leading-5 text-foreground">{title}</h3>
+      <p className="mt-1 max-w-md text-sm font-normal leading-5 text-muted-foreground">
         {description}
       </p>
       {ctaLabel && ctaHref && (
         <Link
           href={ctaHref}
-          className="mt-4 inline-flex h-9 items-center justify-center rounded-md bg-blue-600 px-4 text-xs font-medium text-white shadow-xs transition-colors hover:bg-blue-700"
+          className="mt-4 inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
         >
           {ctaLabel}
         </Link>

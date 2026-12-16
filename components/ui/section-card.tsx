@@ -26,21 +26,21 @@ export function SectionCard({
   return (
     <section
       className={cn(
-        "rounded-xl border border-slate-200 bg-white p-6 shadow-xs",
+        "rounded-xl border border-border bg-card p-6 text-card-foreground shadow-xs",
         className
       )}
     >
       {hasHeader && (
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-4 border-b border-slate-200/80 pb-4">
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
           <div className="space-y-1">
             {title && (
-              <h2 className="flex items-center gap-2 text-base font-medium leading-6 text-slate-900">
-                {Icon && <Icon className="size-4 shrink-0 text-blue-600" aria-hidden="true" />}
+              <h2 className="flex items-center gap-2 text-base font-semibold leading-6 text-card-foreground">
+                {Icon && <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
                 <span>{title}</span>
               </h2>
             )}
             {description && (
-              <p className="text-xs font-normal leading-5 text-slate-600">
+              <p className="text-sm font-normal leading-5 text-muted-foreground">
                 {description}
               </p>
             )}
@@ -48,7 +48,7 @@ export function SectionCard({
           {headerAction && <div className="shrink-0">{headerAction}</div>}
         </div>
       )}
-      <div className={contentClassName}>{children}</div>
+      <div className={cn("min-w-0", contentClassName)}>{children}</div>
     </section>
   )
 }

@@ -275,8 +275,8 @@ export function ProductForm({
         actions={
           lastUpdated ? (
             <div className="text-right">
-              <span className="block text-xs text-slate-600">Terakhir diubah</span>
-              <span className="text-xs font-medium tabular-nums text-slate-900">
+              <span className="block text-xs text-muted-foreground">Terakhir diubah</span>
+              <span className="text-xs font-medium tabular-nums text-foreground">
                 {lastUpdated}
               </span>
             </div>
@@ -296,16 +296,16 @@ export function ProductForm({
         {/* Sub 1: Informasi Dasar */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <h3 className="text-xs font-medium text-slate-900">Informasi Dasar</h3>
-            <p className="mt-1 text-xs leading-5 text-slate-600">
+            <h3 className="text-sm font-semibold text-foreground">Informasi Dasar</h3>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
               Identitas utama yang tampil dan membantu pembeli mengenali produk.
             </p>
           </div>
 
           <div className="space-y-4 lg:col-span-8">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-800">
-                Judul Produk <span className="text-rose-600">*</span>
+              <label className="text-sm font-medium text-foreground">
+                Judul Produk <span className="text-destructive">*</span>
               </label>
               <Input
                 type="text"
@@ -315,19 +315,17 @@ export function ProductForm({
                   setJudul(e.target.value);
                   clearError("judul");
                 }}
-                className={`h-9 text-xs ${
-                  errors.judul ? "border-rose-500 ring-1 ring-rose-500" : ""
-                }`}
+                aria-invalid={Boolean(errors.judul)}
               />
               {errors.judul && (
-                <p className="text-xs font-medium text-rose-600">Judul produk wajib diisi.</p>
+                <p className="text-xs font-medium text-destructive">Judul produk wajib diisi.</p>
               )}
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-800">
-                  Kategori <span className="text-rose-600">*</span>
+                <label className="text-sm font-medium text-foreground">
+                  Kategori <span className="text-destructive">*</span>
                 </label>
                 <Select
                   value={kategori}
@@ -337,11 +335,8 @@ export function ProductForm({
                   }}
                 >
                   <SelectTrigger
-                    className={`h-9 w-full bg-white text-xs text-slate-900 ${
-                      errors.kategori
-                        ? "border-rose-500 ring-1 ring-rose-500"
-                        : "border-slate-300"
-                    }`}
+                    aria-invalid={Boolean(errors.kategori)}
+                    className="w-full"
                   >
                     <SelectValue placeholder="Pilih kategori" />
                   </SelectTrigger>
@@ -359,18 +354,18 @@ export function ProductForm({
                   </SelectContent>
                 </Select>
                 {errors.kategori && (
-                  <p className="text-xs font-medium text-rose-600">
+                  <p className="text-xs font-medium text-destructive">
                     Kategori produk wajib dipilih.
                   </p>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-800">
-                  Harga <span className="text-rose-600">*</span>
+                <label className="text-sm font-medium text-foreground">
+                  Harga <span className="text-destructive">*</span>
                 </label>
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-600">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted-foreground">
                     Rp
                   </span>
                   <Input
@@ -381,18 +376,17 @@ export function ProductForm({
                       setHarga(e.target.value);
                       clearError("harga");
                     }}
-                    className={`h-9 pl-9 text-xs tabular-nums ${
-                      errors.harga ? "border-rose-500 ring-1 ring-rose-500" : ""
-                    }`}
+                    aria-invalid={Boolean(errors.harga)}
+                    className="pl-9 tabular-nums"
                   />
                 </div>
                 {errors.harga && (
-                  <p className="text-xs font-medium text-rose-600">Harga produk wajib diisi.</p>
+                  <p className="text-xs font-medium text-destructive">Harga produk wajib diisi.</p>
                 )}
                 {submissionPrice !== undefined && (
-                  <p className="text-xs font-normal text-slate-600">
+                  <p className="text-xs font-normal text-muted-foreground">
                     Usulan harga pengajuan{submissionCode ? ` (${submissionCode})` : ""}:{" "}
-                    <span className="font-medium tabular-nums text-slate-800">
+                    <span className="font-medium tabular-nums text-foreground">
                       {formatRupiah(submissionPrice)}
                     </span>
                   </p>
@@ -401,8 +395,8 @@ export function ProductForm({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-800">
-                Deskripsi Produk <span className="text-rose-600">*</span>
+              <label className="text-sm font-medium text-foreground">
+                Deskripsi Produk <span className="text-destructive">*</span>
               </label>
               <Textarea
                 placeholder="Tuliskan deskripsi lengkap mengenai buku, bab materi, atau keunggulan produk..."
@@ -412,12 +406,11 @@ export function ProductForm({
                   setDeskripsi(e.target.value);
                   clearError("deskripsi");
                 }}
-                className={`border-slate-300 bg-white text-xs leading-5 text-slate-900 placeholder:text-slate-500 focus-visible:ring-blue-500 ${
-                  errors.deskripsi ? "border-rose-500 ring-1 ring-rose-500" : ""
-                }`}
+                aria-invalid={Boolean(errors.deskripsi)}
+                className="bg-background text-sm leading-6 text-foreground placeholder:text-muted-foreground"
               />
               {errors.deskripsi && (
-                <p className="text-xs font-medium text-rose-600">
+                <p className="text-xs font-medium text-destructive">
                   Deskripsi produk wajib diisi.
                 </p>
               )}
@@ -425,23 +418,23 @@ export function ProductForm({
           </div>
         </div>
 
-        <div className="border-t border-slate-200" />
+        <div className="border-t border-border" />
 
         {/* Sub 2: Detail Penerbitan */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <h3 className="text-xs font-medium text-slate-900">
+            <h3 className="text-sm font-semibold text-foreground">
               Detail Penerbitan{mode === "edit" ? " & Status" : ""}
             </h3>
-            <p className="mt-1 text-xs leading-5 text-slate-600">
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
               Data bibliografi{mode === "edit" ? " dan status publikasi" : ""} produk di katalog.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-8">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-800">
-                ISBN <span className="text-rose-600">*</span>
+              <label className="text-sm font-medium text-foreground">
+                ISBN <span className="text-destructive">*</span>
               </label>
               <Input
                 type="text"
@@ -451,18 +444,17 @@ export function ProductForm({
                   setIsbn(e.target.value);
                   clearError("isbn");
                 }}
-                className={`h-9 text-xs tabular-nums ${
-                  errors.isbn ? "border-rose-500 ring-1 ring-rose-500" : ""
-                }`}
+                aria-invalid={Boolean(errors.isbn)}
+                className="tabular-nums"
               />
               {errors.isbn && (
-                <p className="text-xs font-medium text-rose-600">ISBN wajib diisi.</p>
+                <p className="text-xs font-medium text-destructive">ISBN wajib diisi.</p>
               )}
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-800">
-                Tahun Terbit <span className="text-rose-600">*</span>
+              <label className="text-sm font-medium text-foreground">
+                Tahun Terbit <span className="text-destructive">*</span>
               </label>
               <Input
                 type="text"
@@ -472,18 +464,17 @@ export function ProductForm({
                   setTahunTerbit(e.target.value);
                   clearError("tahunTerbit");
                 }}
-                className={`h-9 text-xs tabular-nums ${
-                  errors.tahunTerbit ? "border-rose-500 ring-1 ring-rose-500" : ""
-                }`}
+                aria-invalid={Boolean(errors.tahunTerbit)}
+                className="tabular-nums"
               />
               {errors.tahunTerbit && (
-                <p className="text-xs font-medium text-rose-600">Tahun terbit wajib diisi.</p>
+                <p className="text-xs font-medium text-destructive">Tahun terbit wajib diisi.</p>
               )}
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-800">
-                Stok <span className="text-rose-600">*</span>
+              <label className="text-sm font-medium text-foreground">
+                Stok <span className="text-destructive">*</span>
               </label>
               <Input
                 type="number"
@@ -495,16 +486,15 @@ export function ProductForm({
                   setStok(e.target.value);
                   clearError("stok");
                 }}
-                className={`h-9 text-xs tabular-nums ${
-                  errors.stok ? "border-rose-500 ring-1 ring-rose-500" : ""
-                }`}
+                aria-invalid={Boolean(errors.stok)}
+                className="tabular-nums"
               />
               {errors.stok ? (
-                <p className="text-xs font-medium text-rose-600">
+                <p className="text-xs font-medium text-destructive">
                   Stok wajib diisi (minimal 0).
                 </p>
               ) : mode === "create" ? (
-                <p className="text-xs font-normal text-slate-600">
+                <p className="text-xs font-normal text-muted-foreground">
                   Nilai default saat membuat produk baru adalah 10 unit.
                 </p>
               ) : null}
@@ -512,12 +502,12 @@ export function ProductForm({
 
             {mode === "edit" && (
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-800">Status Publikasi</label>
+                <label className="text-sm font-medium text-foreground">Status Publikasi</label>
                 <Select
                   value={status}
                   onValueChange={(val) => setStatus((val as ProductStatus) ?? "published")}
                 >
-                  <SelectTrigger className="h-9 w-full border-slate-300 bg-white text-xs capitalize text-slate-900">
+                  <SelectTrigger className="w-full capitalize">
                     <SelectValue placeholder="Pilih status" />
                   </SelectTrigger>
                   <SelectContent>
@@ -531,13 +521,13 @@ export function ProductForm({
           </div>
         </div>
 
-        <div className="border-t border-slate-200" />
+        <div className="border-t border-border" />
 
         {/* Sub 3: Dimensi dan Pengiriman */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <h3 className="text-xs font-medium text-slate-900">Dimensi dan Pengiriman</h3>
-            <p className="mt-1 text-xs leading-5 text-slate-600">
+            <h3 className="text-sm font-semibold text-foreground">Dimensi dan Pengiriman</h3>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
               Berat dan ukuran fisik produk untuk kebutuhan perhitungan pengiriman.
             </p>
           </div>
@@ -550,8 +540,8 @@ export function ProductForm({
               { key: "tinggi", label: "Tinggi (cm)", value: tinggi, setter: setTinggi, step: "1", placeholder: "0", errMsg: "Tinggi wajib diisi." },
             ].map((dim) => (
               <div key={dim.key} className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-800">
-                  {dim.label} <span className="text-rose-600">*</span>
+                <label className="text-sm font-medium text-foreground">
+                  {dim.label} <span className="text-destructive">*</span>
                 </label>
                 <Input
                   type="number"
@@ -562,32 +552,31 @@ export function ProductForm({
                     dim.setter(e.target.value);
                     clearError(dim.key);
                   }}
-                  className={`h-9 text-xs tabular-nums ${
-                    errors[dim.key] ? "border-rose-500 ring-1 ring-rose-500" : ""
-                  }`}
+                  aria-invalid={Boolean(errors[dim.key])}
+                  className="tabular-nums"
                 />
                 {errors[dim.key] && (
-                  <p className="text-xs font-medium text-rose-600">{dim.errMsg}</p>
+                  <p className="text-xs font-medium text-destructive">{dim.errMsg}</p>
                 )}
               </div>
             ))}
           </div>
         </div>
 
-        <div className="border-t border-slate-200" />
+        <div className="border-t border-border" />
 
         {/* Sub 4: Metadata Produk */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <h3 className="text-xs font-medium text-slate-900">Metadata Produk</h3>
-            <p className="mt-1 text-xs leading-5 text-slate-600">
+            <h3 className="text-sm font-semibold text-foreground">Metadata Produk</h3>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
               Tambahkan kata kunci dan daftar penulis untuk mempermudah pencarian serta atribusi.
             </p>
           </div>
 
           <div className="space-y-6 lg:col-span-8">
             <div className="space-y-2">
-              <label className="text-xs font-medium text-slate-800">Kata Kunci</label>
+              <label className="text-sm font-medium text-foreground">Kata Kunci</label>
               <div className="flex gap-2">
                 <Input
                   type="text"
@@ -600,13 +589,11 @@ export function ProductForm({
                       handleAddKataKunci();
                     }
                   }}
-                  className="h-9 text-xs"
                 />
                 <Button
                   type="button"
                   variant="outline"
                   onClick={handleAddKataKunci}
-                  className="h-9 border-slate-300 px-4 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
                   Tambah
                 </Button>
@@ -617,7 +604,7 @@ export function ProductForm({
                   {kataKunciList.map((tag) => (
                     <span
                       key={tag}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-800"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground"
                     >
                       {tag}
                       <button
@@ -625,7 +612,7 @@ export function ProductForm({
                         onClick={() =>
                           setKataKunciList((prev) => prev.filter((k) => k !== tag))
                         }
-                        className="text-slate-500 hover:text-rose-600"
+                        className="text-muted-foreground hover:text-destructive"
                         aria-label={`Hapus kata kunci ${tag}`}
                       >
                         <X className="size-3" />
@@ -637,13 +624,13 @@ export function ProductForm({
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-medium text-slate-800">
-                Daftar Penulis <span className="text-rose-600">*</span>
+              <label className="text-sm font-medium text-foreground">
+                Daftar Penulis <span className="text-destructive">*</span>
               </label>
               <div className="space-y-2">
                 {penulisList.map((penulis, idx) => (
                   <div key={idx} className="flex items-center gap-2">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-medium tabular-nums text-blue-700">
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium tabular-nums text-foreground">
                       {idx + 1}
                     </span>
                     <Input
@@ -654,20 +641,16 @@ export function ProductForm({
                         handleAuthorChange(idx, e.target.value);
                         clearError("penulis");
                       }}
-                      className={`h-9 flex-1 text-xs ${
-                        errors.penulis && !penulis.trim()
-                          ? "border-rose-500 ring-1 ring-rose-500"
-                          : ""
-                      }`}
+                      aria-invalid={Boolean(errors.penulis && !penulis.trim())}
+                      className="flex-1"
                     />
                     <div className="flex items-center gap-1">
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon"
+                        size="icon-sm"
                         onClick={() => handleMoveAuthor(idx, "up")}
                         disabled={idx === 0}
-                        className="size-8 text-slate-600 hover:bg-slate-100 disabled:opacity-30"
                         aria-label="Naikkan urutan penulis"
                       >
                         <ArrowUp className="size-3.5" />
@@ -675,10 +658,9 @@ export function ProductForm({
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon"
+                        size="icon-sm"
                         onClick={() => handleMoveAuthor(idx, "down")}
                         disabled={idx === penulisList.length - 1}
-                        className="size-8 text-slate-600 hover:bg-slate-100 disabled:opacity-30"
                         aria-label="Turunkan urutan penulis"
                       >
                         <ArrowDown className="size-3.5" />
@@ -688,7 +670,7 @@ export function ProductForm({
                         variant="outline"
                         size="sm"
                         onClick={() => handleRemoveAuthor(idx)}
-                        className="h-8 border-rose-200 px-2.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                       >
                         Hapus
                       </Button>
@@ -702,10 +684,10 @@ export function ProductForm({
                   type="button"
                   variant="outline"
                   onClick={() => setPenulisList((prev) => [...prev, ""])}
-                  className="h-9 w-full border-dashed border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="w-full border-dashed"
                 >
-                  <Plus className="mr-1.5 size-3.5" />
-                  Tambah Penulis
+                  <Plus className="size-4" aria-hidden="true" />
+                  <span>Tambah Penulis</span>
                 </Button>
               </div>
             </div>
@@ -722,7 +704,7 @@ export function ProductForm({
             : "Kelola gambar dan pilih sampul utama produk."
         }
         headerAction={
-          <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium tabular-nums text-blue-700">
+          <span className="rounded-md bg-muted px-2.5 py-1 text-xs font-medium tabular-nums text-foreground">
             {gambarList.length} gambar
           </span>
         }
@@ -752,19 +734,19 @@ export function ProductForm({
           }}
           className={`flex min-h-[120px] cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed p-6 text-center transition-colors ${
             isDraggingImages
-              ? "border-blue-500 bg-blue-50/70"
-              : "border-slate-300 bg-slate-50 hover:border-blue-500 hover:bg-blue-50/40"
+              ? "border-primary bg-muted/60"
+              : "border-border bg-muted/30 hover:border-foreground/40 hover:bg-muted/50"
           }`}
         >
-          <Upload className="mb-2 size-5 text-blue-700" aria-hidden="true" />
-          <span className="text-xs font-medium text-blue-700">
+          <Upload className="mb-2 size-5 text-muted-foreground" aria-hidden="true" />
+          <span className="text-sm font-medium text-foreground">
             {uploadingImages
               ? "Mengunggah gambar ke Supabase Storage..."
               : mode === "create"
                 ? "Pilih atau Seret Beberapa Gambar"
                 : "Tambah atau Seret Beberapa Gambar"}
           </span>
-          <p className="mt-1 text-xs text-slate-600">
+          <p className="mt-1 text-xs text-muted-foreground">
             JPG, PNG, atau WEBP — maksimum 5 MB per gambar (disimpan ke Supabase Storage)
           </p>
           <input
@@ -785,13 +767,13 @@ export function ProductForm({
             {gambarList.map((src, i) => (
               <div
                 key={`${src}-${i}`}
-                className="group relative flex flex-col space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5"
+                className="group relative flex flex-col space-y-2 rounded-lg border border-border bg-muted/30 p-2.5"
               >
-                <div className="relative aspect-[3/4] w-full overflow-hidden rounded border border-slate-200 bg-slate-100">
+                <div className="relative aspect-[3/4] w-full overflow-hidden rounded border border-border bg-muted">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={src} alt="Preview" className="h-full w-full object-cover" />
                   {primaryCoverIndex === i && (
-                    <span className="absolute left-2 top-2 rounded bg-blue-600 px-2 py-0.5 text-[11px] font-medium text-white shadow-xs">
+                    <span className="absolute left-2 top-2 rounded-md bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground shadow-xs">
                       Sampul Utama
                     </span>
                   )}
@@ -805,7 +787,7 @@ export function ProductForm({
                         setPrimaryCoverIndex(0);
                       }
                     }}
-                    className="absolute right-1.5 top-1.5 flex size-6 items-center justify-center rounded-md bg-black/65 text-white opacity-0 transition-opacity hover:bg-rose-600 group-hover:opacity-100"
+                    className="absolute right-1.5 top-1.5 flex size-6 items-center justify-center rounded-md bg-black/65 text-white opacity-0 transition-opacity hover:bg-destructive group-hover:opacity-100"
                     aria-label="Hapus gambar"
                   >
                     <X className="size-3.5" />
@@ -813,7 +795,7 @@ export function ProductForm({
                 </div>
 
                 <div className="flex items-center justify-between gap-2 pt-1 text-xs">
-                  <span className="truncate font-medium text-slate-700">
+                  <span className="truncate font-medium text-foreground">
                     {i === 0 ? "Sampul utama.jpg" : `Pratinjau-${i + 1}.jpg`}
                   </span>
                   {primaryCoverIndex !== i && (
@@ -822,7 +804,6 @@ export function ProductForm({
                       variant="outline"
                       size="xs"
                       onClick={() => setPrimaryCoverIndex(i)}
-                      className="h-6 border-slate-300 px-2 text-[11px] font-medium text-slate-700"
                     >
                       Jadikan Utama
                     </Button>
@@ -835,15 +816,11 @@ export function ProductForm({
       </SectionCard>
 
       {/* Footer Action Bar */}
-      <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-        <span className="text-xs font-medium text-slate-600">
+      <div className="flex items-center justify-between rounded-xl border border-border bg-card p-4 shadow-xs">
+        <span className="text-xs font-normal text-muted-foreground">
           {footerNote ?? "Pastikan seluruh data bertanda bintang (*) sudah terisi dengan benar."}
         </span>
-        <Button
-          type="submit"
-          disabled={saving}
-          className="h-10 rounded-md bg-blue-600 px-6 text-xs font-medium text-white shadow-xs hover:bg-blue-700"
-        >
+        <Button type="submit" disabled={saving}>
           {saving ? "Menyimpan..." : submitLabel}
         </Button>
       </div>

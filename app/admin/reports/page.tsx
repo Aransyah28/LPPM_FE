@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  AlertCircle,
   BarChart2,
   Calendar,
   Check,
@@ -303,15 +302,15 @@ export default function LaporanPage() {
       key: "product",
       header: "Produk",
       sortKey: "title",
-      cellClassName: "max-w-xs",
+      cellClassName: "max-w-[175px]",
       render: (row) => (
         <div className="flex items-center gap-3">
-          <div className="relative size-11 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-100">
+          <div className="relative size-10 shrink-0 overflow-hidden rounded border border-border bg-muted">
             <BookCover
               src={row.cover}
               alt={row.title}
               fill
-              sizes="44px"
+              sizes="40px"
               className="object-cover"
             />
           </div>
@@ -319,11 +318,11 @@ export default function LaporanPage() {
             <button
               type="button"
               onClick={() => setSelectedProductModal(row)}
-              className="line-clamp-2 text-left text-sm font-medium text-slate-900 transition-colors hover:text-blue-700"
+              className="line-clamp-1 text-left text-sm font-normal text-foreground underline-offset-4 hover:underline"
             >
               {row.title}
             </button>
-            <p className="truncate text-xs tabular-nums text-slate-600">
+            <p className="truncate text-xs tabular-nums text-muted-foreground">
               {row.author ? `${row.author} • ` : ""}ISBN {row.isbn}
             </p>
           </div>
@@ -334,37 +333,37 @@ export default function LaporanPage() {
       key: "category",
       header: "Kategori",
       sortKey: "category",
-      cellClassName: "whitespace-nowrap text-slate-700",
+      cellClassName: "whitespace-nowrap text-muted-foreground",
       render: (row) => row.category,
     },
     {
       key: "unitPrice",
-      header: "Harga Satuan",
+      header: "Harga",
       sortKey: "unitPrice",
       align: "right",
       numeric: true,
-      cellClassName: "whitespace-nowrap font-medium text-slate-900",
+      cellClassName: "whitespace-nowrap font-normal text-foreground",
       render: (row) => formatCurrency(row.unitPrice),
     },
     {
       key: "unitsSold",
-      header: "Unit Terjual",
+      header: "Terjual",
       sortKey: "units",
       align: "center",
       numeric: true,
       render: (row) => (
-        <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-800">
+        <span className="rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-normal text-foreground">
           {row.unitsSold} unit
         </span>
       ),
     },
     {
       key: "totalSales",
-      header: "Total Penjualan",
+      header: "Penjualan",
       sortKey: "sales",
       align: "right",
       numeric: true,
-      cellClassName: "whitespace-nowrap font-medium text-slate-900",
+      cellClassName: "whitespace-nowrap font-normal text-foreground",
       render: (row) => formatCurrency(row.totalSales),
     },
     {
@@ -374,12 +373,12 @@ export default function LaporanPage() {
       cellClassName: "whitespace-nowrap",
       render: (row) => (
         <div className="flex items-center gap-2">
-          <span className="w-11 text-xs font-medium tabular-nums text-slate-800">
+          <span className="w-10 text-xs font-normal tabular-nums text-foreground">
             {formatPctId(row.contributionPct)}
           </span>
-          <div className="h-2 w-16 overflow-hidden rounded-full bg-slate-200">
+          <div className="h-2 w-12 overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full rounded-full bg-blue-600"
+              className="h-full rounded-full bg-primary"
               style={{ width: `${Math.min(100, Math.max(2, row.contributionPct))}%` }}
             />
           </div>
@@ -395,7 +394,7 @@ export default function LaporanPage() {
         <button
           type="button"
           onClick={() => setSelectedProductModal(row)}
-          className="text-xs font-medium text-blue-700 hover:text-blue-800 hover:underline"
+          className="text-xs font-normal text-foreground underline-offset-4 hover:underline"
         >
           Lihat Detail
         </button>
@@ -410,8 +409,8 @@ export default function LaporanPage() {
       sortKey: "category",
       render: (cat) => (
         <div>
-          <p className="font-medium text-slate-900">{cat.category}</p>
-          <p className="text-xs tabular-nums text-slate-600">{cat.productCount} produk katalog</p>
+          <p className="font-normal text-foreground">{cat.category}</p>
+          <p className="text-xs tabular-nums text-muted-foreground">{cat.productCount} produk katalog</p>
         </div>
       ),
     },
@@ -421,7 +420,7 @@ export default function LaporanPage() {
       sortKey: "unitsSold",
       align: "center",
       numeric: true,
-      cellClassName: "font-medium text-slate-900",
+      cellClassName: "font-normal text-foreground",
       render: (cat) => `${cat.unitsSold} unit`,
     },
     {
@@ -430,7 +429,7 @@ export default function LaporanPage() {
       sortKey: "totalSales",
       align: "right",
       numeric: true,
-      cellClassName: "whitespace-nowrap font-medium text-slate-900",
+      cellClassName: "whitespace-nowrap font-normal text-foreground",
       render: (cat) => formatCurrency(cat.totalSales),
     },
     {
@@ -440,12 +439,12 @@ export default function LaporanPage() {
       cellClassName: "whitespace-nowrap",
       render: (cat) => (
         <div className="flex items-center gap-2">
-          <span className="w-11 text-xs font-medium tabular-nums text-slate-800">
+          <span className="w-11 text-xs font-normal tabular-nums text-foreground">
             {formatPctId(cat.contributionPct)}
           </span>
-          <div className="h-2 w-24 overflow-hidden rounded-full bg-slate-200">
+          <div className="h-2 w-24 overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full rounded-full bg-blue-600"
+              className="h-full rounded-full bg-primary"
               style={{ width: `${Math.min(100, Math.max(2, cat.contributionPct))}%` }}
             />
           </div>
@@ -457,14 +456,14 @@ export default function LaporanPage() {
   const orderColumns: AdminTableColumn<ReportOrderRecord>[] = [
     {
       key: "id",
-      header: "Nomor Pesanan",
+      header: "No. Pesanan",
       sortKey: "id",
       cellClassName: "whitespace-nowrap",
       render: (rec) => (
         <Link
           href={`/admin/orders/${rec.order.orderNumber || rec.order.id}?from=reports`}
           title={rec.order.id}
-          className="font-mono text-xs font-medium text-blue-700 hover:underline"
+          className="font-mono text-xs font-normal text-foreground underline-offset-4 hover:underline"
         >
           {rec.order.orderNumber || rec.order.id}
         </Link>
@@ -472,15 +471,15 @@ export default function LaporanPage() {
     },
     {
       key: "date",
-      header: "Tanggal Dibuat",
+      header: "Tanggal",
       sortKey: "date",
       cellClassName: "whitespace-nowrap tabular-nums",
       render: (rec) => {
         const timeParts = formatOrderDateParts(rec.basisTimestamp);
         return (
           <div>
-            <div className="font-medium text-slate-900">{timeParts.date}</div>
-            <div className="text-xs text-slate-600">{timeParts.time} WIB</div>
+            <div className="font-normal text-foreground">{timeParts.date}</div>
+            <div className="text-xs text-muted-foreground">{timeParts.time} WIB</div>
           </div>
         );
       },
@@ -489,32 +488,32 @@ export default function LaporanPage() {
       key: "buyer",
       header: "Pembeli",
       sortKey: "buyer",
-      cellClassName: "whitespace-nowrap",
+      cellClassName: "max-w-[110px]",
       render: (rec) => (
-        <div>
-          <p className="font-medium text-slate-900">{rec.order.buyer.name}</p>
-          <p className="text-xs text-slate-600">{rec.order.buyer.email}</p>
+        <div className="min-w-0">
+          <p className="truncate font-normal text-foreground">{rec.order.buyer.name}</p>
+          <p className="truncate text-xs text-muted-foreground">{rec.order.buyer.email}</p>
         </div>
       ),
     },
     {
       key: "product",
       header: "Produk",
-      cellClassName: "max-w-xs",
+      cellClassName: "max-w-[118px]",
       render: (rec) => {
         const firstItem = rec.order.items[0];
         return (
-          <div>
+          <div className="min-w-0">
             <button
               type="button"
-              className="line-clamp-1 text-left font-medium text-slate-900 transition-colors hover:text-blue-700"
+              className="line-clamp-1 text-left font-normal text-foreground underline-offset-4 hover:underline"
               title={`Lihat detail produk ${firstItem.title}`}
               onClick={() => openProductDetailByTitle(firstItem.title)}
             >
               {firstItem.title}
             </button>
             {rec.order.items.length > 1 && (
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-muted-foreground">
                 +{rec.order.items.length - 1} produk lainnya
               </p>
             )}
@@ -524,7 +523,7 @@ export default function LaporanPage() {
     },
     {
       key: "payment",
-      header: "Pembayaran",
+      header: "Bayar",
       sortKey: "payment",
       cellClassName: "whitespace-nowrap",
       render: (rec) => (
@@ -533,23 +532,23 @@ export default function LaporanPage() {
     },
     {
       key: "status",
-      header: "Status Pesanan",
+      header: "Status",
       sortKey: "status",
       cellClassName: "whitespace-nowrap",
       render: (rec) => <StatusBadge status={rec.order.status} domain="order" />,
     },
     {
       key: "amount",
-      header: "Nilai Transaksi",
+      header: "Nilai",
       sortKey: "amount",
       align: "right",
       numeric: true,
       cellClassName: "whitespace-nowrap",
       render: (rec) => (
         <div>
-          <div className="font-medium text-slate-900">{formatCurrency(rec.totalAmount)}</div>
+          <div className="font-normal text-foreground">{formatCurrency(rec.totalAmount)}</div>
           {!rec.isPaid && (
-            <div className="text-xs font-medium text-slate-600">Tidak masuk penjualan</div>
+            <div className="text-xs font-normal text-muted-foreground">Belum lunas</div>
           )}
         </div>
       ),
@@ -562,9 +561,9 @@ export default function LaporanPage() {
       render: (rec) => (
         <Link
           href={`/admin/orders/${rec.order.orderNumber || rec.order.id}?from=reports`}
-          className="text-xs font-medium text-blue-700 hover:underline"
+          className="text-xs font-normal text-foreground underline-offset-4 hover:underline"
         >
-          Lihat Detail
+          Detail
         </Link>
       ),
     },
@@ -611,29 +610,29 @@ export default function LaporanPage() {
             )}
 
             <Popover open={periodFilterOpen} onOpenChange={setPeriodFilterOpen}>
-              <PopoverTrigger className="inline-flex h-10 items-center gap-2 rounded-md border border-slate-300 bg-white px-3.5 text-xs font-medium text-slate-800 shadow-xs transition-colors outline-none hover:border-slate-400 hover:bg-slate-50 focus-visible:border-blue-500 focus-visible:ring-3 focus-visible:ring-blue-500/20">
-                <Calendar className="size-4 text-slate-600" />
+              <PopoverTrigger className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-background px-3 text-sm font-medium text-foreground shadow-xs transition-colors outline-none hover:bg-accent/50 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30">
+                <Calendar className="size-4 text-muted-foreground" />
                 <span>{activePeriodLabel}</span>
                 <ChevronDown
-                  className={`size-3.5 text-slate-600 transition-transform ${
+                  className={`size-3.5 text-muted-foreground transition-transform ${
                     periodFilterOpen ? "rotate-180" : ""
                   }`}
                 />
               </PopoverTrigger>
 
-              <PopoverContent align="end" sideOffset={6} className="w-72 space-y-2.5 p-3.5">
-                <div className="flex items-start justify-between gap-2 border-b border-slate-200 pb-2.5">
+              <PopoverContent align="end" sideOffset={6} className="w-72 space-y-2.5 p-3">
+                <div className="flex items-start justify-between gap-2 border-b border-border pb-2.5">
                   <div>
-                    <h4 className="text-xs font-medium text-slate-900">Pilih Periode</h4>
-                    <p className="mt-0.5 text-xs font-normal leading-4 text-slate-600">
-                      Seluruh metrik dan grafik mengikuti periode ini.
+                    <h4 className="text-xs font-semibold text-foreground">Pilih Periode</h4>
+                    <p className="mt-0.5 text-xs font-normal leading-4 text-muted-foreground">
+                      Periode analisis metrik &amp; grafik.
                     </p>
                   </div>
                   <button
                     type="button"
                     disabled={!hasNonDefaultReportFilter}
                     onClick={handleResetReportFilters}
-                    className="shrink-0 text-xs font-medium text-blue-700 hover:underline disabled:opacity-40 disabled:no-underline"
+                    className="shrink-0 text-xs font-medium text-foreground underline-offset-4 hover:underline disabled:opacity-40 disabled:no-underline"
                   >
                     Reset
                   </button>
@@ -645,14 +644,14 @@ export default function LaporanPage() {
                       key={option.value}
                       type="button"
                       onClick={() => handlePeriodSelect(option.value)}
-                      className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-xs transition-colors ${
+                      className={`flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-left text-sm transition-colors ${
                         period === option.value
-                          ? "bg-blue-50 font-medium text-blue-700"
-                          : "font-medium text-slate-700 hover:bg-slate-50"
+                          ? "bg-accent font-medium text-accent-foreground"
+                          : "font-normal text-foreground hover:bg-accent/60"
                       }`}
                     >
                       <span>{option.label}</span>
-                      {period === option.value && <Check className="size-3.5 text-blue-700" />}
+                      {period === option.value && <Check className="size-3.5 text-foreground" />}
                     </button>
                   ))}
                 </div>
@@ -662,37 +661,23 @@ export default function LaporanPage() {
         }
       />
 
-      {/* Info Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/75 px-4 py-3 text-xs text-slate-800">
-        <div className="flex items-center gap-2">
-          <AlertCircle className="size-4 shrink-0 text-blue-700" />
-          <p className="leading-5">
-            Metrik <strong className="font-medium text-slate-900">Total Penjualan</strong> dan{" "}
-            <strong className="font-medium text-slate-900">Performa Produk/Kategori</strong>{" "}
-            hanya menghitung pesanan berbayar (pembayaran berhasil) yang dibuat pada rentang{" "}
-            <strong className="font-medium text-slate-900">{dateRangeLabel}</strong>.
-          </p>
-        </div>
-        {hasNonDefaultReportFilter && (
-          <button
-            type="button"
-            onClick={handleResetReportFilters}
-            className="shrink-0 font-medium text-blue-700 hover:underline"
-          >
-            Kembalikan ke 30 hari terakhir
-          </button>
-        )}
-      </div>
-
       {/* Section 1: Ringkasan */}
       <section className="space-y-3" aria-labelledby="kpi-heading">
-        <div>
-          <h2 className="text-base font-medium leading-6 text-slate-900" id="kpi-heading">
-            Ringkasan
-          </h2>
-          <p className="text-xs leading-5 text-slate-600">
-            Ringkasan kinerja penjualan berdasarkan pesanan yang masuk pada periode {dateRangeLabel}.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold leading-6 text-foreground" id="kpi-heading">
+              Ringkasan ({dateRangeLabel})
+            </h2>
+          </div>
+          {hasNonDefaultReportFilter && (
+            <button
+              type="button"
+              onClick={handleResetReportFilters}
+              className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Kembalikan ke 30 hari terakhir
+            </button>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
@@ -701,7 +686,7 @@ export default function LaporanPage() {
             value={formatCurrency(analytics.summary.totalSales)}
             helper={
               <>
-                Dari <strong className="text-slate-900">{analytics.summary.paidOrders}</strong>{" "}
+                Dari <span className="font-medium text-foreground">{analytics.summary.paidOrders}</span>{" "}
                 transaksi terbayar ({analytics.summary.totalUnitsSold} unit
                 {analytics.summary.totalSales !== analytics.summary.productSalesTotal
                   ? ` • produk ${formatCurrency(analytics.summary.productSalesTotal)}`
@@ -716,21 +701,18 @@ export default function LaporanPage() {
             value={analytics.summary.totalOrders}
             helper={`${analytics.summary.paidOrders} terbayar • ${analytics.summary.unpaidOrFailedOrders} menunggu/gagal bayar`}
             icon={ShoppingCart}
-            iconTone="slate"
           />
           <KpiStatCard
             label="Pesanan Selesai"
             value={analytics.summary.completedOrders}
-            helper={`${analytics.summary.completionRate}% tingkat penyelesaian dari total pesanan`}
+            helper={`${analytics.summary.completionRate}% tingkat penyelesaian`}
             icon={Check}
-            iconTone="emerald"
           />
           <KpiStatCard
             label="Rata-rata Nilai Pesanan"
             value={formatCurrency(analytics.summary.averageOrderValue)}
-            helper="Rata-rata per transaksi dengan pembayaran berhasil"
+            helper="Rata-rata transaksi terbayar"
             icon={TrendingUp}
-            iconTone="amber"
           />
         </div>
       </section>
@@ -738,20 +720,17 @@ export default function LaporanPage() {
       {/* Section 2: Tren Penjualan */}
       <section className="space-y-3" aria-labelledby="trend-heading">
         <div>
-          <h2 className="text-base font-medium leading-6 text-slate-900" id="trend-heading">
+          <h2 className="text-base font-semibold leading-6 text-foreground" id="trend-heading">
             Tren Penjualan
           </h2>
-          <p className="text-xs leading-5 text-slate-600">
-            Perkembangan nilai penjualan terbayar dan volume pesanan per {analytics.granularityLabel}.
-          </p>
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <SectionCard
             title="Perkembangan Nilai Penjualan"
-            description="Akumulasi transaksi dengan pembayaran berhasil."
+            description="Transaksi dengan pembayaran terverifikasi."
             headerAction={
-              <span className="text-sm font-medium tabular-nums text-slate-900">
+              <span className="text-sm font-semibold tabular-nums text-foreground">
                 {formatCurrency(analytics.summary.totalSales)}
               </span>
             }
@@ -764,9 +743,9 @@ export default function LaporanPage() {
 
           <SectionCard
             title="Jumlah Pesanan Berdasarkan Periode"
-            description="Perbandingan seluruh pesanan dan transaksi terbayar."
+            description="Perbandingan pesanan masuk dan transaksi terbayar."
             headerAction={
-              <span className="text-sm font-medium tabular-nums text-slate-900">
+              <span className="text-sm font-semibold tabular-nums text-foreground">
                 {analytics.summary.totalOrders} pesanan
               </span>
             }
@@ -783,9 +762,9 @@ export default function LaporanPage() {
       <section aria-labelledby="product-perf-heading">
         <SectionCard
           title="Performa Produk"
-          description="Daftar produk berdasarkan kuantitas unit terjual dan nilai penjualan dari transaksi pembayaran berhasil."
+          description="Kuantitas unit terjual dan nilai penjualan dari transaksi terbayar."
           headerAction={
-            <span className="text-xs font-medium tabular-nums text-slate-800">
+            <span className="text-xs font-medium tabular-nums text-muted-foreground">
               {analytics.summary.totalUnitsSold} unit terjual
             </span>
           }
@@ -797,12 +776,10 @@ export default function LaporanPage() {
               initialValue={productQuery}
               placeholder="Cari judul produk, kategori, atau ISBN..."
               onDebouncedChange={(val) => setProductQuery(val)}
-              containerClassName="w-80 lg:w-96"
-              className="h-9 text-xs"
+              containerClassName="w-72 lg:w-80"
             />
 
-            <div className="flex items-center gap-1.5 text-xs">
-              <span className="font-medium text-slate-600">Urutkan:</span>
+            <div className="inline-flex h-9 items-center rounded-lg bg-muted p-1 text-xs font-medium">
               {(
                 [
                   { key: "sales", label: "Nilai Penjualan" },
@@ -817,10 +794,10 @@ export default function LaporanPage() {
                     setProductSort(btn.key);
                     setProductSortDir(btn.key === "title" ? "asc" : "desc");
                   }}
-                  className={`rounded-md px-3 py-1.5 text-xs transition-colors ${
+                  className={`rounded-md px-3 py-1 transition-all ${
                     productSort === btn.key
-                      ? "bg-blue-50 font-medium text-blue-700"
-                      : "font-medium text-slate-700 hover:bg-slate-100"
+                      ? "bg-background text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   {btn.label}
@@ -837,22 +814,22 @@ export default function LaporanPage() {
             sortDirection={productSortDir}
             onSort={handleSortProduct}
             emptyMessage="Produk tidak ditemukan. Ubah kata kunci pencarian produk untuk melihat daftar performa."
-            striped
+            className="[&_th]:px-2 [&_td]:px-2"
           />
 
-          <div className="space-y-1.5 border-t border-slate-200 pt-3 text-xs text-slate-600">
+          <div className="space-y-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="tabular-nums">
-                Menampilkan <strong className="font-medium text-slate-900">{visibleProducts.length}</strong> dari{" "}
-                <strong className="font-medium text-slate-900">{analytics.productPerformance.length}</strong> produk
+                Menampilkan <strong className="font-medium text-foreground">{visibleProducts.length}</strong> dari{" "}
+                <strong className="font-medium text-foreground">{analytics.productPerformance.length}</strong> produk
                 katalog
               </span>
-              <span className="font-medium tabular-nums text-slate-900">
+              <span className="font-medium tabular-nums text-foreground">
                 Akumulasi Penjualan Produk: {formatCurrency(analytics.summary.productSalesTotal)}
               </span>
             </div>
             {analytics.summary.totalSales !== analytics.summary.productSalesTotal && (
-              <p className="text-right text-xs font-normal tabular-nums text-slate-600">
+              <p className="text-right text-xs font-normal tabular-nums text-muted-foreground">
                 Rekonsiliasi transaksi terbayar: Produk{" "}
                 {formatCurrency(analytics.summary.productSalesTotal)} + Ongkir{" "}
                 {formatCurrency(analytics.summary.totalShippingFee)} + Biaya layanan{" "}
@@ -871,9 +848,9 @@ export default function LaporanPage() {
       <section aria-labelledby="category-perf-heading">
         <SectionCard
           title="Performa Kategori"
-          description="Total unit terjual, nilai penjualan, dan kontribusi setiap kategori."
+          description="Unit terjual, nilai penjualan, dan kontribusi per kategori."
           headerAction={
-            <span className="text-xs font-medium tabular-nums text-slate-800">
+            <span className="text-xs font-medium tabular-nums text-muted-foreground">
               {analytics.categoryPerformance.length} kategori
             </span>
           }
@@ -887,15 +864,14 @@ export default function LaporanPage() {
             sortDirection={categorySortDir}
             onSort={handleSortCategory}
             emptyMessage="Belum ada data kategori."
-            striped
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
             <span className="tabular-nums">
-              Total <strong className="font-medium text-slate-900">{analytics.summary.totalUnitsSold}</strong>{" "}
+              Total <strong className="font-medium text-foreground">{analytics.summary.totalUnitsSold}</strong>{" "}
               unit terjual
             </span>
-            <span className="font-medium tabular-nums text-slate-900">
+            <span className="font-medium tabular-nums text-foreground">
               Total Kontribusi: {analytics.summary.productSalesTotal > 0 ? "100%" : "0%"} (
               {formatCurrency(analytics.summary.productSalesTotal)})
             </span>
@@ -907,7 +883,7 @@ export default function LaporanPage() {
       <section aria-labelledby="report-orders-heading">
         <SectionCard
           title="Daftar Pesanan pada Periode Laporan"
-          description="Telusuri detail pesanan dan produk yang membentuk metrik laporan pada filter aktif."
+          description="Rincian pesanan yang membentuk metrik laporan pada filter aktif."
           headerAction={
             selectedStatusFilter !== "Semua" ? (
               <button
@@ -916,7 +892,7 @@ export default function LaporanPage() {
                   setSelectedStatusFilter("Semua");
                   setOrderPage(1);
                 }}
-                className="text-xs font-medium text-blue-700 hover:underline"
+                className="text-xs font-medium text-foreground underline-offset-4 hover:underline"
               >
                 Tampilkan Semua Status
               </button>
@@ -925,13 +901,13 @@ export default function LaporanPage() {
           contentClassName="space-y-4"
         >
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="font-medium text-slate-700">Filter Status Pesanan:</span>
+            <span className="font-medium text-muted-foreground">Status:</span>
             <button
               type="button"
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                 selectedStatusFilter === "Semua"
-                  ? "border-blue-300 bg-blue-50 font-medium text-blue-800"
-                  : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-background text-foreground hover:bg-accent"
               }`}
               onClick={() => {
                 setSelectedStatusFilter("Semua");
@@ -939,41 +915,28 @@ export default function LaporanPage() {
               }}
             >
               <span>Semua Status</span>
-              <strong className="font-medium tabular-nums">
-                {analytics.summary.totalOrders}
-              </strong>
+              <span className="tabular-nums opacity-80">{analytics.summary.totalOrders}</span>
             </button>
             {ALL_ORDER_STATUSES.map((status) => {
               const count =
                 analytics.statusDistribution.find((row) => row.status === status)?.count ?? 0;
-              const dotColor =
-                status === "Selesai"
-                  ? "bg-emerald-600"
-                  : status === "Menunggu Pembayaran"
-                    ? "bg-amber-600"
-                    : status === "Menunggu Pengiriman"
-                      ? "bg-blue-600"
-                      : status === "Sedang Dikirim"
-                        ? "bg-purple-600"
-                        : "bg-rose-600";
 
               return (
                 <button
                   key={status}
                   type="button"
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                     selectedStatusFilter === status
-                      ? "border-blue-300 bg-blue-50 font-medium text-blue-800"
-                      : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-background text-foreground hover:bg-accent"
                   }`}
                   onClick={() => {
                     setSelectedStatusFilter(status);
                     setOrderPage(1);
                   }}
                 >
-                  <span className={`size-1.5 rounded-full ${dotColor}`} />
                   <span>{status}</span>
-                  <strong className="font-medium tabular-nums">{count}</strong>
+                  <span className="tabular-nums opacity-80">{count}</span>
                 </button>
               );
             })}
@@ -983,15 +946,14 @@ export default function LaporanPage() {
             <DebouncedSearchInput
               key={`order-${searchResetKey}`}
               initialValue={orderSearch}
-              placeholder="Cari nomor pesanan, pembeli, atau judul produk..."
+              placeholder="Cari pesanan, pembeli, atau judul..."
               onDebouncedChange={(val) => {
                 setOrderSearch(val);
                 setOrderPage(1);
               }}
-              containerClassName="w-80 lg:w-96"
-              className="h-9 text-xs"
+              containerClassName="w-72 lg:w-80"
             />
-            <span className="text-xs font-medium tabular-nums text-slate-700">
+            <span className="text-xs font-medium tabular-nums text-muted-foreground">
               {filteredOrderRecords.length} pesanan sesuai filter
             </span>
           </div>
@@ -1004,7 +966,7 @@ export default function LaporanPage() {
             sortDirection={orderSortDir}
             onSort={handleSortOrder}
             emptyMessage="Tidak ada pesanan pada filter ini. Sesuaikan periode, pencarian, atau filter status."
-            striped
+            className="[&_th]:px-2 [&_td]:px-2"
           />
 
           <AdminPagination
@@ -1022,29 +984,29 @@ export default function LaporanPage() {
       {/* Modal Detail Performa Produk */}
       {selectedProductModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
           role="presentation"
           onClick={() => setSelectedProductModal(null)}
         >
           <div
-            className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-xl bg-white p-6 shadow-2xl"
+            className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-lg border border-border bg-card p-6 text-card-foreground shadow-lg"
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between border-b border-slate-200 pb-3">
+            <div className="flex items-start justify-between border-b border-border pb-3">
               <div>
-                <h3 className="text-base font-medium text-slate-900">
+                <h3 className="text-lg font-semibold text-foreground">
                   Detail Performa &amp; Informasi Produk
                 </h3>
-                <p className="text-xs text-slate-600">
-                  Ringkasan produk berdasarkan pesanan pada periode {dateRangeLabel}.
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Periode {dateRangeLabel}.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedProductModal(null)}
-                className="rounded-md p-1 text-lg leading-none text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                className="rounded-md p-1 text-lg leading-none text-muted-foreground hover:bg-accent hover:text-foreground"
                 aria-label="Tutup detail produk"
               >
                 ✕
@@ -1052,8 +1014,8 @@ export default function LaporanPage() {
             </div>
 
             <div className="space-y-4 text-xs">
-              <div className="flex gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <div className="relative size-16 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-white">
+              <div className="flex gap-3 rounded-lg border border-border bg-muted/30 p-3">
+                <div className="relative size-16 shrink-0 overflow-hidden rounded border border-border bg-background">
                   <BookCover
                     src={selectedProductModal.cover}
                     alt={selectedProductModal.title}
@@ -1068,29 +1030,29 @@ export default function LaporanPage() {
                     domain="product"
                     showDot={false}
                   />
-                  <p className="line-clamp-2 text-sm font-medium text-slate-900">
+                  <p className="line-clamp-2 text-sm font-medium text-foreground">
                     {selectedProductModal.title}
                   </p>
-                  <div className="grid grid-cols-2 gap-x-3 gap-y-1 pt-1 text-xs text-slate-600">
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-1 pt-1 text-xs text-muted-foreground">
                     <div>
                       Kategori:{" "}
-                      <strong className="text-slate-900">{selectedProductModal.category}</strong>
+                      <strong className="font-medium text-foreground">{selectedProductModal.category}</strong>
                     </div>
                     <div>
                       ISBN:{" "}
-                      <strong className="tabular-nums text-slate-900">
+                      <strong className="font-medium tabular-nums text-foreground">
                         {selectedProductModal.isbn}
                       </strong>
                     </div>
                     <div>
                       Harga:{" "}
-                      <strong className="tabular-nums text-slate-900">
+                      <strong className="font-medium tabular-nums text-foreground">
                         {formatCurrency(selectedProductModal.unitPrice)}
                       </strong>
                     </div>
                     <div>
                       Tahun:{" "}
-                      <strong className="tabular-nums text-slate-900">
+                      <strong className="font-medium tabular-nums text-foreground">
                         {selectedCatalogProduct?.publicationYear ?? "—"}
                       </strong>
                     </div>
@@ -1099,32 +1061,32 @@ export default function LaporanPage() {
               </div>
 
               <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-lg border border-slate-200 p-2.5">
-                  <div className="text-xs text-slate-600">Unit Terjual</div>
-                  <div className="mt-0.5 text-base font-medium tabular-nums text-slate-900">
+                <div className="rounded-lg border border-border p-3">
+                  <div className="text-xs text-muted-foreground">Unit Terjual</div>
+                  <div className="mt-1 text-base font-bold tabular-nums text-foreground">
                     {selectedProductModal.unitsSold} unit
                   </div>
                 </div>
-                <div className="rounded-lg border border-slate-200 p-2.5">
-                  <div className="text-xs text-slate-600">Total Penjualan</div>
-                  <div className="mt-0.5 text-base font-medium tabular-nums text-slate-900">
+                <div className="rounded-lg border border-border p-3">
+                  <div className="text-xs text-muted-foreground">Total Penjualan</div>
+                  <div className="mt-1 text-base font-bold tabular-nums text-foreground">
                     {formatCurrency(selectedProductModal.totalSales)}
                   </div>
                 </div>
-                <div className="rounded-lg border border-slate-200 p-2.5">
-                  <div className="text-xs text-slate-600">Kontribusi</div>
-                  <div className="mt-0.5 text-base font-medium tabular-nums text-blue-700">
+                <div className="rounded-lg border border-border p-3">
+                  <div className="text-xs text-muted-foreground">Kontribusi</div>
+                  <div className="mt-1 text-base font-bold tabular-nums text-foreground">
                     {formatPctId(selectedProductModal.contributionPct)}
                   </div>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <h4 className="font-medium text-slate-900">
+                <h4 className="text-sm font-medium text-foreground">
                   Pesanan yang Memuat Produk Ini ({selectedProductOrders.length})
                 </h4>
                 {selectedProductOrders.length > 0 ? (
-                  <div className="max-h-48 divide-y divide-slate-200 overflow-y-auto rounded-lg border border-slate-200">
+                  <div className="max-h-48 divide-y divide-border overflow-y-auto rounded-lg border border-border">
                     {selectedProductOrders.map((rec) => {
                       const item = rec.order.items.find(
                         (it) => it.title.toLowerCase() === selectedProductModal.title.toLowerCase()
@@ -1134,25 +1096,25 @@ export default function LaporanPage() {
                       return (
                         <div key={rec.order.id} className="flex items-center justify-between p-2.5">
                           <div>
-                            <strong className="font-mono font-medium text-slate-900">
-                              {rec.order.id}
+                            <strong className="font-mono font-medium text-foreground">
+                              {rec.order.orderNumber || rec.order.id}
                             </strong>
-                            <p className="text-xs text-slate-600">
+                            <p className="text-xs text-muted-foreground">
                               {rec.order.buyer.name} • {formatOrderDate(rec.basisTimestamp)} WIB
                             </p>
                           </div>
                           <div className="flex items-center gap-3 text-right">
                             <div>
-                              <p className="font-medium tabular-nums text-slate-900">
+                              <p className="font-medium tabular-nums text-foreground">
                                 {formatCurrency(sub)}
                               </p>
-                              <span className="text-xs tabular-nums text-slate-600">
+                              <span className="text-xs tabular-nums text-muted-foreground">
                                 {qty} unit
                               </span>
                             </div>
                             <Link
                               href={`/admin/orders/${rec.order.orderNumber || rec.order.id}?from=reports`}
-                              className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                              className="inline-flex h-8 items-center rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
                             >
                               Detail
                             </Link>
@@ -1162,29 +1124,27 @@ export default function LaporanPage() {
                     })}
                   </div>
                 ) : (
-                  <div className="py-6 text-center text-xs text-slate-600">
+                  <div className="py-6 text-center text-xs text-muted-foreground">
                     Belum ada pesanan untuk produk ini pada periode yang dipilih.
                   </div>
                 )}
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-200 pt-3">
+            <div className="flex items-center justify-between border-t border-border pt-3">
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
                 onClick={() => setSelectedProductModal(null)}
-                className="border-slate-300 text-xs font-medium text-slate-700"
               >
                 Tutup
               </Button>
               {selectedProductModal.productId !== null && (
                 <Link
                   href={`/admin/products/${selectedCatalogProduct?.slug || selectedProductModal.productId}/edit`}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-blue-600 px-3 text-xs font-medium text-white transition-colors hover:bg-blue-700"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
                 >
-                  <ExternalLink className="size-3.5" />
+                  <ExternalLink className="size-4" />
                   Lihat di Kelola Produk
                 </Link>
               )}

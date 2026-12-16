@@ -73,13 +73,13 @@ export function DatePicker({
       <PopoverTrigger
         disabled={disabled}
         className={cn(
-          "inline-flex h-10 w-40 items-center justify-between gap-2 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 shadow-xs transition-colors outline-none hover:border-slate-400 focus-visible:border-blue-500 focus-visible:ring-3 focus-visible:ring-blue-500/20 disabled:cursor-not-allowed disabled:opacity-50",
-          !selectedDate && "font-normal text-slate-500",
+          "inline-flex h-9 w-40 items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-sm font-normal text-foreground shadow-xs transition-colors outline-none hover:bg-accent/40 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:hover:bg-input/50",
+          !selectedDate && "text-muted-foreground",
           className
         )}
       >
         <span className="flex min-w-0 items-center gap-2 truncate tabular-nums">
-          <CalendarIcon className="size-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+          <CalendarIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span className="truncate">
             {selectedDate
               ? format(selectedDate, "dd MMM yyyy", { locale: idLocale })
@@ -104,7 +104,7 @@ export function DatePicker({
                 setOpen(false)
               }
             }}
-            className="rounded p-0.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <X className="size-3" />
           </span>
@@ -124,7 +124,7 @@ export function DatePicker({
             setOpen(false)
           }}
         />
-        <div className="flex items-center justify-between border-t border-slate-200 px-3 py-2">
+        <div className="flex items-center justify-between border-t border-border px-3 py-2">
           <Button
             type="button"
             variant="ghost"
@@ -136,7 +136,7 @@ export function DatePicker({
                 setOpen(false)
               }
             }}
-            className="h-7 px-2 text-xs font-medium text-blue-700 hover:bg-blue-50 hover:text-blue-800"
+            className="h-7 px-2 text-xs font-medium text-foreground hover:bg-accent"
           >
             Hari ini
           </Button>
@@ -149,7 +149,7 @@ export function DatePicker({
                 onChange("")
                 setOpen(false)
               }}
-              className="h-7 px-2 text-xs font-medium text-slate-600 hover:text-slate-900"
+              className="h-7 px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
             >
               Reset
             </Button>

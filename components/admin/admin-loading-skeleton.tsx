@@ -37,13 +37,13 @@ export function AdminContentSkeleton({ path = "/admin" }: { path?: string }) {
           {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
-              className="rounded-xl border border-slate-200/80 bg-white p-5 space-y-3"
+              className="space-y-3 rounded-xl border border-border bg-card p-6"
             >
               <div className="flex items-center justify-between">
-                <Skeleton className="h-3.5 w-24" />
-                <Skeleton className="size-8 rounded-lg" />
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="size-4 rounded" />
               </div>
-              <Skeleton className="h-7 w-20" />
+              <Skeleton className="h-7 w-28" />
               <Skeleton className="h-3 w-32" />
             </div>
           ))}
@@ -53,7 +53,7 @@ export function AdminContentSkeleton({ path = "/admin" }: { path?: string }) {
           {Array.from({ length: 2 }).map((_, i) => (
             <div
               key={i}
-              className="rounded-xl border border-slate-200/80 bg-white p-5 space-y-4"
+              className="space-y-4 rounded-xl border border-border bg-card p-6"
             >
               <div className="space-y-1.5">
                 <Skeleton className="h-4 w-36" />
@@ -64,7 +64,7 @@ export function AdminContentSkeleton({ path = "/admin" }: { path?: string }) {
           ))}
         </div>
 
-        <div className="rounded-xl border border-slate-200/80 bg-white p-5 space-y-4">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-6">
           <Skeleton className="h-4 w-40" />
           <div className="space-y-3">
             {Array.from({ length: 4 }).map((_, i) => (
@@ -72,7 +72,7 @@ export function AdminContentSkeleton({ path = "/admin" }: { path?: string }) {
                 <Skeleton className="h-4 w-1/4" />
                 <Skeleton className="h-4 w-1/3" />
                 <Skeleton className="h-4 w-20" />
-                <Skeleton className="h-6 w-24 rounded-full" />
+                <Skeleton className="h-5 w-24 rounded-md" />
               </div>
             ))}
           </div>
@@ -92,16 +92,16 @@ export function AdminContentSkeleton({ path = "/admin" }: { path?: string }) {
           <Skeleton className="h-9 w-28 rounded-md" />
         </div>
 
-        <div className="rounded-xl border border-slate-200/80 bg-white p-6 space-y-6">
-          <div className="space-y-2 border-b border-slate-100 pb-4">
+        <div className="space-y-6 rounded-xl border border-border bg-card p-6">
+          <div className="space-y-2 border-b border-border pb-4">
             <Skeleton className="h-5 w-40" />
             <Skeleton className="h-3.5 w-64" />
           </div>
-          <div className="space-y-5 max-w-2xl">
+          <div className="max-w-2xl space-y-5">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="space-y-2">
                 <Skeleton className="h-3.5 w-28" />
-                <Skeleton className="h-10 w-full rounded-md" />
+                <Skeleton className="h-9 w-full rounded-md" />
               </div>
             ))}
             <div className="space-y-2">
@@ -122,8 +122,8 @@ export function AdminContentSkeleton({ path = "/admin" }: { path?: string }) {
           <Skeleton className="h-9 w-32 rounded-md" />
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
-          <div className="rounded-xl border border-slate-200/80 bg-white p-6 space-y-5">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]">
+          <div className="space-y-5 rounded-xl border border-border bg-card p-6">
             <Skeleton className="h-5 w-40" />
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="space-y-1.5">
@@ -132,7 +132,7 @@ export function AdminContentSkeleton({ path = "/admin" }: { path?: string }) {
               </div>
             ))}
           </div>
-          <div className="rounded-xl border border-slate-200/80 bg-white p-6 space-y-4">
+          <div className="space-y-4 rounded-xl border border-border bg-card p-6">
             <Skeleton className="h-5 w-36" />
             {Array.from({ length: 3 }).map((_, i) => (
               <Skeleton key={i} className="h-14 w-full rounded-lg" />
@@ -153,33 +153,33 @@ export function AdminContentSkeleton({ path = "/admin" }: { path?: string }) {
         <Skeleton className="h-9 w-32 rounded-md" />
       </div>
 
-      <div className="rounded-xl border border-slate-200/80 bg-white p-5 sm:p-6 space-y-6">
+      <div className="space-y-5 rounded-xl border border-border bg-card p-6">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <Skeleton className="h-10 w-full max-w-sm rounded-md" />
-          <div className="flex items-center gap-3">
-            <Skeleton className="h-9 w-36 rounded-md" />
+          <Skeleton className="h-9 w-full max-w-sm rounded-md" />
+          <div className="flex items-center gap-2">
             <Skeleton className="h-9 w-32 rounded-md" />
+            <Skeleton className="h-9 w-28 rounded-md" />
           </div>
         </div>
 
-        <div className="space-y-4">
-          <div className="grid grid-cols-5 gap-4 border-b border-slate-100 pb-3">
-            <Skeleton className="h-3 w-24" />
-            <Skeleton className="h-3 w-28" />
-            <Skeleton className="h-3 w-20" />
-            <Skeleton className="h-3 w-24" />
-            <Skeleton className="ml-auto h-3 w-14" />
+        <div className="space-y-3 rounded-lg border border-border p-4">
+          <div className="grid grid-cols-5 gap-4 border-b border-border pb-3">
+            <Skeleton className="h-3.5 w-24" />
+            <Skeleton className="h-3.5 w-28" />
+            <Skeleton className="h-3.5 w-20" />
+            <Skeleton className="h-3.5 w-24" />
+            <Skeleton className="ml-auto h-3.5 w-14" />
           </div>
 
           {Array.from({ length: 5 }).map((_, i) => (
             <div
               key={i}
-              className="grid grid-cols-5 items-center gap-4 border-b border-slate-100 py-3 last:border-b-0"
+              className="grid grid-cols-5 items-center gap-4 border-b border-border py-2.5 last:border-b-0"
             >
               <Skeleton className="h-4 w-28" />
               <Skeleton className="h-4 w-44 max-w-full" />
               <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-6 w-24 rounded-full" />
+              <Skeleton className="h-5 w-24 rounded-md" />
               <div className="ml-auto flex gap-2">
                 <Skeleton className="h-8 w-20 rounded-md" />
               </div>
@@ -187,7 +187,7 @@ export function AdminContentSkeleton({ path = "/admin" }: { path?: string }) {
           ))}
         </div>
 
-        <div className="flex items-center justify-between border-t border-slate-100 pt-4">
+        <div className="flex items-center justify-between pt-1">
           <Skeleton className="h-3.5 w-36" />
           <div className="flex items-center gap-2">
             <Skeleton className="h-8 w-24 rounded-md" />
@@ -202,45 +202,43 @@ export function AdminContentSkeleton({ path = "/admin" }: { path?: string }) {
 
 export function AdminShellSkeleton({ path = "/admin" }: { path?: string }) {
   return (
-    <div className="flex min-h-screen bg-[#f8fafc]">
-      <aside className="hidden md:flex h-screen w-64 shrink-0 flex-col border-r border-slate-200/80 bg-white">
-        <div className="flex h-16 items-center justify-between border-b border-slate-100 px-5">
-          <div className="flex items-center gap-3">
-            <Skeleton className="size-9 rounded-lg" />
-            <div className="space-y-1.5">
-              <Skeleton className="h-3.5 w-24" />
-              <Skeleton className="h-3 w-28" />
-            </div>
+    <div className="min-h-screen bg-sidebar">
+      <aside className="fixed inset-y-0 left-0 hidden h-screen w-64 flex-col p-2 md:flex">
+        <div className="flex h-14 items-center gap-2 px-2">
+          <Skeleton className="size-8 rounded-lg" />
+          <div className="space-y-1.5">
+            <Skeleton className="h-3.5 w-24" />
+            <Skeleton className="h-3 w-20" />
           </div>
-          <Skeleton className="size-6 rounded-md" />
         </div>
 
-        <div className="flex-1 space-y-2 px-3 py-4">
+        <div className="flex-1 space-y-2 px-2 py-4">
           {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-9 w-full rounded-lg" />
+            <Skeleton key={i} className="h-8 w-full rounded-md" />
           ))}
         </div>
 
-        <div className="border-t border-slate-100 p-3 space-y-2">
-          <div className="flex items-center gap-2.5 p-2">
+        <div className="space-y-2 border-t border-sidebar-border p-2">
+          <div className="flex items-center gap-2.5 p-1">
             <Skeleton className="size-8 rounded-full" />
-            <div className="space-y-1.5 flex-1">
+            <div className="flex-1 space-y-1.5">
               <Skeleton className="h-3 w-24" />
               <Skeleton className="h-2.5 w-32" />
             </div>
           </div>
-          <Skeleton className="h-8 w-full rounded-lg" />
-          <Skeleton className="h-8 w-full rounded-lg" />
+          <Skeleton className="h-8 w-full rounded-md" />
         </div>
       </aside>
 
-      <div className="flex flex-1 flex-col overflow-hidden">
-        <header className="flex h-16 shrink-0 items-center border-b border-slate-200/80 bg-white px-6 sm:px-8">
-          <Skeleton className="h-4 w-48" />
-        </header>
-        <main className="flex-1 overflow-y-auto p-6 sm:p-8">
-          <AdminContentSkeleton path={path} />
-        </main>
+      <div className="min-h-screen py-2 pr-2 md:pl-64">
+        <div className="flex min-h-[calc(100vh-1rem)] flex-col rounded-xl border border-border bg-background shadow-xs">
+          <header className="flex h-14 shrink-0 items-center border-b border-border px-6">
+            <Skeleton className="h-4 w-48" />
+          </header>
+          <main className="flex-1 p-6">
+            <AdminContentSkeleton path={path} />
+          </main>
+        </div>
       </div>
     </div>
   );
