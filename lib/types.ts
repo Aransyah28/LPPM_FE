@@ -85,6 +85,10 @@ export interface Book {
     ukuran: string;
     url: string;
   } | null;
+  discount?: {
+    originalPrice: number;
+    discountLabel: string;
+  } | null;
 }
 
 export interface CartItem {

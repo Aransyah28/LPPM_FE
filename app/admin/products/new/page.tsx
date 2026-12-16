@@ -68,13 +68,18 @@ function BuatProdukInner({
           url: prefillPreviewAsset.url,
         }
       : null,
+    discount: null,
   };
 
   const handleCreate = async (payload: ProductFormSubmitPayload) => {
+    const { originalPrice, discountLabel, ...restPayload } = payload;
     const result = await addBook({
-      ...payload,
+      ...restPayload,
       status: "published",
       submissionId: submissionId ?? undefined,
+      ...(typeof originalPrice === "number" && discountLabel
+        ? { originalPrice, discountLabel }
+        : {}),
     });
     if (!result.ok) {
       toast.error(result.message);

@@ -8,6 +8,7 @@ import { AdminDataTable, type AdminTableColumn } from "@/components/admin/admin-
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminPagination } from "@/components/admin/admin-pagination";
 import { BookCover } from "@/components/admin/book-cover";
+import { BookPriceCell } from "@/components/admin/book-price-cell";
 import { DebouncedSearchInput } from "@/components/admin/debounced-search-input";
 import { ProductFilterDialog } from "@/components/admin/product-filter-dialog";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatAuthors, formatRupiah, parseFlexibleDate } from "@/lib/format";
+import { formatAuthors, parseFlexibleDate } from "@/lib/format";
 import type { Book } from "@/lib/types";
 import { setProductStatus, updateBook, useAdminStore } from "@/stores/admin-store";
 
@@ -228,7 +229,7 @@ export default function DraftProdukPage() {
       sortKey: "harga",
       numeric: true,
       cellClassName: "whitespace-nowrap font-normal text-foreground",
-      render: (book) => formatRupiah(book.harga),
+      render: (book) => <BookPriceCell price={book.harga} discount={book.discount} />,
     },
     {
       key: "stok",

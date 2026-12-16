@@ -2,21 +2,32 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Filter, Plus, RotateCcw } from "lucide-react";
+import { Filter, Percent, Plus, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
 import { AdminDataTable, type AdminTableColumn } from "@/components/admin/admin-data-table";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminPagination } from "@/components/admin/admin-pagination";
 import { BookCover } from "@/components/admin/book-cover";
+import { BookPriceCell } from "@/components/admin/book-price-cell";
 import { DebouncedSearchInput } from "@/components/admin/debounced-search-input";
 import { ProductFilterDialog } from "@/components/admin/product-filter-dialog";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { SectionCard } from "@/components/ui/section-card";
-import { formatAuthors, formatRupiah, parseFlexibleDate } from "@/lib/format";
+import { formatAuthors, parseFlexibleDate } from "@/lib/format";
 import type { Book, ProductStatus } from "@/lib/types";
-import { setProductStatus, useAdminStore } from "@/stores/admin-store";
+import { bulkDiscountBooks, setProductStatus, useAdminStore } from "@/stores/admin-store";
 
 type ProductSortField = "judul" | "kategori" | "harga" | "stok" | "status" | "terakhirDiubah";
 
@@ -30,7 +41,7 @@ export default function KelolaProdukPage() {
   const books = useAdminStore((state) => state.books);
   const categories = useAdminStore((state) => state.categories);
 
-  const [activeTab, setActiveTab] = useState<"all" | "published" | "archived">("all");
+  const [activeTab, setActiveTab] = useState<"all" | "published" | "archived" | "discounted">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResetKey, setSearchResetKey] = useState(0);
   const [sortField, setSortField] = useState<ProductSortField>("judul");
@@ -50,6 +61,11 @@ export default function KelolaProdukPage() {
   const [appliedMinPrice, setAppliedMinPrice] = useState<number | null>(null);
   const [appliedMaxPrice, setAppliedMaxPrice] = useState<number | null>(null);
 
+  const [selectedBookIds, setSelectedBookIds] = useState<string[]>([]);
+  const [isBulkDiscountOpen, setIsBulkDiscountOpen] = useState(false);
+  const [bulkDiscountPercent, setBulkDiscountPercent] = useState("10");
+  const [isSubmittingBulkDiscount, setIsSubmittingBulkDiscount] = useState(false);
+
   const countPublished = useMemo(
     () => books.filter((b) => b.status === "published").length,
     [books]
@@ -62,6 +78,15 @@ export default function KelolaProdukPage() {
     () => books.filter((b) => b.status === "draft").length,
     [books]
   );
+  const countDiscounted = useMemo(
+    () =>
+      books.filter(
+        (b) =>
+          b.status !== "draft" &&
+          Boolean(b.discount && b.discount.originalPrice > b.harga)
+      ).length,
+    [books]
+  );
 
   const displayBooks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -71,6 +96,12 @@ export default function KelolaProdukPage() {
         if (book.status === "draft") return false;
         if (activeTab === "published" && book.status !== "published") return false;
         if (activeTab === "archived" && book.status !== "archived") return false;
+        if (
+          activeTab === "discounted" &&
+          !(book.discount && book.discount.originalPrice > book.harga)
+        ) {
+          return false;
+        }
 
         if (q) {
           const match =
@@ -134,6 +165,94 @@ export default function KelolaProdukPage() {
     safePage * pageSize
   );
 
+  const validSelectedBookIds = useMemo(() => {
+    const existingIds = new Set(books.filter((b) => b.status !== "draft").map((b) => b.id));
+    return selectedBookIds.filter((id) => existingIds.has(id));
+  }, [books, selectedBookIds]);
+
+  const selectedBookIdSet = useMemo(() => new Set(validSelectedBookIds), [validSelectedBookIds]);
+
+  const hasSelectedDiscount = useMemo(
+    () =>
+      books.some(
+        (book) =>
+          selectedBookIdSet.has(book.id) &&
+          Boolean(book.discount && book.discount.originalPrice > book.harga)
+      ),
+    [books, selectedBookIdSet]
+  );
+
+  const visibleBookIds = useMemo(() => paginatedBooks.map((b) => b.id), [paginatedBooks]);
+  const allVisibleSelected =
+    visibleBookIds.length > 0 && visibleBookIds.every((id) => selectedBookIdSet.has(id));
+  const someVisibleSelected =
+    visibleBookIds.some((id) => selectedBookIdSet.has(id)) && !allVisibleSelected;
+
+  const toggleBookSelection = (bookId: string, checked: boolean) => {
+    setSelectedBookIds((prev) =>
+      checked ? (prev.includes(bookId) ? prev : [...prev, bookId]) : prev.filter((id) => id !== bookId)
+    );
+  };
+
+  const toggleAllVisibleBooks = (checked: boolean) => {
+    setSelectedBookIds((prev) => {
+      if (checked) {
+        const merged = new Set([...prev, ...visibleBookIds]);
+        return [...merged];
+      }
+      const visibleSet = new Set(visibleBookIds);
+      return prev.filter((id) => !visibleSet.has(id));
+    });
+  };
+
+  const handleApplyBulkDiscount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSubmittingBulkDiscount || validSelectedBookIds.length === 0) return;
+
+    const pct = Number.parseInt(bulkDiscountPercent, 10);
+    if (!Number.isFinite(pct) || pct < 1 || pct > 99) {
+      toast.error("Persentase diskon harus antara 1% hingga 99%.");
+      return;
+    }
+
+    setIsSubmittingBulkDiscount(true);
+    try {
+      const res = await bulkDiscountBooks({
+        bookIds: validSelectedBookIds,
+        action: "apply",
+        discountPercent: pct,
+      });
+      if (!res.ok) {
+        toast.error(res.message);
+        return;
+      }
+      toast.success(res.message);
+      setIsBulkDiscountOpen(false);
+      setSelectedBookIds([]);
+    } finally {
+      setIsSubmittingBulkDiscount(false);
+    }
+  };
+
+  const handleRemoveBulkDiscount = async () => {
+    if (isSubmittingBulkDiscount || validSelectedBookIds.length === 0) return;
+    setIsSubmittingBulkDiscount(true);
+    try {
+      const res = await bulkDiscountBooks({
+        bookIds: validSelectedBookIds,
+        action: "remove",
+      });
+      if (!res.ok) {
+        toast.error(res.message);
+        return;
+      }
+      toast.success(res.message);
+      setSelectedBookIds([]);
+    } finally {
+      setIsSubmittingBulkDiscount(false);
+    }
+  };
+
   const handleToggleArchive = async (book: Book) => {
     if (book.status === "published") {
       const res = await setProductStatus(book.id, "archived");
@@ -168,6 +287,25 @@ export default function KelolaProdukPage() {
   const hasActiveFilter = Boolean(searchQuery.trim()) || activeFilterCount > 0;
 
   const columns: AdminTableColumn<Book>[] = [
+    {
+      key: "select",
+      header: (
+        <Checkbox
+          checked={allVisibleSelected ? true : someVisibleSelected ? "indeterminate" : false}
+          onCheckedChange={toggleAllVisibleBooks}
+          aria-label="Pilih semua produk pada halaman ini"
+        />
+      ),
+      headerClassName: "w-10",
+      cellClassName: "w-10",
+      render: (book) => (
+        <Checkbox
+          checked={selectedBookIdSet.has(book.id)}
+          onCheckedChange={(checked) => toggleBookSelection(book.id, checked)}
+          aria-label={`Pilih ${book.judul}`}
+        />
+      ),
+    },
     {
       key: "judul",
       header: "Produk",
@@ -211,7 +349,7 @@ export default function KelolaProdukPage() {
       sortKey: "harga",
       numeric: true,
       cellClassName: "whitespace-nowrap font-normal text-foreground",
-      render: (book) => formatRupiah(book.harga),
+      render: (book) => <BookPriceCell price={book.harga} discount={book.discount} />,
     },
     {
       key: "stok",
@@ -299,6 +437,7 @@ export default function KelolaProdukPage() {
               { key: "all" as const, label: "Semua Katalog", count: countPublished + countArchived },
               { key: "published" as const, label: "Published", count: countPublished },
               { key: "archived" as const, label: "Archived", count: countArchived },
+              { key: "discounted" as const, label: "Diskon", count: countDiscounted },
             ].map((tab) => {
               const isActive = activeTab === tab.key;
               return (
@@ -379,6 +518,47 @@ export default function KelolaProdukPage() {
           </div>
         </div>
 
+        {validSelectedBookIds.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-4 py-2.5">
+            <span className="text-sm font-medium tabular-nums text-foreground">
+              {validSelectedBookIds.length} produk dipilih
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  setBulkDiscountPercent("10");
+                  setIsBulkDiscountOpen(true);
+                }}
+              >
+                <Percent className="size-3.5" aria-hidden="true" />
+                <span>Tetapkan Diskon</span>
+              </Button>
+              {hasSelectedDiscount && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isSubmittingBulkDiscount}
+                  onClick={() => void handleRemoveBulkDiscount()}
+                >
+                  Hapus Diskon
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                onClick={() => setSelectedBookIds([])}
+              >
+                Batal Pilih
+              </Button>
+            </div>
+          </div>
+        )}
+
         <AdminDataTable
           columns={columns}
           data={paginatedBooks}
@@ -404,6 +584,57 @@ export default function KelolaProdukPage() {
           }}
         />
       </SectionCard>
+
+      {/* Modal Tetapkan Diskon Massal */}
+      <Dialog open={isBulkDiscountOpen} onOpenChange={setIsBulkDiscountOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Tetapkan Diskon Produk</DialogTitle>
+            <DialogDescription>
+              Diskon persentase akan diterapkan ke {validSelectedBookIds.length} produk terpilih berdasarkan harga normal masing-masing.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleApplyBulkDiscount} className="space-y-4 pt-1">
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-foreground">
+                Persentase Diskon (%) <span className="text-destructive">*</span>
+              </label>
+              <div className="relative">
+                <Input
+                  type="number"
+                  min={1}
+                  max={99}
+                  placeholder="Contoh: 15"
+                  value={bulkDiscountPercent}
+                  onChange={(e) => setBulkDiscountPercent(e.target.value)}
+                  className="pr-8 tabular-nums"
+                  required
+                />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted-foreground">
+                  %
+                </span>
+              </div>
+              <p className="text-xs font-normal text-muted-foreground">
+                Masukkan angka 1 sampai 99. Harga jual setelah diskon akan dihitung otomatis.
+              </p>
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsBulkDiscountOpen(false)}
+              >
+                Batal
+              </Button>
+              <Button type="submit" disabled={isSubmittingBulkDiscount}>
+                {isSubmittingBulkDiscount ? "Menyimpan..." : "Terapkan Diskon"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <ProductFilterDialog
         open={isFilterModalOpen}

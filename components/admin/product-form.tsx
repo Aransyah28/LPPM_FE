@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Download, ExternalLink, Eye, FileText, Plus, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, ExternalLink, Eye, FileText, Percent, Plus, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
@@ -45,6 +45,7 @@ export interface ProductFormInitialValues {
   daftarPenulis: string[];
   gambarProduk: string[];
   previewDokumen?: Book["previewDokumen"];
+  discount?: Book["discount"];
 }
 
 export interface ProductFormSubmitPayload {
@@ -65,6 +66,8 @@ export interface ProductFormSubmitPayload {
   daftarPenulis: string[];
   gambarProduk: string[];
   previewDokumen?: Book["previewDokumen"];
+  originalPrice?: number | null;
+  discountLabel?: string | null;
   coverUrl: string;
   terakhirDiubah: string;
 }
@@ -113,7 +116,24 @@ export function ProductForm({
   const [deskripsi, setDeskripsi] = useState(initialValues.deskripsi);
   const [isbn, setIsbn] = useState(initialValues.isbn);
   const [tahunTerbit, setTahunTerbit] = useState(initialValues.tahunTerbit);
+  const initialOriginalPrice = initialValues.discount?.originalPrice;
+  const initialHargaNum = Number(initialValues.harga || 0);
+  const hasInitialDiscount = Boolean(
+    initialOriginalPrice && initialOriginalPrice > initialHargaNum,
+  );
+  const initialDiscountPct =
+    hasInitialDiscount && initialOriginalPrice
+      ? Math.max(1, Math.min(99, Math.round(((initialOriginalPrice - initialHargaNum) / initialOriginalPrice) * 100)))
+      : 10;
+
   const [harga, setHarga] = useState(initialValues.harga);
+  const [discountEnabled, setDiscountEnabled] = useState(hasInitialDiscount);
+  const [originalPrice, setOriginalPrice] = useState(
+    hasInitialDiscount && initialOriginalPrice ? String(initialOriginalPrice) : "",
+  );
+  const [discountPercent, setDiscountPercent] = useState(
+    hasInitialDiscount ? String(initialDiscountPct) : "10",
+  );
   const [stok, setStok] = useState(initialValues.stok);
   const [status, setStatus] = useState<ProductStatus>(initialValues.status);
   const [berat, setBerat] = useState(initialValues.berat);
@@ -169,6 +189,87 @@ export function ProductForm({
       return;
     }
     setPenulisList((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const parsedSellingPrice = Number.parseInt(harga.replace(/\D/g, ""), 10) || 0;
+  const parsedOriginalPrice = Number.parseInt(originalPrice.replace(/\D/g, ""), 10) || 0;
+  const isDiscountPreviewValid =
+    discountEnabled && parsedOriginalPrice > parsedSellingPrice && parsedSellingPrice >= 0;
+  const computedDiscountPercent = isDiscountPreviewValid
+    ? Math.max(
+        1,
+        Math.min(
+          99,
+          Math.round(((parsedOriginalPrice - parsedSellingPrice) / parsedOriginalPrice) * 100),
+        ),
+      )
+    : Math.max(1, Math.min(99, Number.parseInt(discountPercent, 10) || 10));
+  const resolvedDiscountLabel = `Diskon ${computedDiscountPercent}%`;
+
+  const handleToggleDiscount = (nextEnabled: boolean) => {
+    clearError("originalPrice");
+    clearError("harga");
+
+    if (nextEnabled) {
+      const currentHarga = Number.parseInt(harga.replace(/\D/g, ""), 10) || 0;
+      const baseOriginal =
+        parsedOriginalPrice > 0 ? parsedOriginalPrice : currentHarga;
+      const pct = Math.max(1, Math.min(99, Number.parseInt(discountPercent, 10) || 10));
+
+      setDiscountEnabled(true);
+      setDiscountPercent(String(pct));
+
+      if (baseOriginal > 0) {
+        setOriginalPrice(String(baseOriginal));
+        const discountedHarga = Math.max(0, Math.round(baseOriginal * (1 - pct / 100)));
+        setHarga(String(discountedHarga));
+      }
+      return;
+    }
+
+    if (parsedOriginalPrice > 0 && parsedOriginalPrice > parsedSellingPrice) {
+      setHarga(String(parsedOriginalPrice));
+    }
+    setDiscountEnabled(false);
+  };
+
+  const handleOriginalPriceChange = (rawValue: string) => {
+    setOriginalPrice(rawValue);
+    clearError("originalPrice");
+
+    const nextOriginal = Number.parseInt(rawValue.replace(/\D/g, ""), 10) || 0;
+    const pct = Number.parseInt(discountPercent, 10);
+    if (nextOriginal > 0 && Number.isFinite(pct) && pct >= 1 && pct <= 99) {
+      setHarga(String(Math.max(0, Math.round(nextOriginal * (1 - pct / 100)))));
+      clearError("harga");
+    }
+  };
+
+  const handleDiscountPercentChange = (rawValue: string) => {
+    setDiscountPercent(rawValue);
+    const pct = Number.parseInt(rawValue.replace(/\D/g, ""), 10);
+    if (!Number.isFinite(pct)) return;
+
+    const clamped = Math.max(1, Math.min(99, pct));
+    if (parsedOriginalPrice > 0 && pct >= 1 && pct <= 99) {
+      setHarga(String(Math.max(0, Math.round(parsedOriginalPrice * (1 - clamped / 100)))));
+      clearError("harga");
+    }
+  };
+
+  const handleSellingPriceChange = (rawValue: string) => {
+    setHarga(rawValue);
+    clearError("harga");
+
+    if (!discountEnabled || parsedOriginalPrice <= 0) return;
+    const nextSelling = Number.parseInt(rawValue.replace(/\D/g, ""), 10);
+    if (Number.isFinite(nextSelling) && nextSelling >= 0 && nextSelling < parsedOriginalPrice) {
+      const pct = Math.max(
+        1,
+        Math.min(99, Math.round(((parsedOriginalPrice - nextSelling) / parsedOriginalPrice) * 100)),
+      );
+      setDiscountPercent(String(pct));
+    }
   };
 
   const handleUploadFiles = async (incoming: FileList | null) => {
@@ -271,6 +372,11 @@ export function ProductForm({
     if (!isbn.trim()) newErrors.isbn = true;
     if (!tahunTerbit.trim()) newErrors.tahunTerbit = true;
     if (!harga.trim()) newErrors.harga = true;
+    if (discountEnabled) {
+      const hargaCheck = Number.parseInt(harga.replace(/\D/g, ""), 10) || 0;
+      const origCheck = Number.parseInt(originalPrice.replace(/\D/g, ""), 10) || 0;
+      if (origCheck <= hargaCheck) newErrors.originalPrice = true;
+    }
     if (stok.trim() === "" || Number.isNaN(Number(stok)) || Number(stok) < 0) newErrors.stok = true;
     if (!berat.trim()) newErrors.berat = true;
     if (!panjang.trim()) newErrors.panjang = true;
@@ -323,6 +429,8 @@ export function ProductForm({
         daftarPenulis: filteredAuthors,
         gambarProduk: orderedImages,
         previewDokumen: previewDokumen ?? null,
+        originalPrice: discountEnabled ? parsedOriginalPrice : null,
+        discountLabel: discountEnabled ? resolvedDiscountLabel : null,
         coverUrl,
         terakhirDiubah: new Intl.DateTimeFormat("id-ID", {
           day: "2-digit",
@@ -432,7 +540,8 @@ export function ProductForm({
 
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-foreground">
-                  Harga <span className="text-destructive">*</span>
+                  {discountEnabled ? "Harga Jual Setelah Diskon" : "Harga"}{" "}
+                  <span className="text-destructive">*</span>
                 </label>
                 <div className="relative">
                   <span
@@ -444,12 +553,10 @@ export function ProductForm({
                   </span>
                   <Input
                     type="number"
+                    min={0}
                     placeholder="0"
                     value={harga}
-                    onChange={(e) => {
-                      setHarga(e.target.value);
-                      clearError("harga");
-                    }}
+                    onChange={(e) => handleSellingPriceChange(e.target.value)}
                     aria-invalid={Boolean(errors.harga)}
                     className="pl-9 tabular-nums"
                   />
@@ -466,6 +573,98 @@ export function ProductForm({
                   </p>
                 )}
               </div>
+            </div>
+
+            {/* Pengaturan Diskon Produk */}
+            <div className="rounded-lg border border-border bg-muted/20 p-4">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-start gap-2.5">
+                  <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
+                    <Percent className="size-4" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-medium text-foreground">Diskon Produk</p>
+                    <p className="text-xs font-normal leading-5 text-muted-foreground">
+                      Aktifkan harga promo dengan persentase potongan dari harga normal.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={discountEnabled}
+                  aria-label="Aktifkan diskon produk"
+                  onClick={() => handleToggleDiscount(!discountEnabled)}
+                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    discountEnabled ? "bg-primary" : "bg-input"
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none block size-4 rounded-full bg-background shadow-xs transition-transform ${
+                      discountEnabled ? "translate-x-4" : "translate-x-0.5"
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {discountEnabled && (
+                <div className="mt-4 border-t border-border pt-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-foreground">
+                        Harga Sebelum Diskon <span className="text-destructive">*</span>
+                      </label>
+                      <div className="relative">
+                        <span
+                          className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium ${
+                            originalPrice.trim() ? "text-foreground" : "text-muted-foreground"
+                          }`}
+                        >
+                          Rp
+                        </span>
+                        <Input
+                          type="number"
+                          min={0}
+                          placeholder="Contoh: 150000"
+                          value={originalPrice}
+                          onChange={(e) => handleOriginalPriceChange(e.target.value)}
+                          aria-invalid={Boolean(errors.originalPrice)}
+                          className="pl-9 tabular-nums"
+                        />
+                      </div>
+                      {errors.originalPrice && (
+                        <p className="text-xs font-medium text-destructive">
+                          Harus lebih besar dari harga jual setelah diskon.
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-foreground">
+                        Persentase Diskon (%)
+                      </label>
+                      <div className="relative">
+                        <Input
+                          type="number"
+                          min={1}
+                          max={99}
+                          placeholder="10"
+                          value={discountPercent}
+                          onChange={(e) => handleDiscountPercentChange(e.target.value)}
+                          className="pr-8 tabular-nums"
+                        />
+                        <span
+                          className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium ${
+                            discountPercent.trim() ? "text-foreground" : "text-muted-foreground"
+                          }`}
+                        >
+                          %
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="space-y-1.5">

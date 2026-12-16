@@ -161,7 +161,12 @@ export async function updateSubmissionStatus(id: string, status: PublishSubmissi
 export const changeAdminPassword = (currentPassword: string, newPassword: string) =>
   adminRequest("/profile/password", "PATCH", { currentPassword, newPassword });
 
-async function saveBook(path: string, method: string, body: Partial<Book>) {
+type BookMutationPayload = Partial<Book> & {
+  originalPrice?: number | null;
+  discountLabel?: string | null;
+};
+
+async function saveBook(path: string, method: string, body: BookMutationPayload) {
   const res = await adminRequest<Book>(path, method, body);
   if (res.ok && "data" in res && res.data) {
     const saved = res.data;
@@ -172,9 +177,28 @@ async function saveBook(path: string, method: string, body: Partial<Book>) {
   }
   return res;
 }
-export const addBook = (book: Omit<Book, "id">) => saveBook("/admin/books", "POST", book);
-export const updateBook = (id: string, updates: Partial<Book>) => saveBook("/admin/books/" + id, "PATCH", updates);
+export const addBook = (
+  book: Omit<Book, "id"> & { originalPrice?: number; discountLabel?: string },
+) => saveBook("/admin/books", "POST", book);
+export const updateBook = (id: string, updates: BookMutationPayload) =>
+  saveBook("/admin/books/" + id, "PATCH", updates);
 export const setProductStatus = (id: string, status: Book["status"]) => saveBook("/admin/books/" + id + "/status", "PATCH", {status});
+
+export async function bulkDiscountBooks(payload: {
+  bookIds: string[];
+  action: "apply" | "remove";
+  discountPercent?: number;
+}) {
+  const res = await adminRequest<Book[]>("/admin/books/bulk-discount", "PATCH", payload);
+  if (res.ok && "data" in res && Array.isArray(res.data)) {
+    const updatedMap = new Map(res.data.map((item) => [item.id, item]));
+    useAdminStore.setState((prev) => ({
+      books: prev.books.map((book) => updatedMap.get(book.id) ?? book),
+      fetchedAt: { ...prev.fetchedAt, books: Date.now() },
+    }));
+  }
+  return res;
+}
 
 export async function uploadAdminProductImages(files: File[]) {
   if (files.length === 0) {
@@ -248,6 +272,22 @@ async function saveCategory(id: string | null, method: string, body?: Omit<Categ
 export const addCategory = (data: Omit<Category,"id">) => saveCategory(null, "POST", data);
 export const updateCategory = (id: string, data: Omit<Category,"id">) => saveCategory(id, "PATCH", data);
 export const deleteCategory = (id: string) => saveCategory(id, "DELETE");
+
+export async function bulkDeleteCategories(ids: string[]) {
+  const res = await adminRequest<{ deletedIds: string[] }>(
+    "/admin/categories/bulk-delete",
+    "POST",
+    { ids },
+  );
+  if (res.ok && "data" in res && Array.isArray(res.data?.deletedIds)) {
+    const deletedSet = new Set(res.data.deletedIds);
+    useAdminStore.setState((prev) => ({
+      categories: prev.categories.filter((category) => !deletedSet.has(category.id)),
+      fetchedAt: { ...prev.fetchedAt, categories: Date.now() },
+    }));
+  }
+  return res;
+}
 
 export interface AdminSubmissionStreamEvent {
   id: string;

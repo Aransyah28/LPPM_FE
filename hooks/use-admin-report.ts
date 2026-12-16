@@ -41,7 +41,7 @@ export function useAdminReport() {
     orders: orders.map(toReportOrder),
     categories: categories.map(c => ({id:c.id, name:c.nama, description:c.deskripsi})),
     products: books.map((b): ReportCatalogProduct => ({id:b.id, slug:b.slug, title:b.judul, author: formatAuthors(b.daftarPenulis, b.penulis), category:b.kategori,
-      isbn:b.isbn || "—", publicationYear:Number(b.tahunTerbit), price:b.harga, updated:b.updatedAt?.slice(0,10),
+      isbn:b.isbn || "—", publicationYear:Number(b.tahunTerbit), price:b.harga, discount:b.discount ?? null, updated:b.updatedAt?.slice(0,10),
       cover:b.coverUrl, weight:b.berat, length:b.panjang, width:b.lebar, height:b.tinggi,
       status: b.status === "published" ? "Published" : b.status === "draft" ? "Draft" : "Archived"})),
   }), [books, categories, orders]);

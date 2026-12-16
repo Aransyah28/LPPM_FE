@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, RotateCcw } from "lucide-react";
+import { CheckSquare, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { AdminDataTable, type AdminTableColumn } from "@/components/admin/admin-data-table";
@@ -19,6 +19,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -32,6 +33,7 @@ import { SectionCard } from "@/components/ui/section-card";
 import type { Category } from "@/lib/types";
 import {
   addCategory,
+  bulkDeleteCategories,
   deleteCategory,
   updateCategory,
   useAdminStore,
@@ -54,6 +56,10 @@ export default function KelolaKategoriPage() {
   const [namaKategori, setNamaKategori] = useState("");
   const [deskripsiKategori, setDeskripsiKategori] = useState("");
   const [deletingCategory, setDeletingCategory] = useState<Category | null>(null);
+  const [isSelectMode, setIsSelectMode] = useState(false);
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
+  const [isBulkDeleteConfirmOpen, setIsBulkDeleteConfirmOpen] = useState(false);
+  const [isSubmittingBulkDelete, setIsSubmittingBulkDelete] = useState(false);
 
   const filteredCategories = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -79,6 +85,70 @@ export default function KelolaKategoriPage() {
     (safePage - 1) * pageSize,
     safePage * pageSize
   );
+
+  const validSelectedCategoryIds = useMemo(() => {
+    const existingIds = new Set(categories.map((c) => c.id));
+    return selectedCategoryIds.filter((id) => existingIds.has(id));
+  }, [categories, selectedCategoryIds]);
+
+  const selectedCategorySet = useMemo(
+    () => new Set(validSelectedCategoryIds),
+    [validSelectedCategoryIds]
+  );
+
+  const visibleCategoryIds = useMemo(
+    () => paginatedCategories.map((c) => c.id),
+    [paginatedCategories]
+  );
+  const allVisibleSelected =
+    visibleCategoryIds.length > 0 && visibleCategoryIds.every((id) => selectedCategorySet.has(id));
+  const someVisibleSelected =
+    visibleCategoryIds.some((id) => selectedCategorySet.has(id)) && !allVisibleSelected;
+
+  const toggleCategorySelection = (categoryId: string, checked: boolean) => {
+    setSelectedCategoryIds((prev) =>
+      checked
+        ? prev.includes(categoryId)
+          ? prev
+          : [...prev, categoryId]
+        : prev.filter((id) => id !== categoryId)
+    );
+  };
+
+  const toggleAllVisibleCategories = (checked: boolean) => {
+    setSelectedCategoryIds((prev) => {
+      if (checked) {
+        return [...new Set([...prev, ...visibleCategoryIds])];
+      }
+      const visibleSet = new Set(visibleCategoryIds);
+      return prev.filter((id) => !visibleSet.has(id));
+    });
+  };
+
+  const handleToggleSelectMode = () => {
+    setIsSelectMode((prev) => {
+      if (prev) setSelectedCategoryIds([]);
+      return !prev;
+    });
+  };
+
+  const handleConfirmBulkDelete = async () => {
+    if (isSubmittingBulkDelete || validSelectedCategoryIds.length === 0) return;
+    setIsSubmittingBulkDelete(true);
+    try {
+      const res = await bulkDeleteCategories(validSelectedCategoryIds);
+      if (!res.ok) {
+        toast.error(res.message);
+        return;
+      }
+      toast.success(res.message);
+      setIsBulkDeleteConfirmOpen(false);
+      setSelectedCategoryIds([]);
+      setIsSelectMode(false);
+    } finally {
+      setIsSubmittingBulkDelete(false);
+    }
+  };
 
   const handleSort = (key: string) => {
     const field = key as CategorySortField;
@@ -145,7 +215,7 @@ export default function KelolaKategoriPage() {
     setDeletingCategory(null);
   };
 
-  const columns: AdminTableColumn<Category>[] = [
+  const baseColumns: AdminTableColumn<Category>[] = [
     {
       key: "nama",
       header: "Nama Kategori",
@@ -193,6 +263,31 @@ export default function KelolaKategoriPage() {
     },
   ];
 
+  const columns: AdminTableColumn<Category>[] = isSelectMode
+    ? [
+        {
+          key: "select",
+          header: (
+            <Checkbox
+              checked={allVisibleSelected ? true : someVisibleSelected ? "indeterminate" : false}
+              onCheckedChange={toggleAllVisibleCategories}
+              aria-label="Pilih semua kategori pada halaman ini"
+            />
+          ),
+          headerClassName: "w-10",
+          cellClassName: "w-10",
+          render: (cat) => (
+            <Checkbox
+              checked={selectedCategorySet.has(cat.id)}
+              onCheckedChange={(checked) => toggleCategorySelection(cat.id, checked)}
+              aria-label={`Pilih kategori ${cat.nama}`}
+            />
+          ),
+        },
+        ...baseColumns,
+      ]
+    : baseColumns;
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
@@ -234,6 +329,27 @@ export default function KelolaKategoriPage() {
                 <span>Reset</span>
               </Button>
             )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {isSelectMode && validSelectedCategoryIds.length > 0 && (
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={() => setIsBulkDeleteConfirmOpen(true)}
+              >
+                <Trash2 className="size-4" aria-hidden="true" />
+                <span>Hapus Terpilih ({validSelectedCategoryIds.length})</span>
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant={isSelectMode ? "secondary" : "outline"}
+              onClick={handleToggleSelectMode}
+            >
+              <CheckSquare className="size-4" aria-hidden="true" />
+              <span>{isSelectMode ? "Batal Pilih" : "Pilih Banyak"}</span>
+            </Button>
           </div>
         </div>
 
@@ -329,6 +445,33 @@ export default function KelolaKategoriPage() {
               className="bg-destructive text-white hover:bg-destructive/90"
             >
               Hapus
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Alert Dialog Konfirmasi Hapus Massal Kategori */}
+      <AlertDialog
+        open={isBulkDeleteConfirmOpen}
+        onOpenChange={(open) => !open && setIsBulkDeleteConfirmOpen(false)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Hapus {validSelectedCategoryIds.length} Kategori Terpilih?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Tindakan ini akan menghapus {validSelectedCategoryIds.length} kategori yang dipilih secara permanen. Jika salah satu kategori masih digunakan oleh produk katalog, penghapusan massal akan dibatalkan demi konsistensi data.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isSubmittingBulkDelete}>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => void handleConfirmBulkDelete()}
+              disabled={isSubmittingBulkDelete}
+              className="bg-destructive text-white hover:bg-destructive/90"
+            >
+              {isSubmittingBulkDelete ? "Menghapus..." : "Hapus"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

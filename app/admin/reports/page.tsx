@@ -20,6 +20,7 @@ import {
   SalesValueTrendChart,
 } from "@/components/admin/analytics-charts";
 import { BookCover } from "@/components/admin/book-cover";
+import { BookPriceCell } from "@/components/admin/book-price-cell";
 import { DebouncedSearchInput } from "@/components/admin/debounced-search-input";
 import { KpiStatCard } from "@/components/admin/kpi-stat-card";
 import { StatusBadge } from "@/components/admin/status-badge";
@@ -352,7 +353,12 @@ export default function LaporanPage() {
       align: "right",
       numeric: true,
       cellClassName: "whitespace-nowrap font-normal text-foreground",
-      render: (row) => formatCurrency(row.unitPrice),
+      render: (row) => {
+        const matchedProduct = products.find((p) => p.id === row.productId);
+        return (
+          <BookPriceCell price={row.unitPrice} discount={matchedProduct?.discount} />
+        );
+      },
     },
     {
       key: "unitsSold",

@@ -92,6 +92,7 @@ export interface ReportCatalogProduct {
   width?: number
   height?: number
   price: number
+  discount?: { originalPrice: number; discountLabel: string } | null
   status: 'Draft' | 'Published' | 'Archived'
   updated?: string
   cover: string

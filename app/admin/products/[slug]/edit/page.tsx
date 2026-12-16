@@ -78,6 +78,7 @@ function UbahProdukInner({ targetBook }: { targetBook: Book }) {
       ? targetBook.gambarProduk
       : [targetBook.coverUrl].filter(Boolean),
     previewDokumen: targetBook.previewDokumen ?? null,
+    discount: targetBook.discount ?? null,
   };
 
   const handleUpdate = async (payload: ProductFormSubmitPayload) => {

@@ -20,6 +20,7 @@ import {
   SalesValueTrendChart,
 } from "@/components/admin/analytics-charts";
 import { BookCover } from "@/components/admin/book-cover";
+import { BookPriceCell } from "@/components/admin/book-price-cell";
 import { KpiStatCard } from "@/components/admin/kpi-stat-card";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -232,7 +233,9 @@ export default function AdminDashboardPage() {
       header: "Harga",
       numeric: true,
       cellClassName: "whitespace-nowrap font-normal text-foreground",
-      render: ({ product }) => formatCurrency(product.price),
+      render: ({ product }) => (
+        <BookPriceCell price={product.price} discount={product.discount} />
+      ),
     },
     {
       key: "unitsSold",
