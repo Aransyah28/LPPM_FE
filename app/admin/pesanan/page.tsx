@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Calendar,
@@ -77,6 +77,11 @@ const ITEMS_PER_PAGE = 5;
 
 export default function AdminPesananPage() {
   const orders = useOrderStore((state) => state.orders);
+  const fetchAdminOrders = useOrderStore((state) => state.fetchAdminOrders);
+
+  useEffect(() => {
+    void fetchAdminOrders();
+  }, [fetchAdminOrders]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");

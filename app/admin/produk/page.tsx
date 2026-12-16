@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -41,8 +41,15 @@ import type { Book, ProductStatus } from "@/lib/types";
 export default function KelolaProdukPage() {
   const books = useCatalogStore((state) => state.books);
   const categories = useCatalogStore((state) => state.categories);
+  const fetchAdminBooks = useCatalogStore((state) => state.fetchAdminBooks);
+  const fetchCategories = useCatalogStore((state) => state.fetchCategories);
   const addBook = useCatalogStore((state) => state.addBook);
   const updateBook = useCatalogStore((state) => state.updateBook);
+
+  useEffect(() => {
+    void fetchAdminBooks();
+    void fetchCategories();
+  }, [fetchAdminBooks, fetchCategories]);
   const setProductStatus = useCatalogStore((state) => state.setProductStatus);
 
   const [activeTab, setActiveTab] = useState<"all" | "published" | "archived">("all");

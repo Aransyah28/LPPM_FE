@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -31,6 +31,9 @@ import {
   REPORT_CATALOG_PRODUCTS,
   PROTOTYPE_ORDERS,
 } from "@/lib/report-data";
+import { useCatalogStore } from "@/stores/catalog-store";
+import { useOrderStore } from "@/stores/order-store";
+import { useSubmissionStore } from "@/stores/submission-store";
 
 /* ───────────────────────────────────────────────────────────
    1. TIPE & KONSTANTA KHUSUS DASHBOARD
@@ -140,11 +143,17 @@ function dashboardShiftDate(isoDate: string, offset: number) {
 
 function formatDashboardDate(value: string) {
   if (!value) return "-";
+  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? new Date(`${value}T00:00:00`)
+    : new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    return value;
+  }
   return new Intl.DateTimeFormat("id-ID", {
     day: "2-digit",
     month: "short",
     year: "numeric",
-  }).format(new Date(`${value}T00:00:00`));
+  }).format(parsed);
 }
 
 function getOrderTotal(order: PrototypeOrder): number {
@@ -262,8 +271,8 @@ function DashboardRevenueChart({
 
   const areaPath = points.length
     ? `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${(top + plotHeight).toFixed(
-        1
-      )} L ${points[0].x.toFixed(1)} ${(top + plotHeight).toFixed(1)} Z`
+      1
+    )} L ${points[0].x.toFixed(1)} ${(top + plotHeight).toFixed(1)} Z`
     : "";
 
   const selectedPoint = activeIndex !== null ? points[activeIndex] : null;
@@ -370,19 +379,17 @@ function DashboardRevenueChart({
                   cx={point.x}
                   cy={point.y}
                   r={isActive ? 5 : 3.5}
-                  className={`transition-all ${
-                    isActive
+                  className={`transition-all ${isActive
                       ? "fill-white stroke-blue-600 stroke-2"
                       : "fill-blue-600 stroke-white stroke-2"
-                  }`}
+                    }`}
                 />
                 <text
                   x={point.x}
                   y={height - 10}
                   textAnchor="middle"
-                  className={`text-[10px] transition-colors ${
-                    isActive ? "fill-slate-900 font-bold" : "fill-slate-400"
-                  }`}
+                  className={`text-[10px] transition-colors ${isActive ? "fill-slate-900 font-bold" : "fill-slate-400"
+                    }`}
                 >
                   {point.label}
                 </text>
@@ -530,9 +537,8 @@ function DashboardOrdersChart({
                   x={x + barWidth / 2}
                   y={height - 10}
                   textAnchor="middle"
-                  className={`text-[10px] transition-colors ${
-                    isActive ? "fill-slate-900 font-bold" : "fill-slate-400"
-                  }`}
+                  className={`text-[10px] transition-colors ${isActive ? "fill-slate-900 font-bold" : "fill-slate-400"
+                    }`}
                 >
                   {bucket.label}
                 </text>
@@ -576,8 +582,8 @@ function DashboardProductRow({
     product.status === "Published"
       ? "Dipublikasikan"
       : product.status === "Archived"
-      ? "Diarsipkan"
-      : "Draft";
+        ? "Diarsipkan"
+        : "Draft";
 
   return (
     <div className="flex items-center justify-between gap-4 py-3 border-b border-slate-100 last:border-b-0 hover:bg-slate-50/60 rounded-lg px-2 -mx-2 transition-colors">
@@ -618,14 +624,111 @@ function DashboardProductRow({
    6. HALAMAN UTAMA DASHBOARD ADMIN
    ─────────────────────────────────────────────────────────── */
 export default function AdminDashboardPage() {
-  const products = REPORT_CATALOG_PRODUCTS;
-  const categories = REPORT_CATALOG_CATEGORIES;
-  const orders = PROTOTYPE_ORDERS;
-  const submissions = DASHBOARD_SUBMISSIONS;
+  const storeBooks = useCatalogStore((s) => s.books);
+  const storeCategories = useCatalogStore((s) => s.categories);
+  const storeOrders = useOrderStore((s) => s.orders);
+  const storeSubmissions = useSubmissionStore((s) => s.submissions);
+
+  const fetchAdminBooks = useCatalogStore((s) => s.fetchAdminBooks);
+  const fetchCategories = useCatalogStore((s) => s.fetchCategories);
+  const fetchAdminOrders = useOrderStore((s) => s.fetchAdminOrders);
+  const fetchAdminSubmissions = useSubmissionStore((s) => s.fetchAdminSubmissions);
+
+  useEffect(() => {
+    void fetchAdminBooks();
+    void fetchCategories();
+    void fetchAdminOrders();
+    void fetchAdminSubmissions();
+  }, [fetchAdminBooks, fetchCategories, fetchAdminOrders, fetchAdminSubmissions]);
+
+  const products: ReportCatalogProduct[] = useMemo(
+    () =>
+      storeBooks.map((b, idx) => ({
+        id: Number(b.id) || idx + 1,
+        title: b.judul,
+        category: b.kategori,
+        isbn: b.isbn || "-",
+        publicationYear: Number(b.tahunTerbit) || 2025,
+        price: b.harga,
+        status:
+          b.status === "published"
+            ? "Published"
+            : b.status === "archived"
+              ? "Archived"
+              : "Draft",
+        updated: b.terakhirDiubah || "2025-06-04",
+        cover: b.coverUrl || "/books/book-1.webp",
+      })),
+    [storeBooks]
+  );
+
+  const categories: ReportCatalogCategory[] = useMemo(
+    () =>
+      storeCategories.map((c, idx) => ({
+        id: Number(c.id) || idx + 1,
+        name: c.nama,
+        description: c.deskripsi,
+      })),
+    [storeCategories]
+  );
+
+  const orders: PrototypeOrder[] = useMemo(
+    () =>
+      storeOrders.map((o) => ({
+        id: o.id,
+        orderedAt: o.createdAt,
+        buyer: {
+          name: o.customerName || o.address?.namaPenerima || "Pembeli",
+          email: o.customerEmail || "pembeli@example.com",
+        },
+        items: o.items.map((item) => ({
+          bookId: item.bookId,
+          title: o.firstProductTitle || `Buku #${item.bookId}`,
+          unitPrice: item.hargaSnapshot,
+          quantity: item.qty,
+          image: "/books/book-1.webp",
+        })),
+        payment: {
+          status:
+            o.status === "selesai" ||
+            o.status === "sedang_dikirim" ||
+            o.status === "menunggu_pengiriman" ||
+            o.status === "paid"
+              ? "Berhasil"
+              : o.status === "gagal"
+                ? "Gagal"
+                : "Belum dibayar",
+        },
+        status:
+          o.status === "selesai"
+            ? "Selesai"
+            : o.status === "sedang_dikirim"
+              ? "Sedang Dikirim"
+              : o.status === "menunggu_pengiriman" || o.status === "paid"
+                ? "Menunggu Pengiriman"
+                : o.status === "gagal"
+                  ? "Gagal"
+                  : "Menunggu Pembayaran",
+      })),
+    [storeOrders]
+  );
+
+  const submissions: DashboardSubmission[] = useMemo(
+    () =>
+      storeSubmissions.map((s) => ({
+        id: s.id,
+        title: s.judulKarya,
+        date: s.tanggalPengajuan,
+        author: s.penulis || "Penulis LPPM",
+        category: s.kategori,
+      })),
+    [storeSubmissions]
+  );
 
   const [period, setPeriod] = useState<DashboardPeriod>(30);
-  const startDate = dashboardShiftDate(REPORT_REFERENCE_DATE, -(period - 1));
-  const endDate = REPORT_REFERENCE_DATE;
+  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const startDate = dashboardShiftDate(todayIso, -(period - 1));
+  const endDate = todayIso;
 
   const periodAnalytics = useMemo(
     () => buildReportAnalytics(orders, products, categories, startDate, endDate),
@@ -633,7 +736,7 @@ export default function AdminDashboardPage() {
   );
 
   const allTimeAnalytics = useMemo(
-    () => buildReportAnalytics(orders, products, categories, "2025-01-01", REPORT_REFERENCE_DATE),
+    () => buildReportAnalytics(orders, products, categories, "2020-01-01", "2099-12-31"),
     [orders, products, categories]
   );
 
@@ -742,8 +845,8 @@ export default function AdminDashboardPage() {
               </div>
             </div>
             <div className="mt-3">
-              <div className="text-2xl font-bold text-slate-900">25</div>
-              <p className="text-[11px] text-slate-400 mt-1">Seluruh pesanan pada data ilustrasi</p>
+              <div className="text-2xl font-bold text-slate-900">{orders.length}</div>
+              <p className="text-[11px] text-slate-400 mt-1">Seluruh pesanan masuk dari server</p>
             </div>
           </div>
 
@@ -922,11 +1025,10 @@ export default function AdminDashboardPage() {
                   key={val}
                   type="button"
                   onClick={() => setPeriod(val)}
-                  className={`px-3 py-1.5 rounded-md transition-all ${
-                    period === val
+                  className={`px-3 py-1.5 rounded-md transition-all ${period === val
                       ? "bg-white text-blue-600 font-semibold shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
-                  }`}
+                    }`}
                   aria-pressed={period === val}
                 >
                   {val} hari
@@ -1005,10 +1107,10 @@ export default function AdminDashboardPage() {
                     order.status === "Selesai"
                       ? "Paket diterima pembeli"
                       : order.status === "Sedang Dikirim"
-                      ? "Dalam perjalanan ke hub tujuan"
-                      : order.status === "Menunggu Pengiriman"
-                      ? "Menunggu penjemputan ekspedisi"
-                      : "Belum diproses";
+                        ? "Dalam perjalanan ke hub tujuan"
+                        : order.status === "Menunggu Pengiriman"
+                          ? "Menunggu penjemputan ekspedisi"
+                          : "Belum diproses";
 
                   return (
                     <tr key={order.id} className="hover:bg-slate-50/70 transition-colors">

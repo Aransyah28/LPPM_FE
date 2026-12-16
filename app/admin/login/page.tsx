@@ -42,8 +42,8 @@ export default function AdminLoginPage() {
     },
   });
 
-  const onSubmit = (values: AdminLoginInput) => {
-    const result = loginAdmin(values.email, values.password);
+  const onSubmit = async (values: AdminLoginInput) => {
+    const result = await loginAdmin(values.email, values.password);
     if (!result.ok) {
       toast.error(result.message);
       return;

@@ -34,14 +34,14 @@ import {
   resolveReportDateRange,
   type OrderStatus,
   type ProductPerformanceRow,
+  type PrototypeOrder,
+  type ReportCatalogCategory,
+  type ReportCatalogProduct,
   type ReportPeriodPreset,
   type TrendBucket,
 } from "@/lib/report-utils";
-import {
-  PROTOTYPE_ORDERS,
-  REPORT_CATALOG_CATEGORIES,
-  REPORT_CATALOG_PRODUCTS,
-} from "@/lib/report-data";
+import { useCatalogStore } from "@/stores/catalog-store";
+import { useOrderStore } from "@/stores/order-store";
 
 type StoredReportFilter = {
   period: ReportPeriodPreset;
@@ -429,6 +429,92 @@ function OrderVolumeTrendChart({
    3. HALAMAN UTAMA LAPORAN
    ─────────────────────────────────────────────────────────── */
 export default function LaporanPage() {
+  const storeBooks = useCatalogStore((s) => s.books);
+  const storeCategories = useCatalogStore((s) => s.categories);
+  const storeOrders = useOrderStore((s) => s.orders);
+
+  const fetchAdminBooks = useCatalogStore((s) => s.fetchAdminBooks);
+  const fetchCategories = useCatalogStore((s) => s.fetchCategories);
+  const fetchAdminOrders = useOrderStore((s) => s.fetchAdminOrders);
+
+  useEffect(() => {
+    void fetchAdminBooks();
+    void fetchCategories();
+    void fetchAdminOrders();
+  }, [fetchAdminBooks, fetchCategories, fetchAdminOrders]);
+
+  const REPORT_CATALOG_PRODUCTS: ReportCatalogProduct[] = useMemo(
+    () =>
+      storeBooks.map((b, idx) => ({
+        id: Number(b.id) || idx + 1,
+        title: b.judul,
+        category: b.kategori,
+        isbn: b.isbn || "-",
+        publicationYear: Number(b.tahunTerbit) || 2025,
+        price: b.harga,
+        status:
+          b.status === "published"
+            ? "Published"
+            : b.status === "archived"
+              ? "Archived"
+              : "Draft",
+        updated: b.terakhirDiubah || "2025-06-04",
+        cover: b.coverUrl || "/books/book-1.webp",
+      })),
+    [storeBooks]
+  );
+
+  const REPORT_CATALOG_CATEGORIES: ReportCatalogCategory[] = useMemo(
+    () =>
+      storeCategories.map((c, idx) => ({
+        id: Number(c.id) || idx + 1,
+        name: c.nama,
+        description: c.deskripsi,
+      })),
+    [storeCategories]
+  );
+
+  const PROTOTYPE_ORDERS: PrototypeOrder[] = useMemo(
+    () =>
+      storeOrders.map((o) => ({
+        id: o.id,
+        orderedAt: o.createdAt,
+        buyer: {
+          name: o.customerName || o.address?.namaPenerima || "Pembeli",
+          email: o.customerEmail || "pembeli@example.com",
+        },
+        items: o.items.map((item) => ({
+          bookId: item.bookId,
+          title: o.firstProductTitle || `Buku #${item.bookId}`,
+          unitPrice: item.hargaSnapshot,
+          quantity: item.qty,
+          image: "/books/book-1.webp",
+        })),
+        payment: {
+          status:
+            o.status === "selesai" ||
+            o.status === "sedang_dikirim" ||
+            o.status === "menunggu_pengiriman" ||
+            o.status === "paid"
+              ? "Berhasil"
+              : o.status === "gagal"
+                ? "Gagal"
+                : "Belum dibayar",
+        },
+        status:
+          o.status === "selesai"
+            ? "Selesai"
+            : o.status === "sedang_dikirim"
+              ? "Sedang Dikirim"
+              : o.status === "menunggu_pengiriman" || o.status === "paid"
+                ? "Menunggu Pengiriman"
+                : o.status === "gagal"
+                  ? "Gagal"
+                  : "Menunggu Pembayaran",
+      })),
+    [storeOrders]
+  );
+
   const initialFilter = useMemo(() => loadStoredFilters(), []);
   const [period, setPeriod] = useState<ReportPeriodPreset>(initialFilter.period);
   const [customStart, setCustomStart] = useState(initialFilter.customStart);
