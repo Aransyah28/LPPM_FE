@@ -127,7 +127,7 @@ export default function AdminLoginPage() {
                 <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                   Portal Administrator
                 </p>
-                <h1 className="text-2xl font-bold leading-8 tracking-tight text-foreground">
+                <h1 className="text-xl font-bold leading-7 tracking-tight text-foreground">
                   Login Admin
                 </h1>
                 <p className="text-sm font-normal leading-5 text-muted-foreground">

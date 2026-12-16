@@ -40,7 +40,7 @@ export function AdminPageHeader({
           </Link>
         )}
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold leading-8 tracking-tight text-foreground">
+          <h1 className="text-xl font-bold leading-7 tracking-tight text-foreground">
             {title}
           </h1>
           {description && (

@@ -36,7 +36,7 @@ export function KpiStatCard({
         )}
       </div>
       <div className="space-y-1">
-        <div className="text-2xl font-bold leading-8 tracking-tight tabular-nums text-foreground">
+        <div className="text-xl font-bold leading-7 tracking-tight tabular-nums text-foreground">
           {value}
         </div>
         {helper && (

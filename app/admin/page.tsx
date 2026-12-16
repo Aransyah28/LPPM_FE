@@ -450,7 +450,7 @@ export default function AdminDashboardPage() {
               <span className="text-xs font-medium text-muted-foreground">
                 Total Pendapatan Terverifikasi
               </span>
-              <div className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-foreground">
+              <div className="mt-1 text-xl font-bold leading-7 tracking-tight tabular-nums text-foreground">
                 {formatCurrency(periodAnalytics.summary.totalSales)}
               </div>
             </div>
@@ -458,7 +458,7 @@ export default function AdminDashboardPage() {
               <span className="text-xs font-medium text-muted-foreground">
                 Total Pesanan pada Periode
               </span>
-              <div className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-foreground">
+              <div className="mt-1 text-xl font-bold leading-7 tracking-tight tabular-nums text-foreground">
                 {periodAnalytics.summary.totalOrders}{" "}
                 <small className="text-sm font-medium text-muted-foreground">pesanan</small>
               </div>

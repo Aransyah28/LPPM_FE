@@ -311,7 +311,7 @@ export default function PublicSubmissionFormPage() {
                 <CheckCircle2 className="size-6" />
               </div>
               <div className="space-y-1">
-                <h1 className="text-2xl font-bold leading-8 tracking-tight text-foreground">
+                <h1 className="text-xl font-bold leading-7 tracking-tight text-foreground">
                   Pengajuan Publikasi Terkirim
                 </h1>
                 <p className="text-sm font-normal leading-5 text-muted-foreground">
@@ -516,7 +516,7 @@ export default function PublicSubmissionFormPage() {
               <BookOpen className="size-5" />
             </div>
             <div className="space-y-1">
-              <h1 className="text-2xl font-bold leading-8 tracking-tight text-foreground">
+              <h1 className="text-xl font-bold leading-7 tracking-tight text-foreground">
                 Formulir Pengajuan Publikasi
               </h1>
               <p className="text-sm font-normal leading-5 text-muted-foreground">
