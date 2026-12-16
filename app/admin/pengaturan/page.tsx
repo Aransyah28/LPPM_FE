@@ -4,12 +4,12 @@ import { useState } from "react";
 import { Check, Circle } from "lucide-react";
 import { toast } from "sonner";
 
-import { useAuthStore } from "@/stores/auth-store";
+import { changeAdminPassword } from "@/stores/admin-store";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 
 export default function PengaturanPage() {
-  const changeAdminPassword = useAuthStore((s) => s.changeAdminPassword);
+
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");

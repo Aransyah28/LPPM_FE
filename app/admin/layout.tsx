@@ -1,6 +1,5 @@
 "use client";
 
-import { Bell } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AdminGuard } from "@/components/guards/admin-guard";
@@ -160,37 +159,30 @@ export default function AdminLayout({
   };
 
   return (
-    <AdminGuard>
-      <div className="flex min-h-screen bg-[#f8fafc]">
-        {/* Fixed/Sticky Admin Sidebar */}
-        <AdminSidebar />
+    <AdminGuard
+      renderShell={(mainContent) => (
+        <div className="flex min-h-screen bg-[#f8fafc]">
+          {/* Fixed/Sticky Admin Sidebar */}
+          <AdminSidebar />
 
-        {/* Main Content Area */}
-        <div className="flex flex-1 flex-col overflow-hidden">
-          {/* Top Bar */}
-          <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200/80 bg-white px-6 sm:px-8">
-            <div className="text-xs text-slate-500">
-              {getBreadcrumb()}
-            </div>
+          {/* Main Content Area */}
+          <div className="flex flex-1 flex-col overflow-hidden">
+            {/* Top Bar */}
+            <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200/80 bg-white px-6 sm:px-8">
+              <div className="text-xs text-slate-500">
+                {getBreadcrumb()}
+              </div>
+            </header>
 
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                className="relative rounded-full p-2 text-slate-400 hover:bg-slate-50 hover:text-slate-600"
-                aria-label="Notifikasi"
-              >
-                <Bell className="size-4" />
-                <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-blue-600 ring-2 ring-white" />
-              </button>
-            </div>
-          </header>
-
-          {/* Dynamic Page Body */}
-          <main className="flex-1 overflow-y-auto p-6 sm:p-8">
-            {children}
-          </main>
+            {/* Dynamic Page Body */}
+            <main className="flex-1 overflow-y-auto p-6 sm:p-8">
+              {mainContent}
+            </main>
+          </div>
         </div>
-      </div>
+      )}
+    >
+      {children}
     </AdminGuard>
   );
 }

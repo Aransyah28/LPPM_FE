@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
+import { useAdminStore, setProductStatus } from "@/stores/admin-store";
+
+import { useMemo, useState } from "react";
+import { BookCover } from "@/components/admin/book-cover";
 import Link from "next/link";
 import {
   Archive,
@@ -35,22 +37,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatRupiah } from "@/lib/format";
-import { useCatalogStore } from "@/stores/catalog-store";
 import type { Book, ProductStatus } from "@/lib/types";
 
 export default function KelolaProdukPage() {
-  const books = useCatalogStore((state) => state.books);
-  const categories = useCatalogStore((state) => state.categories);
-  const fetchAdminBooks = useCatalogStore((state) => state.fetchAdminBooks);
-  const fetchCategories = useCatalogStore((state) => state.fetchCategories);
-  const addBook = useCatalogStore((state) => state.addBook);
-  const updateBook = useCatalogStore((state) => state.updateBook);
-
-  useEffect(() => {
-    void fetchAdminBooks();
-    void fetchCategories();
-  }, [fetchAdminBooks, fetchCategories]);
-  const setProductStatus = useCatalogStore((state) => state.setProductStatus);
+  const books = useAdminStore((state) => state.books);
+  const categories = useAdminStore((state) => state.categories);
 
   const [activeTab, setActiveTab] = useState<"all" | "published" | "archived">("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -78,18 +69,6 @@ export default function KelolaProdukPage() {
   const [appliedCategories, setAppliedCategories] = useState<string[]>([]);
   const [appliedMinPrice, setAppliedMinPrice] = useState<number | null>(null);
   const [appliedMaxPrice, setAppliedMaxPrice] = useState<number | null>(null);
-
-  // Modal states
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [editingBook, setEditingBook] = useState<Book | null>(null);
-
-  // Form inputs
-  const [formJudul, setFormJudul] = useState("");
-  const [formPenulis, setFormPenulis] = useState("");
-  const [formKategori, setFormKategori] = useState("");
-  const [formHarga, setFormHarga] = useState("");
-  const [formStok, setFormStok] = useState("10");
-  const [formStatus, setFormStatus] = useState<ProductStatus>("published");
 
   // Counters
   const countPublished = useMemo(() => books.filter((b) => b.status === "published").length, [books]);
@@ -147,70 +126,14 @@ export default function KelolaProdukPage() {
     appliedMaxPrice,
   ]);
 
-  const handleOpenAddModal = () => {
-    setEditingBook(null);
-    setFormJudul("");
-    setFormPenulis("");
-    setFormKategori(categories[0]?.nama || "Hukum");
-    setFormHarga("");
-    setFormStok("10");
-    setFormStatus("published");
-    setIsFormOpen(true);
-  };
-
-  const handleOpenEditModal = (book: Book) => {
-    setEditingBook(book);
-    setFormJudul(book.judul);
-    setFormPenulis(book.penulis);
-    setFormKategori(book.kategori);
-    setFormHarga(book.harga.toString());
-    setFormStok(book.stok.toString());
-    setFormStatus(book.status);
-    setIsFormOpen(true);
-  };
-
-  const handleSaveProduct = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formJudul || !formKategori || !formHarga) {
-      toast.error("Judul, kategori, dan harga wajib diisi.");
-      return;
-    }
-
-    const hargaNum = parseInt(formHarga, 10);
-    const stokNum = parseInt(formStok, 10) || 0;
-
-    if (editingBook) {
-      updateBook(editingBook.id, {
-        judul: formJudul,
-        penulis: formPenulis || "Tim LPPM UPNVJ",
-        kategori: formKategori,
-        harga: hargaNum,
-        stok: stokNum,
-        status: formStatus,
-      });
-      toast.success("Produk berhasil diperbarui.");
-    } else {
-      addBook({
-        judul: formJudul,
-        penulis: formPenulis || "Tim LPPM UPNVJ",
-        kategori: formKategori,
-        harga: hargaNum,
-        stok: stokNum,
-        coverUrl: "/books/book-1.webp",
-        status: formStatus,
-      });
-      toast.success("Produk baru berhasil ditambahkan.");
-    }
-
-    setIsFormOpen(false);
-  };
-
-  const handleToggleArchive = (book: Book) => {
+  const handleToggleArchive = async (book: Book) => {
     if (book.status === "published") {
-      setProductStatus(book.id, "archived");
+      const res = await setProductStatus(book.id, "archived");
+      if (!res.ok) { toast.error(res.message); return; }
       toast.info(`Produk "${book.judul}" telah diarsipkan.`);
     } else {
-      setProductStatus(book.id, "published");
+      const res = await setProductStatus(book.id, "published");
+      if (!res.ok) { toast.error(res.message); return; }
       toast.success(`Produk "${book.judul}" kembali dipublikasikan.`);
     }
   };
@@ -405,7 +328,7 @@ export default function KelolaProdukPage() {
                       <td className="py-3.5 pr-4">
                         <div className="flex items-center gap-3">
                           <div className="relative size-12 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-100">
-                            <Image
+                            <BookCover
                               src={book.coverUrl || "/books/book-1.webp"}
                               alt={book.judul}
                               fill
@@ -456,7 +379,7 @@ export default function KelolaProdukPage() {
 
                       {/* Terakhir Diubah */}
                       <td className="py-3.5 px-4 text-slate-500 whitespace-nowrap">
-                        {book.terakhirDiubah || "30 Mei 2025"}
+                        {book.terakhirDiubah || "—"}
                       </td>
 
                       {/* Aksi */}
@@ -504,126 +427,7 @@ export default function KelolaProdukPage() {
       </div>
 
       {/* Modal Tambah / Ubah Produk */}
-      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="sm:max-w-md rounded-xl">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900">
-              {editingBook ? "Ubah Informasi Produk" : "Tambah Produk Baru"}
-            </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
-              Lengkapi data karya sebelum disimpan atau dipublikasikan.
-            </DialogDescription>
-          </DialogHeader>
 
-          <form onSubmit={handleSaveProduct} className="space-y-3.5 py-2 text-xs">
-            <div className="space-y-1">
-              <label className="font-semibold text-slate-700">Judul Karya *</label>
-              <Input
-                placeholder="Masukkan judul buku..."
-                value={formJudul}
-                onChange={(e) => setFormJudul(e.target.value)}
-                className="h-9 rounded-lg border-slate-200 text-xs"
-                required
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="font-semibold text-slate-700">Penulis</label>
-              <Input
-                placeholder="Nama penulis karya..."
-                value={formPenulis}
-                onChange={(e) => setFormPenulis(e.target.value)}
-                className="h-9 rounded-lg border-slate-200 text-xs"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700">Kategori *</label>
-                <Select value={formKategori} onValueChange={(val) => setFormKategori(val ?? "")}>
-                  <SelectTrigger className="h-9 rounded-lg border-slate-200 text-xs">
-                    <SelectValue placeholder="Pilih kategori" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories.map((cat) => (
-                      <SelectItem key={cat.id} value={cat.nama} className="text-xs">
-                        {cat.nama}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700">Status</label>
-                <Select
-                  value={formStatus}
-                  onValueChange={(val) => setFormStatus(val as ProductStatus)}
-                >
-                  <SelectTrigger className="h-9 rounded-lg border-slate-200 text-xs">
-                    <SelectValue placeholder="Pilih status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="published" className="text-xs">
-                      Published
-                    </SelectItem>
-                    <SelectItem value="archived" className="text-xs">
-                      Archived
-                    </SelectItem>
-                    <SelectItem value="draft" className="text-xs">
-                      Draft
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700">Harga (Rp) *</label>
-                <Input
-                  type="number"
-                  placeholder="Contoh: 120000"
-                  value={formHarga}
-                  onChange={(e) => setFormHarga(e.target.value)}
-                  className="h-9 rounded-lg border-slate-200 text-xs"
-                  required
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700">Stok</label>
-                <Input
-                  type="number"
-                  placeholder="Jumlah stok..."
-                  value={formStok}
-                  onChange={(e) => setFormStok(e.target.value)}
-                  className="h-9 rounded-lg border-slate-200 text-xs"
-                />
-              </div>
-            </div>
-
-            <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setIsFormOpen(false)}
-                className="rounded-lg text-xs"
-              >
-                Batal
-              </Button>
-              <Button
-                type="submit"
-                size="sm"
-                className="rounded-lg bg-blue-600 text-xs font-semibold text-white hover:bg-blue-700"
-              >
-                Simpan
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
       {/* Modal Filter Produk */}
       <Dialog open={isFilterModalOpen} onOpenChange={setIsFilterModalOpen}>
         <DialogContent className="sm:max-w-[460px] rounded-xl p-6">

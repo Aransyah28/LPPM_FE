@@ -1,7 +1,9 @@
 "use client";
 
+import { useAdminStore } from "@/stores/admin-store";
+
 import { use, useState } from "react";
-import Image from "next/image";
+import { BookCover } from "@/components/admin/book-cover";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -14,8 +16,7 @@ import {
 } from "lucide-react";
 
 import { formatCurrency, formatOrderDate, type PrototypeOrder } from "@/lib/report-utils";
-import { PROTOTYPE_ORDERS } from "@/lib/report-data";
-import { useOrderStore } from "@/stores/order-store";
+import { toReportOrder } from "@/hooks/use-admin-report";
 
 export default function OrderDetailPage({
   params,
@@ -27,67 +28,8 @@ export default function OrderDetailPage({
   const searchParams = useSearchParams();
   const fromReports = searchParams.get("from") === "laporan";
 
-  // Cek pada PROTOTYPE_ORDERS (sumber data komprehensif prototype) atau orderStore lokal
-  const storeOrders = useOrderStore((state) => state.orders);
-
-  const order: PrototypeOrder | undefined =
-    PROTOTYPE_ORDERS.find((item) => item.id.toLowerCase() === orderId.toLowerCase()) ||
-    (() => {
-      const match = storeOrders.find(
-        (item) => item.id.toLowerCase() === orderId.toLowerCase()
-      );
-      if (!match) return undefined;
-      // Adaptasi fallback dari order-store
-      return {
-        id: match.id,
-        orderedAt: match.createdAt,
-        buyer: {
-          name: match.customerName || match.address?.namaPenerima || "Pembeli",
-          email: match.customerEmail || "pembeli@example.com",
-          phone: match.address?.telepon,
-          address: match.address
-            ? `${match.address.alamatLengkap}, ${match.address.kota}, ${match.address.provinsi} ${match.address.kodePos}`
-            : undefined,
-        },
-        items: match.items.map((i) => ({
-          bookId: i.bookId,
-          title: `Buku #${i.bookId}`,
-          unitPrice: i.hargaSnapshot,
-          quantity: i.qty,
-          image: "/books/book-1.webp",
-        })),
-        payment: {
-          status:
-            match.status === "selesai" ||
-            match.status === "sedang_dikirim" ||
-            match.status === "menunggu_pengiriman"
-              ? "Berhasil"
-              : match.status === "gagal"
-              ? "Gagal"
-              : "Belum dibayar",
-          method: match.paymentMethod,
-        },
-        shipping: {
-          status:
-            match.status === "selesai"
-              ? "Paket diterima pembeli"
-              : match.status === "sedang_dikirim"
-              ? "Dalam perjalanan"
-              : "Menunggu penjemputan",
-          history: [],
-        },
-        status:
-          match.status === "selesai"
-            ? "Selesai"
-            : match.status === "sedang_dikirim"
-            ? "Sedang Dikirim"
-            : match.status === "menunggu_pengiriman"
-            ? "Menunggu Pengiriman"
-            : match.status === "gagal"
-            ? "Gagal"
-            : "Menunggu Pembayaran",
-      } as PrototypeOrder;
-    })();
+  const row = useAdminStore(state => state.orders.find(item => item.id === orderId));
+  const order = row ? toReportOrder(row) : undefined;
 
   const [expandedSections, setExpandedSections] = useState({
     shipping: true,
@@ -131,7 +73,7 @@ export default function OrderDetailPage({
     );
   }
 
-  const totalAmount = order.items.reduce(
+  const totalAmount = order.total ?? order.items.reduce(
     (sum, item) => sum + item.unitPrice * item.quantity,
     0
   );
@@ -390,7 +332,7 @@ export default function OrderDetailPage({
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded bg-slate-100 border border-slate-200">
-                        <Image
+                        <BookCover
                           src={item.image}
                           alt={`Sampul ${item.title}`}
                           fill
@@ -443,7 +385,7 @@ export default function OrderDetailPage({
             <div>
               <h2 className="text-sm font-bold text-slate-900">Informasi Pembayaran</h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Status diverifikasi otomatis melalui Midtrans.
+                Status sesuai catatan pembayaran pesanan.
               </p>
             </div>
             <div className="flex size-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50">
@@ -461,7 +403,7 @@ export default function OrderDetailPage({
                 <div>
                   <span className="text-slate-400">Metode Pembayaran</span>
                   <div className="font-semibold text-slate-800 mt-0.5">
-                    {order.payment.method || "QRIS / Transfer Bank"}
+                    {order.payment.method || "—"}
                   </div>
                 </div>
                 <div>
@@ -541,14 +483,14 @@ export default function OrderDetailPage({
               <div>
                 <span className="text-slate-400">Nomor Telepon</span>
                 <div className="font-semibold text-slate-800 mt-0.5">
-                  {order.buyer.phone || "0812-3456-7890"}
+                  {order.buyer.phone || "—"}
                 </div>
               </div>
               <div>
                 <span className="text-slate-400">Alamat Pengiriman</span>
                 <div className="font-medium text-slate-800 mt-0.5 max-w-lg">
                   {order.buyer.address ||
-                    "Jl. RS Fatmawati No. 24, Cilandak, Jakarta Selatan 12430"}
+                    "—"}
                 </div>
               </div>
             </div>

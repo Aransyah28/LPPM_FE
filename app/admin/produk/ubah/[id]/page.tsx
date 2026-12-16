@@ -1,7 +1,9 @@
 "use client";
 
-import { use, useEffect, useMemo, useState } from "react";
-import Image from "next/image";
+import { useAdminStore, updateBook } from "@/stores/admin-store";
+
+import { use, useMemo, useState } from "react";
+import { BookCover } from "@/components/admin/book-cover";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -25,7 +27,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useCatalogStore } from "@/stores/catalog-store";
 import type { Book, ProductStatus } from "@/lib/types";
 
 interface PageProps {
@@ -33,78 +34,14 @@ interface PageProps {
 }
 
 export default function UbahProdukPage({ params }: PageProps) {
-  const router = useRouter();
   const resolvedParams = use(params);
   const productId = decodeURIComponent(resolvedParams.id);
 
-  const books = useCatalogStore((state) => state.books);
-  const categories = useCatalogStore((state) => state.categories);
-  const updateBook = useCatalogStore((state) => state.updateBook);
+  const books = useAdminStore((state) => state.books);
 
   const targetBook = useMemo(() => {
     return books.find((b) => b.id === productId);
   }, [books, productId]);
-
-  // Form states
-  const [judul, setJudul] = useState("");
-  const [kategori, setKategori] = useState("");
-  const [harga, setHarga] = useState("");
-  const [deskripsi, setDeskripsi] = useState("");
-  const [isbn, setIsbn] = useState("");
-  const [tahunTerbit, setTahunTerbit] = useState("");
-  const [status, setStatus] = useState<ProductStatus>("published");
-  const [berat, setBerat] = useState("");
-  const [panjang, setPanjang] = useState("");
-  const [lebar, setLebar] = useState("");
-  const [tinggi, setTinggi] = useState("");
-  const [inputKataKunci, setInputKataKunci] = useState("");
-  const [kataKunciList, setKataKunciList] = useState<string[]>([]);
-  const [penulisList, setPenulisList] = useState<string[]>([""]);
-  const [gambarList, setGambarList] = useState<string[]>([]);
-  const [primaryCoverIndex, setPrimaryCoverIndex] = useState(0);
-
-  // Errors state
-  const [errors, setErrors] = useState<Record<string, boolean>>({});
-
-  // Sync state with targetBook
-  useEffect(() => {
-    if (targetBook) {
-      setJudul(targetBook.judul || "");
-      setKategori(targetBook.kategori || "");
-      setHarga(targetBook.harga ? String(targetBook.harga) : "");
-      setDeskripsi(targetBook.deskripsi || "");
-      setIsbn(targetBook.isbn || "");
-      setTahunTerbit(targetBook.tahunTerbit || "");
-      setStatus(targetBook.status || "published");
-      setBerat(targetBook.berat ? String(targetBook.berat) : "0.65");
-      setPanjang(targetBook.panjang ? String(targetBook.panjang) : "24");
-      setLebar(targetBook.lebar ? String(targetBook.lebar) : "16");
-      setTinggi(targetBook.tinggi ? String(targetBook.tinggi) : "3");
-
-      if (targetBook.kataKunci && targetBook.kataKunci.length > 0) {
-        setKataKunciList(targetBook.kataKunci);
-      } else {
-        setKataKunciList(["Pendidikan", "Transformasi digital", "Teknologi & Pendidikan"]);
-      }
-
-      if (targetBook.daftarPenulis && targetBook.daftarPenulis.length > 0) {
-        setPenulisList(targetBook.daftarPenulis);
-      } else if (targetBook.penulis) {
-        setPenulisList([targetBook.penulis]);
-      } else {
-        setPenulisList(["Dr. Andika Pratama, S.Kom., M.T.", "Rina Kusumawati, S.E., M.M."]);
-      }
-
-      if (targetBook.gambarProduk && targetBook.gambarProduk.length > 0) {
-        setGambarList(targetBook.gambarProduk);
-      } else {
-        setGambarList([
-          targetBook.coverUrl || "/books/book-1.webp",
-          "/books/book-2.webp",
-        ]);
-      }
-    }
-  }, [targetBook]);
 
   if (!targetBook) {
     return (
@@ -122,6 +59,40 @@ export default function UbahProdukPage({ params }: PageProps) {
       </div>
     );
   }
+
+  return <UbahProdukForm key={targetBook.id} targetBook={targetBook} />;
+}
+
+function UbahProdukForm({ targetBook }: { targetBook: Book }) {
+  const router = useRouter();
+  const categories = useAdminStore((state) => state.categories);
+
+  // Form states initialized from targetBook
+  const [judul, setJudul] = useState(() => targetBook.judul || "");
+  const [kategori, setKategori] = useState(() => targetBook.kategori || "");
+  const [harga, setHarga] = useState(() => String(targetBook.harga ?? ""));
+  const [deskripsi, setDeskripsi] = useState(() => targetBook.deskripsi || "");
+  const [isbn, setIsbn] = useState(() => targetBook.isbn || "");
+  const [tahunTerbit, setTahunTerbit] = useState(() => targetBook.tahunTerbit || "");
+  const [status, setStatus] = useState<ProductStatus>(() => targetBook.status || "published");
+  const [berat, setBerat] = useState(() => String(targetBook.berat ?? ""));
+  const [panjang, setPanjang] = useState(() => String(targetBook.panjang ?? ""));
+  const [lebar, setLebar] = useState(() => String(targetBook.lebar ?? ""));
+  const [tinggi, setTinggi] = useState(() => String(targetBook.tinggi ?? ""));
+  const [inputKataKunci, setInputKataKunci] = useState("");
+  const [kataKunciList, setKataKunciList] = useState<string[]>(() => targetBook.kataKunci ?? []);
+  const [penulisList, setPenulisList] = useState<string[]>(() =>
+    targetBook.daftarPenulis?.length ? targetBook.daftarPenulis : [targetBook.penulis || ""]
+  );
+  const [gambarList, setGambarList] = useState<string[]>(() =>
+    targetBook.gambarProduk?.length
+      ? targetBook.gambarProduk
+      : [targetBook.coverUrl].filter(Boolean)
+  );
+  const [primaryCoverIndex, setPrimaryCoverIndex] = useState(0);
+
+  // Errors state
+  const [errors, setErrors] = useState<Record<string, boolean>>({});
 
   // Check if anything has changed
   const hasChanges = true; // Always allow save or changes detect
@@ -185,7 +156,7 @@ export default function UbahProdukPage({ params }: PageProps) {
   };
 
   // Submit update
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     const newErrors: Record<string, boolean> = {};
@@ -220,7 +191,7 @@ export default function UbahProdukPage({ params }: PageProps) {
 
     const primaryAuthor = filteredAuthors[0] || targetBook.penulis;
 
-    updateBook(targetBook.id, {
+    const result = await updateBook(targetBook.id, {
       judul: judul.trim(),
       penulis: primaryAuthor,
       harga: hargaNum,
@@ -243,6 +214,7 @@ export default function UbahProdukPage({ params }: PageProps) {
         year: "numeric",
       }).format(new Date()),
     });
+    if (!result.ok) { toast.error(result.message); return; }
 
     toast.success("Perubahan produk berhasil disimpan!");
     router.push("/admin/produk");
@@ -265,7 +237,7 @@ export default function UbahProdukPage({ params }: PageProps) {
           <div className="text-right hidden sm:block">
             <span className="block text-[11px] text-slate-400">Terakhir diubah</span>
             <span className="text-xs font-semibold text-slate-700">
-              {targetBook.terakhirDiubah || "04 Jun 2025"}
+              {targetBook.terakhirDiubah || "—"}
             </span>
           </div>
           <Link

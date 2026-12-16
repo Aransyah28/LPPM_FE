@@ -1,5 +1,7 @@
 "use client";
 
+import { useAdminStore, addBook } from "@/stores/admin-store";
+
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -25,59 +27,55 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useCatalogStore } from "@/stores/catalog-store";
-import { useSubmissionStore } from "@/stores/submission-store";
+import type { PublishSubmission } from "@/lib/types";
 
-function BuatProdukForm() {
+function BuatProdukInner({
+  prefillSubmission,
+  submissionId,
+}: {
+  prefillSubmission?: PublishSubmission;
+  submissionId: string | null;
+}) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const submissionId = searchParams.get("fromSubmission");
-
-  const categories = useCatalogStore((state) => state.categories);
-  const addBook = useCatalogStore((state) => state.addBook);
-  const getSubmissionById = useSubmissionStore((state) => state.getSubmissionById);
-  const markAsProcessed = useSubmissionStore((state) => state.markAsProcessed);
+  const categories = useAdminStore((state) => state.categories);
 
   // Form states
-  const [judul, setJudul] = useState("");
-  const [kategori, setKategori] = useState("");
-  const [deskripsi, setDeskripsi] = useState("");
-  const [isbn, setIsbn] = useState("");
-  const [tahunTerbit, setTahunTerbit] = useState("");
-  const [harga, setHarga] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [judul, setJudul] = useState(() => prefillSubmission?.judulKarya || "");
+  const [kategori, setKategori] = useState(() => prefillSubmission?.kategori || "");
+  const [deskripsi, setDeskripsi] = useState(() => prefillSubmission?.deskripsi || "");
+  const [isbn, setIsbn] = useState(() => prefillSubmission?.isbn || "");
+  const [tahunTerbit, setTahunTerbit] = useState(() => prefillSubmission?.tahunTerbit || "");
+  const [harga, setHarga] = useState(() =>
+    prefillSubmission?.harga ? String(prefillSubmission.harga) : ""
+  );
   const [berat, setBerat] = useState("");
   const [panjang, setPanjang] = useState("");
   const [lebar, setLebar] = useState("");
   const [tinggi, setTinggi] = useState("");
   const [inputKataKunci, setInputKataKunci] = useState("");
-  const [kataKunciList, setKataKunciList] = useState<string[]>([]);
-  const [penulisList, setPenulisList] = useState<string[]>([""]);
+  const [kataKunciList, setKataKunciList] = useState<string[]>(() =>
+    prefillSubmission?.kataKunci && prefillSubmission.kataKunci.length > 0
+      ? prefillSubmission.kataKunci
+      : []
+  );
+  const [penulisList, setPenulisList] = useState<string[]>(() => {
+    if (prefillSubmission?.daftarPenulis && prefillSubmission.daftarPenulis.length > 0) {
+      return prefillSubmission.daftarPenulis;
+    }
+    if (prefillSubmission?.penulis) {
+      return [prefillSubmission.penulis];
+    }
+    return [""];
+  });
   const [gambarList, setGambarList] = useState<string[]>([]);
   const [errors, setErrors] = useState<Record<string, boolean>>({});
 
-  // Pre-fill if coming from a submission
   useEffect(() => {
-    if (submissionId) {
-      const sub = getSubmissionById(submissionId);
-      if (sub) {
-        setJudul(sub.judulKarya || "");
-        setKategori(sub.kategori || "");
-        setDeskripsi(sub.deskripsi || "");
-        setIsbn(sub.isbn || "");
-        setTahunTerbit(sub.tahunTerbit || "");
-        setHarga(sub.harga ? String(sub.harga) : "");
-        if (sub.kataKunci && sub.kataKunci.length > 0) {
-          setKataKunciList(sub.kataKunci);
-        }
-        if (sub.daftarPenulis && sub.daftarPenulis.length > 0) {
-          setPenulisList(sub.daftarPenulis);
-        } else if (sub.penulis) {
-          setPenulisList([sub.penulis]);
-        }
-        toast.info(`Form telah terisi otomatis dari pengajuan ${sub.id}`);
-      }
+    if (prefillSubmission) {
+      toast.info(`Form telah terisi otomatis dari pengajuan ${prefillSubmission.id}`);
     }
-  }, [submissionId, getSubmissionById]);
+  }, [prefillSubmission]);
 
   // Keyword handlers
   const handleAddKataKunci = () => {
@@ -138,7 +136,7 @@ function BuatProdukForm() {
   };
 
   // Submit form -> Save as draft
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     const newErrors: Record<string, boolean> = {};
@@ -198,12 +196,10 @@ function BuatProdukForm() {
       }).format(new Date()),
     };
 
-    addBook(newProduct);
-
-    if (submissionId) {
-      markAsProcessed(submissionId);
-    }
-
+    if (saving) return;
+    setSaving(true);
+    const result = await addBook({ ...newProduct, submissionId: submissionId ?? undefined });
+    if (!result.ok) { setSaving(false); toast.error(result.message); return; }
     toast.success("Produk berhasil disimpan dalam status Draft!");
     router.push("/admin/produk/draft");
   };
@@ -288,6 +284,11 @@ function BuatProdukForm() {
                     <SelectValue placeholder="Pilih kategori" />
                   </SelectTrigger>
                   <SelectContent>
+                    {kategori && !categories.some((cat) => cat.nama === kategori) && (
+                      <SelectItem key={kategori} value={kategori}>
+                        {kategori}
+                      </SelectItem>
+                    )}
                     {categories.map((cat) => (
                       <SelectItem key={cat.id} value={cat.nama}>
                         {cat.nama}
@@ -711,13 +712,30 @@ function BuatProdukForm() {
       {/* Footer Action Bar */}
       <div className="flex items-center justify-end rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
         <Button
-          type="submit"
+          type="submit" disabled={saving}
           className="h-10 rounded-md bg-[#2563eb] px-6 text-xs font-semibold text-white shadow-xs hover:bg-blue-700"
         >
           Simpan Produk
         </Button>
       </div>
     </form>
+  );
+}
+
+function BuatProdukForm() {
+  const searchParams = useSearchParams();
+  const submissionId = searchParams.get("fromSubmission");
+  const submissions = useAdminStore((state) => state.submissions);
+  const prefillSubmission = submissionId
+    ? submissions.find((item) => item.id === submissionId || item.kode === submissionId)
+    : undefined;
+
+  return (
+    <BuatProdukInner
+      key={prefillSubmission?.id ?? submissionId ?? "new"}
+      prefillSubmission={prefillSubmission}
+      submissionId={prefillSubmission?.id ?? submissionId}
+    />
   );
 }
 

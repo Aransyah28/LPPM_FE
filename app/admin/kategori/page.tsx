@@ -1,5 +1,7 @@
 "use client";
 
+import { useAdminStore, addCategory, updateCategory, deleteCategory } from "@/stores/admin-store";
+
 import { useMemo, useState } from "react";
 import { Edit2, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -24,14 +26,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useCatalogStore } from "@/stores/catalog-store";
 import type { Category } from "@/lib/types";
 
 export default function KelolaKategoriPage() {
-  const categories = useCatalogStore((state) => state.categories);
-  const addCategory = useCatalogStore((state) => state.addCategory);
-  const updateCategory = useCatalogStore((state) => state.updateCategory);
-  const deleteCategory = useCatalogStore((state) => state.deleteCategory);
+  const categories = useAdminStore((state) => state.categories);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);

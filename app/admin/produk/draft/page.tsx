@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
+import { useAdminStore, updateBook, setProductStatus } from "@/stores/admin-store";
+
+import { useMemo, useState } from "react";
+import { BookCover } from "@/components/admin/book-cover";
 import Link from "next/link";
 import {
   ChevronDown,
@@ -28,21 +30,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatRupiah } from "@/lib/format";
-import { useCatalogStore } from "@/stores/catalog-store";
 import type { Book } from "@/lib/types";
 
 export default function DraftProdukPage() {
-  const books = useCatalogStore((state) => state.books);
-  const categories = useCatalogStore((state) => state.categories);
-  const fetchAdminBooks = useCatalogStore((state) => state.fetchAdminBooks);
-  const fetchCategories = useCatalogStore((state) => state.fetchCategories);
-  const updateBook = useCatalogStore((state) => state.updateBook);
-  const setProductStatus = useCatalogStore((state) => state.setProductStatus);
-
-  useEffect(() => {
-    void fetchAdminBooks();
-    void fetchCategories();
-  }, [fetchAdminBooks, fetchCategories]);
+  const books = useAdminStore((state) => state.books);
+  const categories = useAdminStore((state) => state.categories);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [sortField, setSortField] = useState<"judul" | "harga" | "kategori">("judul");
@@ -133,24 +125,27 @@ export default function DraftProdukPage() {
     setFormStok(book.stok.toString());
   };
 
-  const handleSaveEdit = (e: React.FormEvent) => {
+  const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingBook) return;
 
-    updateBook(editingBook.id, {
+    const result = await updateBook(editingBook.id, {
       judul: formJudul,
       penulis: formPenulis,
+      daftarPenulis: [formPenulis, ...(editingBook.daftarPenulis || []).slice(1)],
       kategori: formKategori,
       harga: parseInt(formHarga, 10) || 0,
       stok: parseInt(formStok, 10) || 0,
     });
+    if (!result.ok) { toast.error(result.message); return; }
 
     toast.success("Perubahan data draft berhasil disimpan.");
     setEditingBook(null);
   };
 
-  const handlePublishNow = (book: Book) => {
-    setProductStatus(book.id, "published");
+  const handlePublishNow = async (book: Book) => {
+    const result = await setProductStatus(book.id, "published");
+    if (!result.ok) { toast.error(result.message); return; }
     toast.success(`Karya "${book.judul}" berhasil dipublikasikan ke katalog!`);
   };
 
@@ -282,7 +277,7 @@ export default function DraftProdukPage() {
                     <td className="py-3.5 pr-4">
                       <div className="flex items-center gap-3">
                         <div className="relative size-12 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-100">
-                          <Image
+                          <BookCover
                             src={book.coverUrl || "/books/book-1.webp"}
                             alt={book.judul}
                             fill
@@ -313,7 +308,7 @@ export default function DraftProdukPage() {
 
                     {/* Terakhir Diubah */}
                     <td className="py-3.5 px-4 text-slate-500 whitespace-nowrap">
-                      {book.terakhirDiubah || "02 Jun 2025"}
+                      {book.terakhirDiubah || "—"}
                     </td>
 
                     {/* Aksi */}

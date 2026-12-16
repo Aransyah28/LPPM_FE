@@ -1,30 +1,22 @@
 "use client";
 
-import { use, useMemo } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, Download, Eye, FileText } from "lucide-react";
-import { toast } from "sonner";
+import { useAdminStore } from "@/stores/admin-store";
 
-import { Button } from "@/components/ui/button";
+import { use } from "react";
+import Link from "next/link";
+import { ArrowLeft, FileText } from "lucide-react";
+
 import { formatRupiah } from "@/lib/format";
-import { useSubmissionStore } from "@/stores/submission-store";
 
 interface PageProps {
   params: Promise<{ id: string }>;
 }
 
 export default function PengajuanDetailPage({ params }: PageProps) {
-  const router = useRouter();
   const resolvedParams = use(params);
   const submissionId = decodeURIComponent(resolvedParams.id);
 
-  const getSubmissionById = useSubmissionStore((state) => state.getSubmissionById);
-  const markAsProcessed = useSubmissionStore((state) => state.markAsProcessed);
-
-  const submission = useMemo(() => {
-    return getSubmissionById(submissionId);
-  }, [getSubmissionById, submissionId]);
+  const submission = useAdminStore(state => state.submissions.find(item => item.id === submissionId));
 
   if (!submission) {
     return (
@@ -42,12 +34,6 @@ export default function PengajuanDetailPage({ params }: PageProps) {
       </div>
     );
   }
-
-  const handleBuatProduk = () => {
-    markAsProcessed(submission.id);
-    toast.success(`Pengajuan ${submission.id} siap diproses menjadi produk katalog!`);
-    router.push("/admin/produk");
-  };
 
   return (
     <div className="space-y-6">
@@ -84,7 +70,7 @@ export default function PengajuanDetailPage({ params }: PageProps) {
             {/* Nomor Pengajuan */}
             <div className="space-y-1">
               <span className="text-slate-400 font-medium">Nomor Pengajuan</span>
-              <p className="text-sm font-semibold text-slate-800">{submission.id}</p>
+              <p className="text-sm font-semibold text-slate-800">{submission.kode || submission.id}</p>
             </div>
 
             {/* Tanggal Pengajuan */}
@@ -175,17 +161,13 @@ export default function PengajuanDetailPage({ params }: PageProps) {
             <div className="border-b border-slate-100 pb-3 mb-4">
               <h3 className="text-sm font-bold text-slate-900">Aset yang Dikirim</h3>
               <p className="text-xs text-slate-500">
-                {(submission.aset || []).length || 3} berkas dilampirkan pada pengajuan.
+                {submission.aset?.length ?? 0} berkas dilampirkan pada pengajuan.
               </p>
             </div>
 
             <div className="space-y-3">
               {(
-                submission.aset || [
-                  { nama: "Sampul_Depan.png", tipe: "PNG", ukuran: "1.1 MB" },
-                  { nama: "Gambar_Produk.png", tipe: "PNG", ukuran: "0.9 MB" },
-                  { nama: "Gambar_Produk2.png", tipe: "PNG", ukuran: "0.6 MB" },
-                ]
+                submission.aset ?? []
               ).map((file, idx) => (
                 <div
                   key={idx}
@@ -206,22 +188,9 @@ export default function PengajuanDetailPage({ params }: PageProps) {
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0 ml-2">
-                    <button
-                      type="button"
-                      title="Lihat Berkas"
-                      onClick={() => toast.info(`Melihat pratinjau ${file.nama}`)}
-                      className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 shadow-2xs transition-colors"
-                    >
-                      <Eye className="size-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      title="Unduh Berkas"
-                      onClick={() => toast.success(`Mengunduh ${file.nama}`)}
-                      className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 shadow-2xs transition-colors"
-                    >
-                      <Download className="size-3.5" />
-                    </button>
+                    {file.url && /^https?:\/\//i.test(file.url) ? (
+                      <a href={file.url} target="_blank" rel="noopener noreferrer" className="underline">Buka berkas</a>
+                    ) : <span className="text-xs text-slate-500">Tautan belum tersedia</span>}
                   </div>
                 </div>
               ))}

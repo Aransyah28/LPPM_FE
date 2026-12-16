@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useAdminStore } from "@/stores/admin-store";
+
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Calendar,
@@ -11,35 +13,16 @@ import {
   RotateCcw,
   Search,
 } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { useSubmissionStore } from "@/stores/submission-store";
-import type { PublishSubmission } from "@/lib/types";
 
 export default function PengajuanPublishPage() {
-  const submissions = useSubmissionStore((state) => state.submissions);
-  const fetchAdminSubmissions = useSubmissionStore((state) => state.fetchAdminSubmissions);
-  const markAsProcessed = useSubmissionStore((state) => state.markAsProcessed);
-
-  useEffect(() => {
-    void fetchAdminSubmissions();
-  }, [fetchAdminSubmissions]);
+  const submissions = useAdminStore((state) => state.submissions);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [selectedSubmission, setSelectedSubmission] = useState<PublishSubmission | null>(null);
-  const [isDetailOpen, setIsDetailOpen] = useState(false);
 
   // Helper to parse dates like "28 Mei 2025" or ISO strings
   const parseIndonesianDate = (dateStr: string): number => {
@@ -80,7 +63,7 @@ export default function PengajuanPublishPage() {
     return submissions.filter((item) => {
       const matchQuery =
         !searchQuery ||
-        item.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (item.kode || item.id).toLowerCase().includes(searchQuery.toLowerCase()) ||
         item.judulKarya.toLowerCase().includes(searchQuery.toLowerCase()) ||
         item.kategori.toLowerCase().includes(searchQuery.toLowerCase());
 
@@ -100,16 +83,6 @@ export default function PengajuanPublishPage() {
     setSearchQuery("");
     setStartDate("");
     setEndDate("");
-  };
-
-  const handleOpenDetail = (submission: PublishSubmission) => {
-    setSelectedSubmission(submission);
-    setIsDetailOpen(true);
-  };
-
-  const handleBuatProduk = (submission: PublishSubmission) => {
-    markAsProcessed(submission.id);
-    toast.success(`Pengajuan ${submission.id} siap diproses menjadi draft produk!`);
   };
 
   return (
@@ -204,7 +177,7 @@ export default function PengajuanPublishPage() {
                 filteredSubmissions.map((item) => (
                   <tr key={item.id} className="group hover:bg-slate-50/70 transition-colors">
                     <td className="py-3.5 pr-4 font-semibold text-slate-800 whitespace-nowrap">
-                      {item.id}
+                      {item.kode || item.id}
                     </td>
                     <td className="py-3.5 px-4 font-medium text-slate-700 max-w-xs md:max-w-sm truncate">
                       {item.judulKarya}
@@ -269,78 +242,7 @@ export default function PengajuanPublishPage() {
         </div>
       </div>
 
-      {/* Modal Detail Pengajuan */}
-      <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <DialogContent className="sm:max-w-lg rounded-xl">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900">
-              Detail Pengajuan Publikasi
-            </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
-              ID Pengajuan: {selectedSubmission?.id}
-            </DialogDescription>
-          </DialogHeader>
 
-          {selectedSubmission && (
-            <div className="space-y-4 py-2 text-xs">
-              <div className="space-y-1">
-                <span className="font-semibold text-slate-500">Judul Karya:</span>
-                <p className="text-sm font-semibold text-slate-800">
-                  {selectedSubmission.judulKarya}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <span className="font-semibold text-slate-500">Penulis:</span>
-                  <p className="text-slate-800 font-medium">{selectedSubmission.penulis || "Tim Riset LPPM"}</p>
-                </div>
-                <div>
-                  <span className="font-semibold text-slate-500">Kategori:</span>
-                  <p className="text-slate-800 font-medium">{selectedSubmission.kategori}</p>
-                </div>
-              </div>
-
-              <div>
-                <span className="font-semibold text-slate-500">Tanggal Pengajuan:</span>
-                <p className="text-slate-800 font-medium">{selectedSubmission.tanggalPengajuan}</p>
-              </div>
-
-              <div className="rounded-lg bg-blue-50/60 p-3 text-slate-700">
-                <p className="font-semibold text-blue-900">Catatan Editorial LPPM:</p>
-                <p className="mt-0.5 text-blue-700">
-                  Naskah telah lolos proses editorial dan peer-review internal. Aset cover dan naskah PDF telah diverifikasi kelengkapannya.
-                </p>
-              </div>
-            </div>
-          )}
-
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setIsDetailOpen(false)}
-              className="rounded-lg text-xs"
-            >
-              Tutup
-            </Button>
-            {selectedSubmission && (
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => {
-                  handleBuatProduk(selectedSubmission);
-                  setIsDetailOpen(false);
-                }}
-                className="rounded-lg bg-blue-600 text-xs font-semibold text-white hover:bg-blue-700"
-              >
-                Lanjutkan Buat Produk
-              </Button>
-            )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

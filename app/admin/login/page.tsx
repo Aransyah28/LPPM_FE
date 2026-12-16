@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { useAuthStore } from "@/stores/auth-store";
+import { loginAdmin } from "@/stores/admin-store";
 
 const adminLoginSchema = z.object({
   email: z.string().email("Format email tidak valid."),
@@ -32,7 +32,7 @@ type AdminLoginInput = z.infer<typeof adminLoginSchema>;
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const loginAdmin = useAuthStore((state) => state.loginAdmin);
+
 
   const form = useForm<AdminLoginInput>({
     resolver: zodResolver(adminLoginSchema),
@@ -135,7 +135,7 @@ export default function AdminLoginPage() {
 
                 <div className="pt-2">
                   <Button
-                    type="submit"
+                    type="submit" disabled={form.formState.isSubmitting}
                     className="h-10 w-full rounded-md bg-[#2563eb] text-sm font-semibold text-white shadow-sm hover:bg-blue-700 active:scale-[0.99]"
                   >
                     Masuk

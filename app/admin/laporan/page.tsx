@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
+import { BookCover } from "@/components/admin/book-cover";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -34,14 +34,10 @@ import {
   resolveReportDateRange,
   type OrderStatus,
   type ProductPerformanceRow,
-  type PrototypeOrder,
-  type ReportCatalogCategory,
-  type ReportCatalogProduct,
   type ReportPeriodPreset,
   type TrendBucket,
 } from "@/lib/report-utils";
-import { useCatalogStore } from "@/stores/catalog-store";
-import { useOrderStore } from "@/stores/order-store";
+import { useAdminReport } from "@/hooks/use-admin-report";
 
 type StoredReportFilter = {
   period: ReportPeriodPreset;
@@ -59,7 +55,7 @@ function loadStoredFilters(): StoredReportFilter {
       if (parsed.period) {
         return {
           period: parsed.period,
-          customStart: parsed.customStart || "2025-05-10",
+          customStart: parsed.customStart || resolveReportDateRange("30-hari", "", "").startDate,
           customEnd: parsed.customEnd || REPORT_REFERENCE_DATE,
         };
       }
@@ -69,7 +65,7 @@ function loadStoredFilters(): StoredReportFilter {
   }
   return {
     period: "30-hari",
-    customStart: "2025-05-10",
+    customStart: resolveReportDateRange("30-hari", "", "").startDate,
     customEnd: REPORT_REFERENCE_DATE,
   };
 }
@@ -429,92 +425,7 @@ function OrderVolumeTrendChart({
    3. HALAMAN UTAMA LAPORAN
    ─────────────────────────────────────────────────────────── */
 export default function LaporanPage() {
-  const storeBooks = useCatalogStore((s) => s.books);
-  const storeCategories = useCatalogStore((s) => s.categories);
-  const storeOrders = useOrderStore((s) => s.orders);
-
-  const fetchAdminBooks = useCatalogStore((s) => s.fetchAdminBooks);
-  const fetchCategories = useCatalogStore((s) => s.fetchCategories);
-  const fetchAdminOrders = useOrderStore((s) => s.fetchAdminOrders);
-
-  useEffect(() => {
-    void fetchAdminBooks();
-    void fetchCategories();
-    void fetchAdminOrders();
-  }, [fetchAdminBooks, fetchCategories, fetchAdminOrders]);
-
-  const REPORT_CATALOG_PRODUCTS: ReportCatalogProduct[] = useMemo(
-    () =>
-      storeBooks.map((b, idx) => ({
-        id: Number(b.id) || idx + 1,
-        title: b.judul,
-        category: b.kategori,
-        isbn: b.isbn || "-",
-        publicationYear: Number(b.tahunTerbit) || 2025,
-        price: b.harga,
-        status:
-          b.status === "published"
-            ? "Published"
-            : b.status === "archived"
-              ? "Archived"
-              : "Draft",
-        updated: b.terakhirDiubah || "2025-06-04",
-        cover: b.coverUrl || "/books/book-1.webp",
-      })),
-    [storeBooks]
-  );
-
-  const REPORT_CATALOG_CATEGORIES: ReportCatalogCategory[] = useMemo(
-    () =>
-      storeCategories.map((c, idx) => ({
-        id: Number(c.id) || idx + 1,
-        name: c.nama,
-        description: c.deskripsi,
-      })),
-    [storeCategories]
-  );
-
-  const PROTOTYPE_ORDERS: PrototypeOrder[] = useMemo(
-    () =>
-      storeOrders.map((o) => ({
-        id: o.id,
-        orderedAt: o.createdAt,
-        buyer: {
-          name: o.customerName || o.address?.namaPenerima || "Pembeli",
-          email: o.customerEmail || "pembeli@example.com",
-        },
-        items: o.items.map((item) => ({
-          bookId: item.bookId,
-          title: o.firstProductTitle || `Buku #${item.bookId}`,
-          unitPrice: item.hargaSnapshot,
-          quantity: item.qty,
-          image: "/books/book-1.webp",
-        })),
-        payment: {
-          status:
-            o.status === "selesai" ||
-            o.status === "sedang_dikirim" ||
-            o.status === "menunggu_pengiriman" ||
-            o.status === "paid"
-              ? "Berhasil"
-              : o.status === "gagal"
-                ? "Gagal"
-                : "Belum dibayar",
-        },
-        status:
-          o.status === "selesai"
-            ? "Selesai"
-            : o.status === "sedang_dikirim"
-              ? "Sedang Dikirim"
-              : o.status === "menunggu_pengiriman" || o.status === "paid"
-                ? "Menunggu Pengiriman"
-                : o.status === "gagal"
-                  ? "Gagal"
-                  : "Menunggu Pembayaran",
-      })),
-    [storeOrders]
-  );
-
+  const {orders, products, categories} = useAdminReport();
   const initialFilter = useMemo(() => loadStoredFilters(), []);
   const [period, setPeriod] = useState<ReportPeriodPreset>(initialFilter.period);
   const [customStart, setCustomStart] = useState(initialFilter.customStart);
@@ -577,13 +488,13 @@ export default function LaporanPage() {
   const analytics = useMemo(
     () =>
       buildReportAnalytics(
-        PROTOTYPE_ORDERS,
-        REPORT_CATALOG_PRODUCTS,
-        REPORT_CATALOG_CATEGORIES,
+        orders,
+        products,
+        categories,
         startDate,
         endDate,
       ),
-    [startDate, endDate],
+    [startDate, endDate, orders, products, categories],
   );
 
   const activePeriodLabel =
@@ -603,7 +514,7 @@ export default function LaporanPage() {
 
   function handleResetReportFilters() {
     setPeriod("30-hari");
-    setCustomStart("2025-05-10");
+    setCustomStart(resolveReportDateRange("30-hari", "", "").startDate);
     setCustomEnd(REPORT_REFERENCE_DATE);
     setSelectedStatusFilter("Semua");
     setOrderSearch("");
@@ -656,7 +567,7 @@ export default function LaporanPage() {
   );
 
   const selectedCatalogProduct = selectedProductModal
-    ? REPORT_CATALOG_PRODUCTS.find(
+    ? products.find(
         (p) =>
           p.id === selectedProductModal.productId ||
           p.title.toLowerCase() === selectedProductModal.title.toLowerCase(),
@@ -965,15 +876,17 @@ export default function LaporanPage() {
 
           <div className="flex items-center gap-1.5 text-xs">
             <span className="text-slate-400">Urutkan:</span>
-            {[
-              { key: "sales", label: "Nilai Penjualan" },
-              { key: "units", label: "Unit Terjual" },
-              { key: "title", label: "Nama A–Z" },
-            ].map((btn) => (
+            {(
+              [
+                { key: "sales", label: "Nilai Penjualan" },
+                { key: "units", label: "Unit Terjual" },
+                { key: "title", label: "Nama A–Z" },
+              ] as const
+            ).map((btn) => (
               <button
                 key={btn.key}
                 type="button"
-                onClick={() => setProductSort(btn.key as any)}
+                onClick={() => setProductSort(btn.key)}
                 className={`rounded-md px-2.5 py-1 text-xs transition-colors ${
                   productSort === btn.key
                     ? "bg-blue-50 font-semibold text-blue-600"
@@ -1013,7 +926,7 @@ export default function LaporanPage() {
                     <td className="py-3.5 pr-4 max-w-xs">
                       <div className="flex items-center gap-3">
                         <div className="relative size-11 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-100">
-                          <Image
+                          <BookCover
                             src={row.cover}
                             alt={row.title}
                             fill
@@ -1461,7 +1374,7 @@ export default function LaporanPage() {
               {/* Product Identity */}
               <div className="flex gap-3 rounded-lg border border-slate-100 bg-slate-50/70 p-3">
                 <div className="relative size-16 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-white">
-                  <Image
+                  <BookCover
                     src={selectedProductModal.cover}
                     alt={selectedProductModal.title}
                     fill

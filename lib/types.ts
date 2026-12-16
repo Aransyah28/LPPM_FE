@@ -11,6 +11,8 @@ export interface SubmissionAsset {
 
 export interface PublishSubmission {
   id: string; // e.g. "PUB-2025-0034"
+  createdAt?: string;
+  kode?: string;
   judulKarya: string;
   kategori: string;
   tanggalPengajuan: string; // e.g. "28 Mei 2025"
@@ -63,6 +65,8 @@ export interface Book {
   kategori: string;
   status: ProductStatus;
   terakhirDiubah?: string;
+  updatedAt?: string;
+  submissionId?: string;
   deskripsi?: string;
   isbn?: string;
   tahunTerbit?: string;
@@ -79,6 +83,8 @@ export interface CartItem {
   bookId: string;
   qty: number;
   hargaSnapshot: number;
+  judul?: string;
+  coverUrl?: string;
 }
 
 export type PaymentMethod = "BCA_VA" | "BNI_VA" | "BRI_VA";
@@ -104,6 +110,9 @@ export interface Order {
   items: CartItem[];
   subtotal: number;
   biayaLayanan: number;
+  shipping?: {status?: string; courier?: string; trackingNumber?: string; history: {time: string; label: string; location?: string}[]};
+  payment?: { status: string; paidAt?: string };
+  paidAt?: string;
   total: number;
   address: Address;
   paymentMethod: PaymentMethod;

@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useAdminStore } from "@/stores/admin-store";
+
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Calendar,
@@ -22,7 +24,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatRupiah } from "@/lib/format";
-import { useOrderStore } from "@/stores/order-store";
 import type { OrderStatus } from "@/lib/types";
 
 const STATUS_MAP: Record<
@@ -76,12 +77,7 @@ const STATUS_MAP: Record<
 const ITEMS_PER_PAGE = 5;
 
 export default function AdminPesananPage() {
-  const orders = useOrderStore((state) => state.orders);
-  const fetchAdminOrders = useOrderStore((state) => state.fetchAdminOrders);
-
-  useEffect(() => {
-    void fetchAdminOrders();
-  }, [fetchAdminOrders]);
+  const orders = useAdminStore((state) => state.orders);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -101,7 +97,7 @@ export default function AdminPesananPage() {
       }
 
       // Status filter
-      if (statusFilter !== "all" && order.status !== statusFilter) return false;
+      if (statusFilter !== "all" && STATUS_MAP[order.status]?.label !== STATUS_MAP[statusFilter]?.label) return false;
 
       // Date filter
       if (startDate || endDate) {
@@ -162,7 +158,7 @@ export default function AdminPesananPage() {
             Pesanan
           </h1>
           <p className="text-xs text-slate-500 sm:text-sm">
-            Pantau pembayaran dan pengiriman pesanan. Seluruh status diperbarui otomatis oleh Midtrans dan layanan ekspedisi.
+            Pantau pembayaran dan pengiriman pesanan. Data berasal dari transaksi toko.
           </p>
         </div>
 

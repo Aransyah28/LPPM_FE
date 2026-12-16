@@ -32,14 +32,15 @@ export interface ApiResponse<T> {
   data?: T;
   message?: string;
   status?: number;
+  meta?: { totalPages: number };
 }
 
 export async function apiRequest<T>(
   endpoint: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  token: string | null = getAuthToken()
 ): Promise<ApiResponse<T>> {
   const url = `${API_BASE_URL}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
-  const token = getAuthToken();
 
   const headers = new Headers(options.headers || {});
   if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
@@ -76,6 +77,7 @@ export async function apiRequest<T>(
       status: response.status,
       data: payload?.data !== undefined ? payload.data : payload,
       message: payload?.message,
+      meta: payload?.meta,
     };
   } catch (err) {
     return {

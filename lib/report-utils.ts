@@ -8,7 +8,7 @@ export type ReportPeriodPreset =
   | 'tahun-ini'
   | 'kustom'
 
-export const REPORT_REFERENCE_DATE = '2025-06-08'
+export const REPORT_REFERENCE_DATE = toIsoDateLocal(new Date())
 
 export const REPORT_PERIOD_OPTIONS: Array<{ value: ReportPeriodPreset; label: string }> = [
   { value: 'hari-ini', label: 'Hari Ini' },
@@ -68,6 +68,7 @@ export interface OrderBuyerInfo {
 }
 
 export interface PrototypeOrder {
+  total?: number
   id: string
   orderedAt: string
   buyer: OrderBuyerInfo
@@ -78,7 +79,7 @@ export interface PrototypeOrder {
 }
 
 export interface ReportCatalogProduct {
-  id: number
+  id: string | number
   title: string
   category: string
   isbn: string
@@ -94,7 +95,7 @@ export interface ReportCatalogProduct {
 }
 
 export interface ReportCatalogCategory {
-  id: number
+  id: string | number
   name: string
   description: string
 }
@@ -109,7 +110,7 @@ export interface TrendBucket {
 }
 
 export interface ProductPerformanceRow {
-  productId: number | null
+  productId: string | number | null
   title: string
   category: string
   isbn: string
@@ -124,7 +125,7 @@ export interface ProductPerformanceRow {
 }
 
 export interface CategoryPerformanceRow {
-  categoryId: number | null
+  categoryId: string | number | null
   category: string
   description: string
   productCount: number
@@ -259,7 +260,7 @@ export function isOrderPaymentSuccessful(order: PrototypeOrder): boolean {
 }
 
 function getOrderTotal(order: PrototypeOrder): number {
-  return order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
+  return order.total ?? order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
 }
 
 function getOrderUnits(order: PrototypeOrder): number {
@@ -319,7 +320,7 @@ export function buildReportAnalytics(
 
   const productPerfMap = new Map<string, ProductPerformanceRow>()
   for (const product of products) {
-    productPerfMap.set(product.title.toLowerCase(), {
+    productPerfMap.set(String(product.id), {
       productId: product.id,
       title: product.title,
       category: product.category,
@@ -337,10 +338,11 @@ export function buildReportAnalytics(
 
   for (const record of filteredRecords) {
     for (const item of record.order.items) {
-      const key = item.title.toLowerCase()
+      const title = item.title.toLowerCase()
+      const key = item.bookId || String(productByTitle.get(title)?.id ?? title)
       let row = productPerfMap.get(key)
       if (!row) {
-        const matched = productByTitle.get(key)
+        const matched = item.bookId ? undefined : productByTitle.get(title)
         row = {
           productId: matched?.id ?? null,
           title: item.title,

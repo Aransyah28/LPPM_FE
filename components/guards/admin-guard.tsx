@@ -1,33 +1,97 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  AdminContentSkeleton,
+  AdminShellSkeleton,
+} from "@/components/admin/admin-loading-skeleton";
+import { adminToken, loadAdminPage, useAdminStore } from "@/stores/admin-store";
 
-import { useHydrated } from "@/hooks/use-hydrated";
-import { useAuthStore } from "@/stores/auth-store";
-
-export function AdminGuard({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
-  const hydrated = useHydrated();
-  const getCurrentUser = useAuthStore((state) => state.getCurrentUser);
-  const currentUser = getCurrentUser();
-
-  useEffect(() => {
-    if (hydrated) {
-      if (!currentUser || currentUser.role !== "ADMIN") {
-        router.replace("/admin/login");
-      }
-    }
-  }, [currentUser, hydrated, router]);
-
-  if (!hydrated || !currentUser || currentUser.role !== "ADMIN") {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
-        Memverifikasi sesi admin...
-      </div>
-    );
-  }
-
-  return <>{children}</>;
+interface AdminGuardProps {
+  children: React.ReactNode;
+  renderShell?: (mainContent: React.ReactNode) => React.ReactNode;
 }
 
+export function AdminGuard({ children, renderShell }: AdminGuardProps) {
+  const path = usePathname();
+  const router = useRouter();
+  const [loadedPath, setLoadedPath] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<{ path: string; message: string } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const user = useAdminStore((state) => state.user);
+  const error = errorState?.path === path ? errorState.message : "";
+
+  useEffect(() => {
+    const controller = new AbortController();
+    if (!adminToken()) {
+      router.replace("/admin/login");
+      return;
+    }
+    loadAdminPage(path, controller.signal)
+      .then(() => {
+        if (!controller.signal.aborted) {
+          setErrorState(null);
+          setLoadedPath(path);
+        }
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        if (!adminToken()) router.replace("/admin/login");
+        else setErrorState({ path, message: err.message });
+      });
+    return () => controller.abort();
+  }, [path, router, attempt]);
+
+  useEffect(() => {
+    if (loadedPath === path && !user) {
+      router.replace("/admin/login");
+    }
+  }, [loadedPath, path, user, router]);
+
+  if (!user) {
+    if (error) {
+      return (
+        <div role="alert" className="p-8 text-sm text-slate-700">
+          {error}{" "}
+          <button
+            type="button"
+            className="font-medium text-blue-600 underline"
+            onClick={() => {
+              setErrorState(null);
+              setAttempt((value) => value + 1);
+            }}
+          >
+            Coba lagi
+          </button>
+        </div>
+      );
+    }
+    return <AdminShellSkeleton path={path} />;
+  }
+
+  const mainContent = error ? (
+    <div
+      role="alert"
+      className="rounded-xl border border-rose-200 bg-white p-6 text-sm text-slate-700"
+    >
+      {error}{" "}
+      <button
+        type="button"
+        className="font-medium text-blue-600 underline"
+        onClick={() => {
+          setErrorState(null);
+          setAttempt((value) => value + 1);
+        }}
+      >
+        Coba lagi
+      </button>
+    </div>
+  ) : loadedPath !== path ? (
+    <AdminContentSkeleton path={path} />
+  ) : (
+    children
+  );
+
+  return renderShell ? <>{renderShell(mainContent)}</> : <>{mainContent}</>;
+}
