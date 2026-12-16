@@ -42,10 +42,8 @@ interface QueuedFile {
 
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const MAX_TOTAL_BINARY_BYTES = 22 * 1024 * 1024;
-const ACCEPTED_MIME_TYPES = new Set([
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+const ACCEPTED_PREVIEW_MIME_TYPES = new Set(["application/pdf"]);
+const ACCEPTED_IMAGE_MIME_TYPES = new Set([
   "image/jpeg",
   "image/png",
   "image/webp",
@@ -138,11 +136,9 @@ export default function PublicSubmissionFormPage() {
   const handleSelectPreviewFile = (incoming: FileList | null) => {
     if (!incoming || incoming.length === 0) return;
     const file = incoming[0];
-    const mimeType = inferUploadMimeType(file);
-    if (!ACCEPTED_MIME_TYPES.has(mimeType)) {
-      toast.error(
-        `Format "${file.name}" tidak didukung. Gunakan PDF, DOC/DOCX, JPG, PNG, atau WEBP.`,
-      );
+    const mimeType = inferUploadMimeType(file).toLowerCase();
+    if (!ACCEPTED_PREVIEW_MIME_TYPES.has(mimeType)) {
+      toast.error(`Format "${file.name}" tidak didukung. Dokumen preview wajib berformat PDF.`);
       return;
     }
     if (file.size > MAX_FILE_BYTES) {
@@ -151,7 +147,7 @@ export default function PublicSubmissionFormPage() {
     }
     const attachmentsTotal = queuedFiles.reduce((sum, item) => sum + item.file.size, 0);
     if (attachmentsTotal + file.size > MAX_TOTAL_BINARY_BYTES) {
-      toast.error("Total ukuran dokumen preview dan lampiran melebihi batas 22 MB per pengiriman.");
+      toast.error("Total ukuran dokumen preview dan gambar produk melebihi batas 22 MB per pengiriman.");
       return;
     }
     setPreviewFile(file);
@@ -167,9 +163,9 @@ export default function PublicSubmissionFormPage() {
     const accepted: QueuedFile[] = [];
 
     for (const file of Array.from(incoming)) {
-      const mimeType = inferUploadMimeType(file);
-      if (!ACCEPTED_MIME_TYPES.has(mimeType)) {
-        toast.error(`Format "${file.name}" tidak didukung. Gunakan PDF, DOC/DOCX, JPG, PNG, atau WEBP.`);
+      const mimeType = inferUploadMimeType(file).toLowerCase();
+      if (!ACCEPTED_IMAGE_MIME_TYPES.has(mimeType)) {
+        toast.error(`Format "${file.name}" tidak didukung. Gambar produk harus berformat JPG, PNG, atau WEBP.`);
         continue;
       }
       if (file.size > MAX_FILE_BYTES) {
@@ -177,7 +173,7 @@ export default function PublicSubmissionFormPage() {
         continue;
       }
       if (runningTotal + file.size > MAX_TOTAL_BINARY_BYTES) {
-        toast.error("Total ukuran semua lampiran melebihi batas 22 MB per pengiriman.");
+        toast.error("Total ukuran dokumen preview dan gambar produk melebihi batas 22 MB per pengiriman.");
         break;
       }
       runningTotal += file.size;
@@ -448,7 +444,7 @@ export default function PublicSubmissionFormPage() {
                 {submittedAttachments.length > 0 && (
                   <div className="space-y-2 border-t border-border/70 pt-3">
                     <span className="block text-xs font-medium leading-4 text-foreground">
-                      Lampiran Naskah &amp; Berkas Lainnya ({submittedAttachments.length})
+                      Gambar Produk ({submittedAttachments.length})
                     </span>
                     <div className="space-y-2">
                       {submittedAttachments.map((asset, idx) => (
@@ -770,10 +766,10 @@ export default function PublicSubmissionFormPage() {
             </div>
           </SectionCard>
 
-          {/* Aset / Lampiran Media */}
+          {/* Aset / Dokumen Preview & Gambar Produk */}
           <SectionCard
-            title="Dokumen Preview & Lampiran Media"
-            description="Unggah dokumen pratinjau untuk pembaca publik serta berkas naskah dan pendukung lainnya."
+            title="Dokumen Preview & Gambar Produk"
+            description="Unggah dokumen pratinjau (PDF) untuk pembaca publik serta gambar sampul atau foto pendukung produk."
           >
             <div className="space-y-6">
               {/* Input Khusus Dokumen Preview */}
@@ -783,7 +779,7 @@ export default function PublicSubmissionFormPage() {
                     Dokumen Preview
                   </label>
                   <p className="mt-1 text-xs font-normal leading-5 text-muted-foreground">
-                    Pilih 1 berkas pratinjau buku (mis. contoh halaman PDF, daftar isi, atau cuplikan isi) yang akan ditampilkan kepada pembaca publik sebelum membeli.
+                    Pilih 1 berkas PDF pratinjau buku (mis. contoh halaman, daftar isi, atau cuplikan isi) yang akan ditampilkan kepada pembaca publik sebelum membeli.
                   </p>
                 </div>
 
@@ -854,7 +850,7 @@ export default function PublicSubmissionFormPage() {
                           Pilih atau seret dokumen preview ke sini
                         </p>
                         <p className="text-xs font-normal text-muted-foreground">
-                          Format PDF, DOC, DOCX, JPG, PNG, atau WEBP (maks. 25 MB)
+                          Khusus format PDF (maks. 25 MB)
                         </p>
                       </div>
                     </div>
@@ -864,7 +860,7 @@ export default function PublicSubmissionFormPage() {
                     <input
                       ref={previewInputRef}
                       type="file"
-                      accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"
+                      accept=".pdf,application/pdf"
                       onChange={(e) => {
                         handleSelectPreviewFile(e.target.files);
                         e.target.value = "";
@@ -875,14 +871,14 @@ export default function PublicSubmissionFormPage() {
                 )}
               </div>
 
-              {/* Input Lampiran Berkas Lainnya */}
+              {/* Input Gambar Produk */}
               <div className="space-y-2.5 border-t border-border pt-5">
                 <div>
                   <label className="block text-sm font-medium text-foreground">
-                    Lampiran Naskah &amp; Berkas Lainnya
+                    Gambar Produk
                   </label>
                   <p className="mt-1 text-xs font-normal leading-5 text-muted-foreground">
-                    Tambahkan naskah lengkap atau dokumen pendukung lain (bisa lebih dari satu berkas).
+                    Tambahkan gambar sampul atau foto produk pendukung (bisa lebih dari satu gambar).
                   </p>
                 </div>
 
@@ -917,17 +913,17 @@ export default function PublicSubmissionFormPage() {
                   </div>
                   <div className="space-y-0.5">
                     <p className="text-sm font-medium text-foreground">
-                      Klik untuk memilih berkas atau seret ke area ini
+                      Klik untuk memilih gambar atau seret ke area ini
                     </p>
                     <p className="text-xs font-normal text-muted-foreground">
-                      Format PDF, DOC, DOCX, JPG, PNG, atau WEBP (maks. total 22 MB per pengiriman)
+                      Format JPG, PNG, atau WEBP (maks. total 22 MB per pengiriman)
                     </p>
                   </div>
                   <input
                     ref={fileInputRef}
                     type="file"
                     multiple
-                    accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"
+                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                     onChange={(e) => {
                       handleAddFiles(e.target.files);
                       e.target.value = "";

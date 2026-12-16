@@ -349,16 +349,16 @@ export default function PengajuanDetailPage({ params }: PageProps) {
           </SectionCard>
         </div>
 
-        {/* Sidebar Section: Lampiran Naskah & Berkas Lainnya */}
+        {/* Sidebar Section: Gambar Produk */}
         <SectionCard
-          title="Lampiran Naskah & Berkas Lainnya"
-          description={`${attachmentAssets.length} berkas pendukung dilampirkan pada pengajuan.`}
+          title="Gambar Produk"
+          description={`${attachmentAssets.length} gambar produk dilampirkan pada pengajuan.`}
           className="h-fit"
         >
           <div className="space-y-3">
             {attachmentAssets.length === 0 ? (
               <p className="py-6 text-center text-sm font-medium text-muted-foreground">
-                Tidak ada berkas pendukung lainnya.
+                Tidak ada gambar produk.
               </p>
             ) : (
               attachmentAssets.map((file, idx) => {

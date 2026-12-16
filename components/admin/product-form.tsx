@@ -210,17 +210,9 @@ export function ProductForm({
   const handleUploadPreviewDocument = async (incoming: FileList | null) => {
     if (!incoming || incoming.length === 0 || uploadingPreviewDoc) return;
     const file = incoming[0];
-    const allowedPreviewTypes = new Set([
-      "application/pdf",
-      "application/msword",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-    ]);
-    const mimeType = inferUploadMimeType(file);
-    if (!allowedPreviewTypes.has(mimeType)) {
-      toast.error("Format dokumen preview harus PDF, DOC, DOCX, JPG, PNG, atau WEBP.");
+    const mimeType = inferUploadMimeType(file).toLowerCase();
+    if (mimeType !== "application/pdf") {
+      toast.error("Format dokumen preview wajib PDF.");
       return;
     }
     if (file.size > 25 * 1024 * 1024) {
@@ -900,7 +892,7 @@ export function ProductForm({
       {/* Section 3: Dokumen Preview */}
       <SectionCard
         title="Dokumen Preview"
-        description="Unggah 1 berkas pratinjau buku (contoh halaman PDF, daftar isi, atau cuplikan isi) yang akan ditampilkan ke pembeli publik."
+        description="Unggah 1 berkas PDF pratinjau buku (contoh halaman, daftar isi, atau cuplikan isi) yang akan ditampilkan ke pembeli publik."
         contentClassName="space-y-4"
       >
         {previewDokumen ? (
@@ -1006,7 +998,7 @@ export function ProductForm({
                     : "Pilih atau seret dokumen preview ke sini"}
                 </p>
                 <p className="text-xs font-normal text-muted-foreground">
-                  Format PDF, DOC, DOCX, JPG, PNG, atau WEBP — maksimum 25 MB
+                  Khusus format PDF — maksimum 25 MB
                 </p>
               </div>
             </div>
@@ -1016,7 +1008,7 @@ export function ProductForm({
             <input
               ref={previewDocInputRef}
               type="file"
-              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"
+              accept=".pdf,application/pdf"
               onChange={(e) => {
                 void handleUploadPreviewDocument(e.target.files);
                 e.target.value = "";
