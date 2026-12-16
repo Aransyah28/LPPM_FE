@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SectionCard } from "@/components/ui/section-card";
 import {
@@ -102,6 +102,14 @@ export default function PublicSubmissionFormPage() {
     const res = await apiRequest<PublicCategory[]>("/categories", { method: "GET" }, null);
     applyCategoriesResult(res);
   }, [applyCategoriesResult]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("admin-theme");
+    return () => {
+      root.classList.remove("admin-theme");
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -295,176 +303,200 @@ export default function PublicSubmissionFormPage() {
     const submittedAttachments = (submittedRecord.aset ?? []).filter((asset) => !asset.isPreview);
 
     return (
-      <div className="min-h-screen bg-slate-50 px-4 py-10 md:px-8">
+      <div className="min-h-screen bg-sidebar px-4 py-10 text-foreground md:px-8">
         <div className="mx-auto max-w-3xl space-y-6">
-          <SectionCard>
-            <div className="flex flex-col items-center space-y-4 py-4 text-center">
-              <div className="flex size-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+          <SectionCard contentClassName="space-y-6">
+            <div className="flex flex-col items-center space-y-3 py-2 text-center">
+              <div className="flex size-12 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300">
                 <CheckCircle2 className="size-6" />
               </div>
               <div className="space-y-1">
-                <h1 className="text-2xl font-bold leading-8 tracking-tight text-slate-900">
+                <h1 className="text-2xl font-bold leading-8 tracking-tight text-foreground">
                   Pengajuan Publikasi Terkirim
                 </h1>
-                <p className="text-sm font-normal leading-5 text-slate-600">
+                <p className="text-sm font-normal leading-5 text-muted-foreground">
                   Data karya dan lampiran sudah tersimpan otomatis untuk ditinjau oleh admin LPPM.
                 </p>
               </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-5 rounded-xl border border-slate-200 bg-slate-50 p-5 md:grid-cols-2">
-              <div className="space-y-1.5">
-                <span className="block text-xs font-medium leading-4 text-slate-600">
-                  Nomor Pengajuan
-                </span>
-                <p className="text-sm font-medium leading-5 text-slate-900">
-                  {submittedRecord.kode || submittedRecord.id}
-                </p>
-              </div>
-              <div className="space-y-1.5">
-                <span className="block text-xs font-medium leading-4 text-slate-600">
-                  Tanggal Pengajuan
-                </span>
-                <p className="text-sm font-medium leading-5 tabular-nums text-slate-900">
-                  {submittedRecord.tanggalPengajuan}
-                </p>
-              </div>
-              <div className="space-y-1.5 md:col-span-2">
-                <span className="block text-xs font-medium leading-4 text-slate-600">
-                  Judul Karya
-                </span>
-                <p className="text-sm font-medium leading-5 text-slate-900">
-                  {submittedRecord.judulKarya}
-                </p>
-              </div>
-              <div className="space-y-1.5">
-                <span className="block text-xs font-medium leading-4 text-slate-600">
-                  Kategori
-                </span>
-                <p className="text-sm font-medium leading-5 text-slate-900">
-                  {submittedRecord.kategori}
-                </p>
-              </div>
-              <div className="space-y-1.5">
-                <span className="block text-xs font-medium leading-4 text-slate-600">
-                  Usulan Harga Pengajuan
-                </span>
-                <p className="text-sm font-medium leading-5 tabular-nums text-slate-900">
-                  {submittedRecord.harga ? formatRupiah(submittedRecord.harga) : "—"}
-                </p>
-              </div>
-              <div className="space-y-1.5">
-                <span className="block text-xs font-medium leading-4 text-slate-600">
-                  ISBN
-                </span>
-                <p className="text-sm font-medium leading-5 tabular-nums text-slate-900">
-                  {submittedRecord.isbn || "—"}
-                </p>
-              </div>
-              <div className="space-y-1.5">
-                <span className="block text-xs font-medium leading-4 text-slate-600">
-                  Tahun Terbit
-                </span>
-                <p className="text-sm font-medium leading-5 tabular-nums text-slate-900">
-                  {submittedRecord.tahunTerbit || "—"}
-                </p>
-              </div>
-              <div className="space-y-1.5 md:col-span-2">
-                <span className="block text-xs font-medium leading-4 text-slate-600">
-                  Deskripsi Karya
-                </span>
-                <p className="text-sm font-medium leading-6 text-slate-900">
-                  {submittedRecord.deskripsi || "—"}
-                </p>
-              </div>
-              <div className="space-y-1.5 md:col-span-2">
-                <span className="block text-xs font-medium leading-4 text-slate-600">
-                  Daftar Penulis
-                </span>
-                <p className="text-sm font-medium leading-5 text-slate-900">
-                  {formatAuthors(submittedRecord.daftarPenulis, submittedRecord.penulis)}
-                </p>
-              </div>
-              <div className="space-y-2 md:col-span-2">
-                <span className="block text-xs font-medium leading-4 text-slate-600">
-                  Dokumen Preview
-                </span>
-                {submittedPreview.length > 0 ? (
-                  <div className="space-y-2">
-                    {submittedPreview.map((asset, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5"
-                      >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <FileText className="size-4 shrink-0 text-blue-700" />
-                          <span className="truncate text-sm font-medium text-slate-900">
-                            {asset.nama}
-                          </span>
-                          <span className="shrink-0 text-xs font-normal text-slate-600">
-                            ({asset.tipe} · {asset.ukuran})
-                          </span>
-                        </div>
-                        {asset.url && (
-                          <a
-                            href={asset.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-blue-700 hover:underline"
-                          >
-                            Buka <ExternalLink className="size-3" />
-                          </a>
-                        )}
-                      </div>
-                    ))}
+            <div className="space-y-4">
+              {/* Identitas Pengajuan */}
+              <div className="rounded-lg border border-border/80 bg-muted/20 p-4">
+                <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Identitas Pengajuan
+                </h2>
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
+                  <div className="space-y-1">
+                    <dt className="text-xs font-medium leading-4 text-foreground">
+                      Nomor Pengajuan
+                    </dt>
+                    <dd className="font-mono text-sm font-medium leading-5 text-foreground">
+                      {submittedRecord.kode || submittedRecord.id}
+                    </dd>
                   </div>
-                ) : (
-                  <p className="text-sm font-medium leading-5 text-slate-500">—</p>
+                  <div className="space-y-1">
+                    <dt className="text-xs font-medium leading-4 text-foreground">
+                      Tanggal Pengajuan
+                    </dt>
+                    <dd className="text-sm font-medium leading-5 tabular-nums text-foreground">
+                      {submittedRecord.tanggalPengajuan}
+                    </dd>
+                  </div>
+                  <div className="space-y-1 md:col-span-2">
+                    <dt className="text-xs font-medium leading-4 text-foreground">
+                      Judul Karya
+                    </dt>
+                    <dd className="text-sm font-medium leading-5 text-foreground">
+                      {submittedRecord.judulKarya}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              {/* Klasifikasi & Penerbitan */}
+              <div className="rounded-lg border border-border/80 bg-muted/20 p-4">
+                <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Klasifikasi &amp; Penerbitan
+                </h2>
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <dt className="text-xs font-medium leading-4 text-foreground">Kategori</dt>
+                    <dd className="text-sm font-medium leading-5 text-foreground">
+                      {submittedRecord.kategori}
+                    </dd>
+                  </div>
+                  <div className="space-y-1">
+                    <dt className="text-xs font-medium leading-4 text-foreground">
+                      Usulan Harga Pengajuan
+                    </dt>
+                    <dd className="text-sm font-medium leading-5 tabular-nums text-foreground">
+                      {submittedRecord.harga ? formatRupiah(submittedRecord.harga) : "—"}
+                    </dd>
+                  </div>
+                  <div className="space-y-1">
+                    <dt className="text-xs font-medium leading-4 text-foreground">ISBN</dt>
+                    <dd className="text-sm font-medium leading-5 tabular-nums text-foreground">
+                      {submittedRecord.isbn || "—"}
+                    </dd>
+                  </div>
+                  <div className="space-y-1">
+                    <dt className="text-xs font-medium leading-4 text-foreground">Tahun Terbit</dt>
+                    <dd className="text-sm font-medium leading-5 tabular-nums text-foreground">
+                      {submittedRecord.tahunTerbit || "—"}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              {/* Sinopsis, Penulis & Berkas */}
+              <div className="space-y-4 rounded-lg border border-border/80 bg-muted/20 p-4">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Sinopsis, Penulis &amp; Berkas
+                </h2>
+                <div className="space-y-1">
+                  <span className="block text-xs font-medium leading-4 text-foreground">
+                    Deskripsi Karya
+                  </span>
+                  <p className="text-sm font-normal leading-6 text-foreground">
+                    {submittedRecord.deskripsi || "—"}
+                  </p>
+                </div>
+                <div className="space-y-1 border-t border-border/70 pt-3">
+                  <span className="block text-xs font-medium leading-4 text-foreground">
+                    Daftar Penulis
+                  </span>
+                  <p className="text-sm font-medium leading-5 text-foreground">
+                    {formatAuthors(submittedRecord.daftarPenulis, submittedRecord.penulis)}
+                  </p>
+                </div>
+
+                <div className="space-y-2 border-t border-border/70 pt-3">
+                  <span className="block text-xs font-medium leading-4 text-foreground">
+                    Dokumen Preview
+                  </span>
+                  {submittedPreview.length > 0 ? (
+                    <div className="space-y-2">
+                      {submittedPreview.map((asset, idx) => (
+                        <div
+                          key={idx}
+                          className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3.5 py-2.5"
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
+                              <FileText className="size-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium text-foreground">
+                                {asset.nama}
+                              </p>
+                              <p className="text-xs font-normal text-muted-foreground">
+                                {asset.tipe} · {asset.ukuran}
+                              </p>
+                            </div>
+                          </div>
+                          {asset.url && (
+                            <a
+                              href={asset.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={buttonVariants({ variant: "outline", size: "sm" })}
+                            >
+                              Buka <ExternalLink className="size-3.5" />
+                            </a>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm font-normal leading-5 text-muted-foreground">—</p>
+                  )}
+                </div>
+
+                {submittedAttachments.length > 0 && (
+                  <div className="space-y-2 border-t border-border/70 pt-3">
+                    <span className="block text-xs font-medium leading-4 text-foreground">
+                      Lampiran Naskah &amp; Berkas Lainnya ({submittedAttachments.length})
+                    </span>
+                    <div className="space-y-2">
+                      {submittedAttachments.map((asset, idx) => (
+                        <div
+                          key={idx}
+                          className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3.5 py-2.5"
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
+                              <FileText className="size-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium text-foreground">
+                                {asset.nama}
+                              </p>
+                              <p className="text-xs font-normal text-muted-foreground">
+                                {asset.tipe} · {asset.ukuran}
+                              </p>
+                            </div>
+                          </div>
+                          {asset.url && (
+                            <a
+                              href={asset.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={buttonVariants({ variant: "outline", size: "sm" })}
+                            >
+                              Buka <ExternalLink className="size-3.5" />
+                            </a>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 )}
               </div>
-              {submittedAttachments.length > 0 && (
-                <div className="space-y-2 md:col-span-2">
-                  <span className="block text-xs font-medium leading-4 text-slate-600">
-                    Lampiran Naskah &amp; Berkas Lainnya ({submittedAttachments.length})
-                  </span>
-                  <div className="space-y-2">
-                    {submittedAttachments.map((asset, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5"
-                      >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <FileText className="size-4 shrink-0 text-blue-700" />
-                          <span className="truncate text-sm font-medium text-slate-900">
-                            {asset.nama}
-                          </span>
-                          <span className="shrink-0 text-xs font-normal text-slate-600">
-                            ({asset.tipe} · {asset.ukuran})
-                          </span>
-                        </div>
-                        {asset.url && (
-                          <a
-                            href={asset.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-blue-700 hover:underline"
-                          >
-                            Buka <ExternalLink className="size-3" />
-                          </a>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
 
-            <div className="mt-6 flex justify-center">
-              <Button
-                type="button"
-                onClick={resetForm}
-                className="h-10 bg-blue-600 px-6 text-xs font-medium text-white hover:bg-blue-700"
-              >
+            <div className="flex justify-center pt-2">
+              <Button type="button" onClick={resetForm}>
                 Ajukan Karya Lain
               </Button>
             </div>
@@ -475,19 +507,19 @@ export default function PublicSubmissionFormPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-8 md:px-8 md:py-10">
+    <div className="min-h-screen bg-sidebar px-4 py-8 text-foreground md:px-8 md:py-10">
       <div className="mx-auto max-w-4xl space-y-6">
         {/* Form Page Header */}
-        <header className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+        <header className="rounded-xl border border-border bg-card p-6 shadow-xs">
           <div className="flex items-start gap-4">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <BookOpen className="size-5" />
             </div>
             <div className="space-y-1">
-              <h1 className="text-2xl font-bold leading-8 tracking-tight text-slate-900">
+              <h1 className="text-2xl font-bold leading-8 tracking-tight text-foreground">
                 Formulir Pengajuan Publikasi
               </h1>
-              <p className="text-sm font-normal leading-5 text-slate-600">
+              <p className="text-sm font-normal leading-5 text-muted-foreground">
                 Lengkapi informasi karya dan unggah berkas naskah untuk diteruskan ke tim admin LPPM UPNVJ Press.
               </p>
             </div>
@@ -502,8 +534,8 @@ export default function PublicSubmissionFormPage() {
           >
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <div className="space-y-1.5 md:col-span-2">
-                <label className="block text-xs font-medium leading-4 text-slate-600">
-                  Judul Karya <span className="text-rose-600">*</span>
+                <label className="block text-sm font-medium text-foreground">
+                  Judul Karya <span className="text-destructive">*</span>
                 </label>
                 <Input
                   placeholder="Contoh: Pengantar Hukum Digital"
@@ -512,12 +544,10 @@ export default function PublicSubmissionFormPage() {
                     setJudulKarya(e.target.value);
                     clearError("judulKarya");
                   }}
-                  className={`h-10 bg-white text-sm font-medium text-slate-900 ${
-                    errors.judulKarya ? "border-rose-500 ring-1 ring-rose-500" : "border-slate-300"
-                  }`}
+                  aria-invalid={Boolean(errors.judulKarya)}
                 />
                 {errors.judulKarya && (
-                  <p className="text-xs font-medium text-rose-600">
+                  <p className="text-xs font-medium text-destructive">
                     Judul karya minimal 3 karakter.
                   </p>
                 )}
@@ -525,17 +555,18 @@ export default function PublicSubmissionFormPage() {
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <label className="block text-xs font-medium leading-4 text-slate-600">
-                    Kategori <span className="text-rose-600">*</span>
+                  <label className="block text-sm font-medium text-foreground">
+                    Kategori <span className="text-destructive">*</span>
                   </label>
                   {categoryLoadError && (
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="xs"
                       onClick={() => void handleRetryCategories()}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline"
                     >
                       <RefreshCw className="size-3" /> Muat ulang
-                    </button>
+                    </Button>
                   )}
                 </div>
                 <Select
@@ -546,11 +577,7 @@ export default function PublicSubmissionFormPage() {
                     clearError("kategori");
                   }}
                 >
-                  <SelectTrigger
-                    className={`h-10 w-full bg-white text-sm font-medium text-slate-900 ${
-                      errors.kategori ? "border-rose-500 ring-1 ring-rose-500" : "border-slate-300"
-                    }`}
-                  >
+                  <SelectTrigger aria-invalid={Boolean(errors.kategori)} className="w-full">
                     <SelectValue
                       placeholder={loadingCategories ? "Memuat kategori..." : "Pilih kategori"}
                     />
@@ -564,19 +591,23 @@ export default function PublicSubmissionFormPage() {
                   </SelectContent>
                 </Select>
                 {categoryLoadError && (
-                  <p className="text-xs font-medium text-rose-600">{categoryLoadError}</p>
+                  <p className="text-xs font-medium text-destructive">{categoryLoadError}</p>
                 )}
                 {errors.kategori && (
-                  <p className="text-xs font-medium text-rose-600">Kategori wajib dipilih.</p>
+                  <p className="text-xs font-medium text-destructive">Kategori wajib dipilih.</p>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium leading-4 text-slate-600">
+                <label className="block text-sm font-medium text-foreground">
                   Usulan Harga Pengajuan
                 </label>
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-slate-600">
+                  <span
+                    className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium ${
+                      harga.trim() ? "text-foreground" : "text-muted-foreground"
+                    }`}
+                  >
                     Rp
                   </span>
                   <Input
@@ -585,23 +616,23 @@ export default function PublicSubmissionFormPage() {
                     placeholder="Contoh: 145000"
                     value={harga}
                     onChange={(e) => setHarga(e.target.value)}
-                    className="h-10 border-slate-300 bg-white pl-9 text-sm font-medium tabular-nums text-slate-900"
+                    className="pl-9 tabular-nums"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium leading-4 text-slate-600">ISBN</label>
+                <label className="block text-sm font-medium text-foreground">ISBN</label>
                 <Input
                   placeholder="Contoh: 978-602-1234-56-7"
                   value={isbn}
                   onChange={(e) => setIsbn(e.target.value)}
-                  className="h-10 border-slate-300 bg-white text-sm font-medium tabular-nums text-slate-900"
+                  className="tabular-nums"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium leading-4 text-slate-600">
+                <label className="block text-sm font-medium text-foreground">
                   Tahun Terbit
                 </label>
                 <Input
@@ -609,13 +640,13 @@ export default function PublicSubmissionFormPage() {
                   maxLength={8}
                   value={tahunTerbit}
                   onChange={(e) => setTahunTerbit(e.target.value)}
-                  className="h-10 border-slate-300 bg-white text-sm font-medium tabular-nums text-slate-900"
+                  className="tabular-nums"
                 />
               </div>
 
               <div className="space-y-1.5 md:col-span-2">
-                <label className="block text-xs font-medium leading-4 text-slate-600">
-                  Deskripsi Karya <span className="text-rose-600">*</span>
+                <label className="block text-sm font-medium text-foreground">
+                  Deskripsi Karya <span className="text-destructive">*</span>
                 </label>
                 <Textarea
                   rows={4}
@@ -625,12 +656,11 @@ export default function PublicSubmissionFormPage() {
                     setDeskripsi(e.target.value);
                     clearError("deskripsi");
                   }}
-                  className={`bg-white text-sm font-medium leading-6 text-slate-900 ${
-                    errors.deskripsi ? "border-rose-500 ring-1 ring-rose-500" : "border-slate-300"
-                  }`}
+                  aria-invalid={Boolean(errors.deskripsi)}
+                  className="bg-background text-sm leading-6 text-foreground placeholder:text-muted-foreground"
                 />
                 {errors.deskripsi && (
-                  <p className="text-xs font-medium text-rose-600">Deskripsi karya wajib diisi.</p>
+                  <p className="text-xs font-medium text-destructive">Deskripsi karya wajib diisi.</p>
                 )}
               </div>
             </div>
@@ -644,16 +674,17 @@ export default function PublicSubmissionFormPage() {
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <label className="block text-xs font-medium leading-4 text-slate-600">
-                    Daftar Penulis <span className="text-rose-600">*</span>
+                  <label className="block text-sm font-medium text-foreground">
+                    Daftar Penulis <span className="text-destructive">*</span>
                   </label>
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="xs"
                     onClick={() => setAuthors((prev) => [...prev, ""])}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline"
                   >
                     <Plus className="size-3.5" /> Tambah Penulis
-                  </button>
+                  </Button>
                 </div>
 
                 <div className="space-y-2">
@@ -668,32 +699,33 @@ export default function PublicSubmissionFormPage() {
                           setAuthors(next);
                           clearError("authors");
                         }}
-                        className={`h-9 bg-white text-sm font-medium text-slate-900 ${
-                          errors.authors ? "border-rose-500 ring-1 ring-rose-500" : "border-slate-300"
-                        }`}
+                        aria-invalid={Boolean(errors.authors && !author.trim())}
+                        className="flex-1"
                       />
                       {authors.length > 1 && (
-                        <button
+                        <Button
                           type="button"
+                          variant="outline"
+                          size="sm"
                           onClick={() => setAuthors((prev) => prev.filter((_, i) => i !== idx))}
                           aria-label={`Hapus penulis ${idx + 1}`}
-                          className="inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 hover:text-rose-600"
+                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                         >
-                          <X className="size-4" />
-                        </button>
+                          Hapus
+                        </Button>
                       )}
                     </div>
                   ))}
                 </div>
                 {errors.authors && (
-                  <p className="text-xs font-medium text-rose-600">
+                  <p className="text-xs font-medium text-destructive">
                     Minimal satu nama penulis wajib diisi.
                   </p>
                 )}
               </div>
 
               <div className="space-y-2.5">
-                <label className="block text-xs font-medium leading-4 text-slate-600">
+                <label className="block text-sm font-medium text-foreground">
                   Kata Kunci
                 </label>
                 <div className="flex gap-2">
@@ -707,13 +739,12 @@ export default function PublicSubmissionFormPage() {
                         handleAddKeyword();
                       }
                     }}
-                    className="h-9 border-slate-300 bg-white text-sm font-medium text-slate-900"
                   />
                   <Button
                     type="button"
                     variant="outline"
                     onClick={handleAddKeyword}
-                    className="h-9 shrink-0 border-slate-300 bg-white px-3 text-xs font-medium text-slate-700"
+                    className="shrink-0"
                   >
                     Tambah
                   </Button>
@@ -724,14 +755,14 @@ export default function PublicSubmissionFormPage() {
                     {keywords.map((tag) => (
                       <span
                         key={tag}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-800"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground"
                       >
                         {tag}
                         <button
                           type="button"
                           onClick={() => setKeywords((prev) => prev.filter((item) => item !== tag))}
                           aria-label={`Hapus kata kunci ${tag}`}
-                          className="rounded-full text-slate-500 hover:text-rose-600"
+                          className="text-muted-foreground hover:text-destructive"
                         >
                           <X className="size-3" />
                         </button>
@@ -739,7 +770,9 @@ export default function PublicSubmissionFormPage() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-500">Belum ada kata kunci ditambahkan.</p>
+                  <p className="text-xs font-normal text-muted-foreground">
+                    Belum ada kata kunci ditambahkan.
+                  </p>
                 )}
               </div>
             </div>
@@ -754,42 +787,44 @@ export default function PublicSubmissionFormPage() {
               {/* Input Khusus Dokumen Preview */}
               <div className="space-y-2">
                 <div>
-                  <label className="block text-xs font-medium leading-4 text-slate-600">
+                  <label className="block text-sm font-medium text-foreground">
                     Dokumen Preview
                   </label>
-                  <p className="mt-1 text-xs font-normal leading-5 text-slate-600">
+                  <p className="mt-1 text-xs font-normal leading-5 text-muted-foreground">
                     Pilih 1 berkas pratinjau buku (mis. contoh halaman PDF, daftar isi, atau cuplikan isi) yang akan ditampilkan kepada pembaca publik sebelum membeli.
                   </p>
                 </div>
 
                 {previewFile ? (
-                  <div className="flex items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50/50 px-3.5 py-2.5">
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-4 py-3">
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-blue-100 text-blue-700">
+                      <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
                         <FileText className="size-4" />
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <p className="truncate text-sm font-medium text-slate-900">
+                          <p className="truncate text-sm font-medium text-foreground">
                             {previewFile.name}
                           </p>
-                          <span className="shrink-0 rounded-full border border-blue-200 bg-white px-2 py-0.5 text-[11px] font-medium text-blue-700">
+                          <span className="shrink-0 rounded-md border border-border bg-background px-2 py-0.5 text-xs font-medium text-foreground">
                             Dokumen Preview
                           </span>
                         </div>
-                        <p className="text-xs font-normal text-slate-600">
+                        <p className="text-xs font-normal text-muted-foreground">
                           {formatBytes(previewFile.size)}
                         </p>
                       </div>
                     </div>
-                    <button
+                    <Button
                       type="button"
+                      variant="destructive"
+                      size="sm"
                       onClick={() => setPreviewFile(null)}
                       aria-label={`Hapus dokumen preview ${previewFile.name}`}
-                      className="rounded p-1 text-slate-500 hover:bg-white hover:text-rose-600"
                     >
-                      <X className="size-4" />
-                    </button>
+                      <X className="size-3.5" />
+                      Hapus
+                    </Button>
                   </div>
                 ) : (
                   <div
@@ -812,26 +847,26 @@ export default function PublicSubmissionFormPage() {
                         previewInputRef.current?.click();
                       }
                     }}
-                    className={`flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-dashed px-5 py-4 transition-colors ${
+                    className={`flex cursor-pointer items-center justify-between gap-4 rounded-lg border border-dashed px-5 py-4 transition-colors ${
                       isPreviewDragging
-                        ? "border-blue-500 bg-blue-50/70"
-                        : "border-slate-300 bg-slate-50/70 hover:border-blue-400 hover:bg-slate-50"
+                        ? "border-primary bg-muted/60"
+                        : "border-border bg-muted/30 hover:border-foreground/40 hover:bg-muted/50"
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+                      <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
                         <Upload className="size-4" />
                       </div>
                       <div className="space-y-0.5 text-left">
-                        <p className="text-sm font-medium text-slate-900">
+                        <p className="text-sm font-medium text-foreground">
                           Pilih atau seret dokumen preview ke sini
                         </p>
-                        <p className="text-xs font-normal text-slate-600">
+                        <p className="text-xs font-normal text-muted-foreground">
                           Format PDF, DOC, DOCX, JPG, PNG, atau WEBP (maks. 25 MB)
                         </p>
                       </div>
                     </div>
-                    <span className="shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700">
+                    <span className="shrink-0 rounded-md border border-input bg-background px-3 py-1.5 text-xs font-medium text-foreground shadow-xs">
                       Pilih File
                     </span>
                     <input
@@ -849,12 +884,12 @@ export default function PublicSubmissionFormPage() {
               </div>
 
               {/* Input Lampiran Berkas Lainnya */}
-              <div className="space-y-2.5 border-t border-slate-200 pt-5">
+              <div className="space-y-2.5 border-t border-border pt-5">
                 <div>
-                  <label className="block text-xs font-medium leading-4 text-slate-600">
+                  <label className="block text-sm font-medium text-foreground">
                     Lampiran Naskah &amp; Berkas Lainnya
                   </label>
-                  <p className="mt-1 text-xs font-normal leading-5 text-slate-600">
+                  <p className="mt-1 text-xs font-normal leading-5 text-muted-foreground">
                     Tambahkan naskah lengkap atau dokumen pendukung lain (bisa lebih dari satu berkas).
                   </p>
                 </div>
@@ -879,20 +914,20 @@ export default function PublicSubmissionFormPage() {
                       fileInputRef.current?.click();
                     }
                   }}
-                  className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-6 py-7 text-center transition-colors ${
+                  className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-6 py-7 text-center transition-colors ${
                     isDragging
-                      ? "border-blue-500 bg-blue-50/70"
-                      : "border-slate-300 bg-slate-50/70 hover:border-blue-400 hover:bg-slate-50"
+                      ? "border-primary bg-muted/60"
+                      : "border-border bg-muted/30 hover:border-foreground/40 hover:bg-muted/50"
                   }`}
                 >
-                  <div className="flex size-10 items-center justify-center rounded-full bg-blue-50 text-blue-700">
+                  <div className="flex size-10 items-center justify-center rounded-md bg-muted text-foreground">
                     <Upload className="size-5" />
                   </div>
                   <div className="space-y-0.5">
-                    <p className="text-sm font-medium text-slate-900">
+                    <p className="text-sm font-medium text-foreground">
                       Klik untuk memilih berkas atau seret ke area ini
                     </p>
-                    <p className="text-xs font-normal text-slate-600">
+                    <p className="text-xs font-normal text-muted-foreground">
                       Format PDF, DOC, DOCX, JPG, PNG, atau WEBP (maks. total 22 MB per pengiriman)
                     </p>
                   </div>
@@ -914,27 +949,29 @@ export default function PublicSubmissionFormPage() {
                     {queuedFiles.map(({ id, file }) => (
                       <div
                         key={id}
-                        className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5"
+                        className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-2.5"
                       >
                         <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-blue-50 text-blue-700">
+                          <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
                             <FileText className="size-4" />
                           </div>
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-slate-900">{file.name}</p>
-                            <p className="text-xs font-normal text-slate-600">
+                            <p className="truncate text-sm font-medium text-foreground">{file.name}</p>
+                            <p className="text-xs font-normal text-muted-foreground">
                               {formatBytes(file.size)}
                             </p>
                           </div>
                         </div>
-                        <button
+                        <Button
                           type="button"
+                          variant="destructive"
+                          size="sm"
                           onClick={() => setQueuedFiles((prev) => prev.filter((item) => item.id !== id))}
                           aria-label={`Hapus ${file.name}`}
-                          className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-rose-600"
                         >
-                          <X className="size-4" />
-                        </button>
+                          <X className="size-3.5" />
+                          Hapus
+                        </Button>
                       </div>
                     ))}
                   </div>
@@ -943,15 +980,11 @@ export default function PublicSubmissionFormPage() {
             </div>
           </SectionCard>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-6 py-4 shadow-xs">
-            <p className="text-xs font-normal text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card px-6 py-4 shadow-xs">
+            <p className="text-xs font-normal text-muted-foreground">
               Setelah dikirim, pengajuan langsung diteruskan ke halaman Pengajuan Publish admin.
             </p>
-            <Button
-              type="submit"
-              disabled={submitting}
-              className="h-10 bg-blue-600 px-6 text-xs font-medium text-white shadow-xs hover:bg-blue-700"
-            >
+            <Button type="submit" disabled={submitting}>
               {submitting ? "Mengirim Pengajuan..." : "Kirim Pengajuan Publikasi"}
             </Button>
           </div>
