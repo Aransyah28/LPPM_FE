@@ -1,6 +1,6 @@
 # Peta Data dan Halaman Frontend
 
-Dokumen ini memetakan seluruh route halaman App Router di `LPPM-FE`, sumber state/API yang dipakai, serta batasan alur saat ini. Mulai dari [README](../README.md) dan [SSoT workspace](../../SSoT.md). Seluruh nama endpoint backend di bawah berada di bawah prefix **`/api/v1`**.
+Dokumen ini memetakan seluruh route halaman App Router di `LPPM-FE`, sumber state/API yang dipakai, desain tema, serta riwayat perubahan frontend. Mulai dari [README](../README.md) dan [AGENTS](../AGENTS.md). Seluruh nama endpoint backend di bawah berada di bawah prefix **`/api/v1`**.
 
 ## Aliran umum
 
@@ -21,8 +21,8 @@ Halaman / komponen
 | Auth toko (`auth-store`) | `localStorage` (`lppm-auth-v1` & `lppm-auth-token`) | Login, registrasi, lupa password/OTP, profil, dan alamat terhubung ke endpoint `/auth/*`, `/profile*`, dan `/addresses*`. `ensureValidSession()` memvalidasi keberadaan JWT (`getAuthToken`) dan `/auth/me` saat inisialisasi sesi guard agar state `localStorage` yang kedaluwarsa otomatis dibersihkan. |
 | Admin (`admin-store`) | Memori proses tab + token `lppm-admin-session` di `sessionStorage` | `loadAdminPage` memuat resource sesuai `getPageRequirements(path)` dengan cache TTL `30_000 ms` (`hasCachedAdminData`). Pada respons `401`/`403`, sesi otomatis dihapus (`logoutAdmin`). |
 | Katalog toko (`catalog-store`) | `localStorage` (`lppm-catalog-storage`) | Menyimpan data buku dari API untuk keranjang, checkout, dan riwayat pembeli. Beranda, katalog, dan detail memakai respons API saat halaman dibuka. |
-| Keranjang (`cart-store`) | `localStorage` (`lppm-cart`) | Browser menyimpan item, jumlah, dan pilihan buku untuk checkout. Barang dari pesanan yang berhasil dibuat dikeluarkan sesuai jumlah yang dipesan. |
-| Pesanan toko (`order-store`) | Hanya pilihan checkout di `localStorage` (`lppm-order-v2`) | Checkout membuat pesanan via `POST /orders` dan konfirmasi VA memanggil `POST /orders/:id/pay`. Riwayat dan detail pesanan dibaca dari API tanpa disimpan di cache browser. |
+| Keranjang (`cart-store`) | DB `/api/v1/cart*` + cache `localStorage` (`lppm-cart`) | Item keranjang dan harga terkini katalog disinkronkan penuh ke backend DB (`GET/POST/PATCH/DELETE /cart*`), termasuk pengurangan/penghapusan item pasca-checkout parsial (`consumeOrderedItems`) dan pembersihan state saat logout. Hanya pilihan centang checkbox (`selectedBookIds`) yang masih disimpan di `localStorage`. |
+| Pesanan toko (`order-store`) | Alamat sementara checkout di `localStorage` (`lppm-order-v2`) + API `/orders*` | Checkout membuat pesanan via `POST /orders` dan konfirmasi VA memanggil `POST /orders/:id/pay`. Alamat tersimpan user dibaca dari `/addresses`; alamat manual dikirim saat `POST /orders`. Riwayat dan detail pesanan dibaca langsung dari API tanpa cache browser. |
 | Profil (`profile-store`) | Memori + delegasi ke `auth-store` | Perubahan profil (`PATCH /profile`) dan password (`PATCH /profile/password`) dikirim berurutan. |
 | Pengajuan lama (`submission-store`) | `localStorage` (legacy prototipe pembeli) | Tidak digunakan oleh panel admin maupun formulir internal `/submissions`. Formulir memanggil API dengan token admin. |
 
@@ -63,7 +63,7 @@ Seluruh route di bawah (kecuali `/admin/login`) dilindungi oleh `AdminGuard` di 
 | `/admin/products/[slug]/edit` | `books`, `categories`, `submissions` | Ubah Produk memperbarui metadata, diskon, gambar, dan PDF preview melalui `PATCH /admin/books/:id`. |
 | `/admin/categories` | `categories` | Kelola Kategori (15 baris/halaman, tanpa label penghitung `"n kategori"`): pencarian debounce `1,5 detik`, dialog tambah/ubah kategori, multi-select checkbox + `<AdminSelectionBar>` (`Hapus Terpilih` via `POST /admin/categories/bulk-delete`), dan aksi sejajar `Ubah` & `Hapus` (`POST/PATCH/DELETE /admin/categories*`). |
 | `/admin/orders` | `orders` | Daftar Pesanan (15 baris/halaman, tanpa badge `"Mode pemantauan"`, tanpa kolom `Status`, dan tanpa filter status): pencarian debounce `1,5 detik`, dialog `Filter` rentang tanggal, dan tombol `Detail` (`outline`). |
-| `/admin/orders/[orderNumber]` | `orders` | Detail Pesanan berdasarkan `orderNumber`: menampilkan item buku, rekonsiliasi biaya lengkap (subtotal + ongkir + biaya layanan − diskon = total pembayaran), serta akordeon informasi pembeli, pembayaran, dan kronologi pengiriman. |
+| `/admin/orders/[orderNumber]` | `orders` | Detail Pesanan berdasarkan `orderNumber`: menampilkan item buku, rekonsiliasi biaya lengkap (subtotal + ongkir + biaya layanan − diskon = total pembayaran), serta akordeon informasi pembeli, pembayaran, dan kronologi pengiriman. Tampilan bersifat *read-only* (status diperbarui otomatis oleh sistem), header *Nomor Pesanan* sejajar atas tanpa UUID internal `order.id`. |
 | `/admin/reports` | `books`, `categories`, `orders` | Laporan & Analitik (`useAdminReport` + `report-utils`): popover `Pilih Periode` terbagi menjadi `By Template` (`7 Hari Terakhir`, `30 Hari Terakhir`, `Tahun Ini`) dan `Custom` (input `Dari Tanggal` & `Sampai Tanggal` inline) dengan `Reset` merah ghost (tanpa tombol `"Kembalikan ke 30 hari terakhir"`). Tabel `Performa Produk` dan `Performa Kategori` menampilkan `Kontribusi` dalam persentase saja (tanpa progress bar dan tanpa paragraf teks rekonsiliasi) serta dropdown `Urutkan:`. |
 | `/admin/settings` | `user` (profil sesi) | Pengaturan Akun Admin dengan tab menu **`Ubah Password`** (`PATCH /profile/password`) dan **`Ubah Email`** (`PATCH /profile/email` dengan verifikasi password saat ini). |
 
@@ -72,3 +72,14 @@ Seluruh route di bawah (kecuali `/admin/login`) dilindungi oleh `AdminGuard` di 
 - Saat menambah atau mengubah route admin, periksa `getPageRequirements(path)` di `stores/admin-store.ts` dan breadcrumb di `app/admin/layout.tsx`.
 - Pastikan komponen tabel menggunakan `DEFAULT_ADMIN_PAGE_SIZE` (`15`) dan `AdminPagination` dengan `itemLabel` yang sesuai agar teks `"Menampilkan n dari m <item>"` tetap konsisten.
 - Jalankan `npx tsc --noEmit`, `npm run lint`, dan `npm run build` sebelum menyelesaikan tugas.
+
+## Sistem Tema & Riwayat Perubahan Frontend
+
+- **Dual Theme (`app/globals.css`, `store-theme.module.css`):** Token `:root` default serta `<Skeleton>` (`bg-muted`) diselaraskan ke palet hangat Store (`#fffefb`, `#f4f2eb`, `#eef3ee`, `#232b25`, `#263c32`, `#9b4833`) dan `ShopLayout` dibungkus `theme.storeTheme` sejak SSR sehingga *hard refresh* di rute publik bebas kilasan biru/cyan; `html.admin-theme` mengoverride variabel saat berada di `/admin/*` atau `/submissions`.
+- **2026-12-18:**
+  - Menyelaraskan toast publik di `AppProviders` dengan token Store melalui `store-toast.module.css`, dengan ikon sesuai jenis pesan dan label tombol tutup dalam bahasa Indonesia. Toast pada rute admin memakai konfigurasi tema admin.
+  - Menyambungkan `cart-store` ke endpoint `/api/v1/cart*`, sinkronisasi harga katalog terbaru, dan pembersihan state saat logout/sesi kedaluwarsa.
+  - Menyelaraskan token `:root`, `store-theme.module.css`, `ShopLayout`, dan `<Skeleton>` agar *hard refresh* pada rute publik bebas kilasan warna biru-cyan.
+  - Menghapus tampilan UUID internal (`order.id`) serta menyelaraskan perataan atas kolom *Status Pesanan* di `/admin/orders/[orderNumber]`.
+- **2026-12-17:** Menambahkan dialog pencarian semantik (`product-search-dialog.tsx` → `GET /books/search` + highlight kata kunci), menyelaraskan cart & checkout/thank-you bergaya Nokshi/Shopify, membatasi pagination etalase maks 15 buku, lightbox zoom detail produk, dan menyempurnakan beranda publik `/dashboard`.
+- **2026-12-16:** Redesign admin panel bergaya `shadcn-admin` (`html.admin-theme` skala `90%`, `Inter`), pembersihan topbar/sidebar, 15 baris paginasi seragam, fitur diskon massal & bulk delete kategori, `Dokumen Preview` PDF & `Gambar Produk`, serta halaman `Ubah Password` / `Ubah Email`.

@@ -3,8 +3,11 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
+import storeTheme from "@/components/shop/store-theme.module.css";
+import storeToast from "@/components/shop/store-toast.module.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { cn } from "@/lib/utils";
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -23,7 +26,12 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       disableTransitionOnChange
     >
       {children}
-      <Toaster richColors position="top-right" />
+      <Toaster
+        position="top-right"
+        richColors={isAdminThemeRoute}
+        className={isAdminThemeRoute ? undefined : cn(storeTheme.storeTheme, storeToast.toaster)}
+        toastOptions={isAdminThemeRoute ? undefined : { closeButtonAriaLabel: "Tutup notifikasi" }}
+      />
     </ThemeProvider>
   );
 }
