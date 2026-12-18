@@ -4,27 +4,29 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 import { useHydrated } from "@/hooks/use-hydrated";
+import { getAuthToken } from "@/lib/api";
 import { useAuthStore } from "@/stores/auth-store";
 
-export function GuestGuard({ children }: { children: React.ReactNode }) {
+export function GuestGuard({ children, fallback }: { children: React.ReactNode; fallback: React.ReactNode }) {
   const router = useRouter();
   const hydrated = useHydrated();
   const currentUserId = useAuthStore((state) => state.currentUserId);
+  const sessionValidated = useAuthStore((state) => state.sessionValidated);
+  const ensureValidSession = useAuthStore((state) => state.ensureValidSession);
+  const hasToken = hydrated && Boolean(getAuthToken());
 
   useEffect(() => {
-    if (hydrated && currentUserId) {
-      router.replace("/dashboard");
-    }
-  }, [currentUserId, hydrated, router]);
+    if (!hydrated) return;
+    void ensureValidSession().then((valid) => {
+      if (valid) {
+        router.replace("/dashboard");
+      }
+    });
+  }, [ensureValidSession, hydrated, router]);
 
-  if (!hydrated) {
-    return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
-        Memuat...
-      </div>
-    );
+  if (!hydrated || (hasToken && (!sessionValidated || currentUserId))) {
+    return <>{fallback}</>;
   }
 
-  if (currentUserId) return null;
   return <>{children}</>;
 }

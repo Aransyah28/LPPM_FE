@@ -1,0 +1,80 @@
+.tabList {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--home-line);
+}
+
+.tab {
+  min-height: 2.75rem;
+  margin-bottom: -1px;
+  padding-inline: 0.125rem;
+  border-bottom: 2px solid transparent;
+  color: var(--home-muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab:hover,
+.tab[aria-selected="true"] {
+  color: var(--home-accent);
+}
+
+.tab[aria-selected="true"] {
+  border-bottom-color: var(--home-accent);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--home-accent);
+  outline-offset: 2px;
+}
+
+.layout {
+  display: grid;
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+  align-items: start;
+}
+
+.panel,
+.aside {
+  border: 1px solid var(--home-line);
+  padding: clamp(1rem, 3vw, 1.75rem);
+}
+
+.panel {
+  background: var(--home-paper);
+}
+
+.aside {
+  background: var(--home-mat);
+}
+
+.fields :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
+  border-color: var(--home-line);
+  border-radius: 0.25rem;
+  background: var(--home-paper);
+  color: var(--home-ink);
+  box-shadow: none;
+}
+
+.fields :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):focus-visible {
+  border-color: var(--home-accent);
+  outline: 2px solid var(--home-accent);
+  outline-offset: 2px;
+}
+
+.fields [data-slot="input"]:disabled {
+  background: var(--home-mat);
+  opacity: 1;
+}
+
+.fields [data-slot="select-trigger"][data-placeholder] {
+  color: var(--home-muted);
+}
+
+@media (min-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 2fr) minmax(14rem, 1fr);
+  }
+}

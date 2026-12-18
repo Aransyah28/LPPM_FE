@@ -1,142 +1,65 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-} from "@/components/ui/card";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { PasswordInput } from "@/components/ui/password-input";
-import { useAuthStore } from "@/stores/auth-store";
-
-const resetSchema = z
-  .object({
-    email: z.email("Format email tidak valid."),
-    password: z.string().min(6, "Kata sandi minimal 6 karakter."),
-    confirmPassword: z.string().min(6, "Konfirmasi kata sandi wajib diisi."),
-  })
-  .refine((values) => values.password === values.confirmPassword, {
-    message: "Konfirmasi kata sandi tidak cocok.",
-    path: ["confirmPassword"],
-  });
-
-type ResetInput = z.infer<typeof resetSchema>;
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Form } from "@/components/ui/form";
+import { useResetPasswordForm } from "@/hooks/auth/use-auth-forms";
+import { cn } from "@/lib/utils";
+import { AuthPasswordField, AuthRootError } from "../auth-form-primitives";
+import { authSubmitStyle } from "../auth-form-styles";
+import { RecoveryHeading, RecoveryStartOver } from "../recovery-content";
 
 export default function ResetPasswordPage() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const resetPassword = useAuthStore((state) => state.resetPassword);
-  const initialEmail = searchParams.get("email") ?? "";
+  const { form, recovery, completed, onSubmit } = useResetPasswordForm();
 
-  const form = useForm<ResetInput>({
-    resolver: zodResolver(resetSchema),
-    defaultValues: {
-      email: initialEmail,
-      password: "",
-      confirmPassword: "",
-    },
-  });
+  if (completed) {
+    return (
+      <div className="space-y-6 text-center">
+        <RecoveryHeading title="Kata sandi berhasil diperbarui">
+          Anda bisa masuk kembali menggunakan kata sandi baru.
+        </RecoveryHeading>
+        <Link href="/login" replace className={cn(buttonVariants(), authSubmitStyle)}>Kembali ke login</Link>
+      </div>
+    );
+  }
 
-  const onSubmit = (values: ResetInput) => {
-    const result = resetPassword(values.email, values.password);
-    if (!result.ok) {
-      toast.error(result.message);
-      return;
-    }
+  if (!recovery?.verified) return <RecoveryStartOver />;
 
-    router.push("/login");
-  };
+  const { email } = recovery;
 
   return (
-    <Card className="w-full rounded-xl border border-border bg-background shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.05),0px_4px_6px_-4px_rgba(0,0,0,0.05)]">
-      <CardContent className="space-y-8 p-8">
-        <div className="space-y-2 text-center">
-          <h1 className="text-3xl font-semibold tracking-[-0.01em] text-foreground">
-            Reset Kata Sandi
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Buat kata sandi baru untuk akun kamu
-          </p>
-        </div>
-        <Form {...form}>
-          <form className="space-y-6" onSubmit={form.handleSubmit(onSubmit)}>
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem className="space-y-1.5">
-                  <FormLabel>Email</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="nama@email.com"
-                      className="h-10 rounded-lg"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="password"
-              render={({ field }) => (
-                <FormItem className="space-y-1.5">
-                  <FormLabel>Kata Sandi Baru</FormLabel>
-                  <FormControl>
-                    <PasswordInput
-                      placeholder="••••••••"
-                      className="h-10 rounded-lg"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="confirmPassword"
-              render={({ field }) => (
-                <FormItem className="space-y-1.5">
-                  <FormLabel>Konfirmasi Kata Sandi</FormLabel>
-                  <FormControl>
-                    <PasswordInput
-                      placeholder="••••••••"
-                      className="h-10 rounded-lg"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <Button type="submit" className="h-10 w-full rounded-lg">
-              Simpan Kata Sandi Baru
+    <div className="space-y-6">
+      <RecoveryHeading title="Buat kata sandi baru">
+        Buat kata sandi baru untuk <strong className="text-(--home-ink)">{email}</strong>.
+      </RecoveryHeading>
+      <Form {...form}>
+        <form noValidate className="space-y-4" onSubmit={onSubmit}>
+          <AuthPasswordField
+            control={form.control}
+            name="password"
+            label="Kata sandi baru"
+            autoComplete="new-password"
+            placeholder="Minimal 6 karakter"
+          />
+          <AuthPasswordField
+            control={form.control}
+            name="confirmPassword"
+            label="Ulangi kata sandi baru"
+            autoComplete="new-password"
+            placeholder="Ketik kembali kata sandi baru"
+          />
+          <AuthRootError message={form.formState.errors.root?.message} />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Button type="submit" disabled={form.formState.isSubmitting} className={authSubmitStyle}>
+              {form.formState.isSubmitting ? "Menyimpan..." : "Simpan kata sandi"}
             </Button>
-          </form>
-        </Form>
-        <p className="text-center text-sm text-muted-foreground">
-          <Link href="/login" className="font-medium text-primary hover:underline">
-            Kembali
-          </Link>
-        </p>
-      </CardContent>
-    </Card>
+            <Link href="/forgot-password" className="text-sm font-semibold text-(--home-accent) hover:underline">
+              Minta kode baru
+            </Link>
+          </div>
+        </form>
+      </Form>
+    </div>
   );
 }

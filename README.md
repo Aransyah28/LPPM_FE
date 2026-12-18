@@ -1,36 +1,27 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LPPM Store — Blueprint Frontend
 
-## Getting Started
+Dokumentasi arsitektur, tech stack, fitur/menu, dan panduan perawatan frontend **LPPM Store (UPNVJ Press)** secara mandiri di dalam repo `LPPM-FE`. Baca juga [aturan agent](AGENTS.md) sebelum memodifikasi kode.
 
-First, run the development server:
+## Indeks Dokumentasi (`docs/`)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+| Dokumen | Fokus Bahasan |
+| --- | --- |
+| [docs/01-arsitektur-dan-tema.md](docs/01-arsitektur-dan-tema.md) | Tech stack & dependensi lengkap, alur request, pemisahan render/hooks/logic, Dual Theme (`storeTheme` vs `admin-theme`), dan peta folder |
+| [docs/02-halaman-publik.md](docs/02-halaman-publik.md) | Arsitektur fitur & menu role publik (`/dashboard`, `/catalog`, `/cart`, `/checkout`, `/payment/*`, `/orders`, `/profile`, `(auth)`) + Zustand stores |
+| [docs/03-halaman-admin.md](docs/03-halaman-admin.md) | Arsitektur fitur & menu admin (`/admin/*`) dan intake pengajuan terbuka (`/submissions`), cache, SSE, & komponen tabel/form |
+| [docs/04-panduan-maintenance.md](docs/04-panduan-maintenance.md) | Setup `.env.local`, perintah verifikasi wajib (`tsc`, `lint`, `build`), checklist perubahan, dan changelog |
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Tech Stack Ringkas
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Framework:** Next.js `16.2.4` (App Router, Turbopack), React `19.2.4`, TypeScript `5`
+- **UI & Styling:** Tailwind CSS `v4`, `shadcn ^4.5.0`, `@base-ui/react 1.4.1`, `@radix-ui/react-slot 1.2.4`, `class-variance-authority`, `clsx`, `tailwind-merge`, `tw-animate-css`, `next-themes 0.4.6`
+- **State, Form & Utilitas:** Zustand `5.0.12`, React Hook Form `7.73.1`, `@hookform/resolvers 5.2.2`, `zod 4.3.6`, `use-debounce 10.1.1`, `lucide-react 1.11.0`, `sonner 2.0.7`, `date-fns 4.4.0`, `react-day-picker 10.0.3`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Toast publik dan admin tersusun vertikal di kanan atas saat beberapa notifikasi tampil bersamaan.
 
-## Learn More
+## Menjalankan & Memverifikasi Secara Cepat
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Siapkan Node.js `20.9+` dan jalankan `npm ci`.
+2. Pastikan backend aktif (`LPPM-BE`), lalu buat `.env.local` berisi `NEXT_PUBLIC_API_URL=http://localhost:8001/api/v1` *(fallback `http://localhost:8000/api/v1`)*.
+3. Jalankan `npm run dev` (atau `npm run build && npm run start`) pada `http://localhost:3000`.
+4. Jalankan verifikasi penuh: `npx tsc --noEmit`, `npm run lint`, dan `npm run build`.

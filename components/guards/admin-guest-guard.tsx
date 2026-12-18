@@ -4,25 +4,24 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 import { useHydrated } from "@/hooks/use-hydrated";
-import { useAuthStore } from "@/stores/auth-store";
+import { adminToken } from "@/stores/admin-store";
 
 export function AdminGuestGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const hydrated = useHydrated();
-  const getCurrentUser = useAuthStore((state) => state.getCurrentUser);
-  const currentUser = getCurrentUser();
+  const signedIn = hydrated && Boolean(adminToken());
 
   useEffect(() => {
-    if (hydrated && currentUser?.role === "ADMIN") {
-      router.replace("/admin/pengajuan");
+    if (hydrated && signedIn) {
+      router.replace("/admin");
     }
-  }, [currentUser, hydrated, router]);
+  }, [signedIn, hydrated, router]);
 
   if (!hydrated) {
     return null;
   }
 
-  if (currentUser?.role === "ADMIN") {
+  if (signedIn) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
         Mengarahkan ke dashboard admin...

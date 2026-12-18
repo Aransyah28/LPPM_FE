@@ -54,24 +54,24 @@
     sans-serif;
   --font-geist-mono:
     "JetBrains Mono", "Consolas", "SFMono-Regular", "Menlo", monospace;
-  --background: oklch(0.985 0.005 210);
-  --foreground: oklch(0.24 0.02 240);
-  --card: oklch(0.995 0.002 220);
-  --card-foreground: oklch(0.24 0.02 240);
-  --popover: oklch(1 0.001 220);
-  --popover-foreground: oklch(0.24 0.02 240);
-  --primary: oklch(0.58 0.13 208);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.95 0.01 220);
-  --secondary-foreground: oklch(0.32 0.03 235);
-  --muted: oklch(0.96 0.008 225);
-  --muted-foreground: oklch(0.52 0.02 235);
-  --accent: oklch(0.95 0.015 205);
-  --accent-foreground: oklch(0.3 0.03 230);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.9 0.01 225);
-  --input: oklch(0.9 0.01 225);
-  --ring: oklch(0.7 0.08 210);
+  --background: #fffefb;
+  --foreground: #232b25;
+  --card: #fffefb;
+  --card-foreground: #232b25;
+  --popover: #fffefb;
+  --popover-foreground: #232b25;
+  --primary: #263c32;
+  --primary-foreground: #fffefb;
+  --secondary: #f4f2eb;
+  --secondary-foreground: #232b25;
+  --muted: #f4f2eb;
+  --muted-foreground: #505c53;
+  --accent: #eef3ee;
+  --accent-foreground: #232b25;
+  --destructive: oklch(0.55 0.24 27);
+  --border: #deded3;
+  --input: #deded3;
+  --ring: #9b4833;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -127,13 +127,78 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
-    background-image:
-      radial-gradient(circle at 10% -10%, oklch(0.9 0.06 210 / 50%), transparent 40%),
-      radial-gradient(circle at 100% 0%, oklch(0.92 0.08 175 / 45%), transparent 35%);
-    background-attachment: fixed;
+    @apply bg-background text-foreground leading-normal;
   }
   html {
     @apply font-sans;
   }
+}
+
+/* Shadcn-admin neutral slate tokens scoped to /admin routes (Light & Dark) */
+html.admin-theme {
+  font-size: 90%;
+  --font-sans: var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-heading: var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.129 0.042 264.695);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.129 0.042 264.695);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.129 0.042 264.695);
+  --primary: oklch(0.208 0.042 265.755);
+  --primary-foreground: oklch(0.984 0.003 247.858);
+  --secondary: oklch(0.942 0.01 255);
+  --secondary-foreground: oklch(0.208 0.042 265.755);
+  --muted: oklch(0.968 0.007 247.896);
+  --muted-foreground: oklch(0.554 0.046 257.417);
+  --accent: oklch(0.945 0.01 255);
+  --accent-foreground: oklch(0.208 0.042 265.755);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.91 0.013 255.508);
+  --input: oklch(0.84 0.016 255.508);
+  --ring: oklch(0.704 0.04 256.788);
+  --sidebar: oklch(0.984 0.003 247.858);
+  --sidebar-foreground: oklch(0.129 0.042 264.695);
+  --sidebar-primary: oklch(0.208 0.042 265.755);
+  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-accent: oklch(0.929 0.013 255.508 / 0.6);
+  --sidebar-accent-foreground: oklch(0.129 0.042 264.695);
+  --sidebar-border: oklch(0.929 0.013 255.508);
+  --sidebar-ring: oklch(0.704 0.04 256.788);
+}
+
+html.admin-theme.dark {
+  --background: oklch(0.129 0.042 264.695);
+  --foreground: oklch(0.984 0.003 247.858);
+  --card: oklch(0.14 0.04 259.21);
+  --card-foreground: oklch(0.984 0.003 247.858);
+  --popover: oklch(0.208 0.042 265.755);
+  --popover-foreground: oklch(0.984 0.003 247.858);
+  --primary: oklch(0.929 0.013 255.508);
+  --primary-foreground: oklch(0.208 0.042 265.755);
+  --secondary: oklch(0.279 0.041 260.031);
+  --secondary-foreground: oklch(0.984 0.003 247.858);
+  --muted: oklch(0.279 0.041 260.031);
+  --muted-foreground: oklch(0.704 0.04 256.788);
+  --accent: oklch(0.279 0.041 260.031);
+  --accent-foreground: oklch(0.984 0.003 247.858);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.551 0.027 264.364);
+  --sidebar: oklch(0.129 0.042 264.695);
+  --sidebar-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-primary: oklch(0.929 0.013 255.508);
+  --sidebar-primary-foreground: oklch(0.208 0.042 265.755);
+  --sidebar-accent: oklch(0.279 0.041 260.031);
+  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.551 0.027 264.364);
+}
+
+html.admin-theme body {
+  background-color: var(--sidebar);
+  background-image: none;
+  font-family: var(--font-sans);
 }

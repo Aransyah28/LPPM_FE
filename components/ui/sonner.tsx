@@ -3,8 +3,9 @@
 import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
+import { cn } from "@/lib/utils"
 
-const Toaster = ({ closeButton = true, ...props }: ToasterProps) => {
+const Toaster = ({ closeButton = true, className, toastOptions, ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
 
   return (
@@ -12,7 +13,7 @@ const Toaster = ({ closeButton = true, ...props }: ToasterProps) => {
       // Keep close action always available so users can dismiss toast immediately.
       closeButton={closeButton}
       theme={theme as ToasterProps["theme"]}
-      className="toaster group"
+      className={cn("toaster group", className)}
       icons={{
         success: (
           <CircleCheckIcon className="size-4" />
@@ -39,8 +40,10 @@ const Toaster = ({ closeButton = true, ...props }: ToasterProps) => {
         } as React.CSSProperties
       }
       toastOptions={{
+        ...toastOptions,
         classNames: {
           toast: "cn-toast",
+          ...toastOptions?.classNames,
         },
       }}
       {...props}

@@ -1,0 +1,193 @@
+.hero {
+  position: relative;
+  background: var(--home-hero);
+}
+
+.heroGrid {
+  display: grid;
+  touch-action: pan-y pinch-zoom;
+}
+
+.heroCopy {
+  align-self: center;
+  padding: 2.75rem 1.25rem 2rem;
+}
+
+.heroPhoto {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+}
+
+.heroImage {
+  object-fit: contain;
+  padding: 0.75rem 1.25rem 1.5rem;
+  opacity: 0;
+  transform: translateX(2%);
+  transition: opacity 350ms ease, transform 450ms ease-out;
+}
+
+.heroImage[data-active="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+.heroMessage {
+  animation: hero-message-in 350ms ease-out;
+}
+
+@keyframes hero-message-in {
+  from {
+    opacity: 0.6;
+    transform: translateX(0.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroImage {
+    transform: none;
+    transition: none;
+  }
+
+  .heroMessage {
+    animation: none;
+  }
+}
+
+.heroArrows {
+  position: absolute;
+  inset-inline: max(1.25rem, 10%);
+  bottom: 0.625rem;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.heroArrows button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  pointer-events: auto;
+  border: 1px solid var(--home-line);
+  border-radius: 50%;
+  background: var(--home-paper);
+  color: var(--home-ink);
+  cursor: pointer;
+}
+
+.heroArrows button:hover {
+  color: var(--home-accent);
+}
+
+.heroPagination {
+  display: flex;
+  justify-content: center;
+  gap: 0.125rem;
+  padding-block: 0.75rem;
+}
+
+.heroPagination button {
+  display: grid;
+  min-width: 2.25rem;
+  min-height: 2.5rem;
+  place-items: center;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.heroPagination span {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1px solid var(--home-indicator);
+  border-radius: 999px;
+}
+
+.heroPagination button[aria-current="true"] span {
+  width: 1.4rem;
+  border-color: var(--home-accent);
+  background: var(--home-accent);
+}
+
+.heroArrows button:focus-visible,
+.heroPagination button:focus-visible {
+  outline: 2px solid var(--home-accent);
+  outline-offset: 2px;
+}
+
+@media (min-width: 768px) {
+  .heroGrid {
+    grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
+    min-height: clamp(34rem, 48vw, 44rem);
+  }
+
+  .heroCopy {
+    padding: 3rem clamp(1.75rem, 4vw, 4.5rem) 4rem;
+  }
+
+  .heroPhoto {
+    aspect-ratio: auto;
+  }
+
+  .heroImage {
+    /* Keep the transparent artwork fully visible alongside the arrow controls. */
+    padding: 2rem clamp(2.25rem, 4vw, 3.75rem) 2.5rem 1rem;
+  }
+
+  .heroArrows {
+    inset-inline: auto clamp(0.625rem, 1.3vw, 1.25rem);
+    top: 50%;
+    bottom: auto;
+    flex-direction: column;
+    gap: 0.625rem;
+    transform: translateY(-50%);
+  }
+
+  .heroPagination {
+    position: absolute;
+    left: 50%;
+    bottom: 1.125rem;
+    border-radius: 999px;
+    background: var(--home-paper);
+    padding: 0.125rem 0.375rem;
+    transform: translateX(-50%);
+  }
+}
+
+.journals {
+  background: var(--home-journals);
+}
+
+.textbooks {
+  background: var(--home-textbooks);
+}
+
+.reports {
+  background: var(--home-reports);
+}
+
+.collectionTab {
+  min-height: 2.75rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--home-mat);
+  padding: 0.625rem clamp(0.875rem, 3vw, 1.5rem);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.collectionTab:hover {
+  border-color: var(--home-accent);
+}
+
+.collectionTab[data-active] {
+  background: var(--home-accent);
+  color: var(--home-paper);
+}
+
+.collectionTab:focus-visible {
+  outline: 2px solid var(--home-accent);
+  outline-offset: 3px;
+}

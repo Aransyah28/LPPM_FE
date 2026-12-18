@@ -9,208 +9,309 @@ import {
   ChevronRight,
   FolderTree,
   LayoutDashboard,
-  Library,
   LogOut,
   Package,
+  PanelLeft,
   Settings,
   ShoppingCart,
   TrendingUp,
 } from "lucide-react";
 
-import { useAuthStore } from "@/stores/auth-store";
+import { getInitialName } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { logoutAdmin, useAdminStore } from "@/stores/admin-store";
 
 interface AdminSidebarProps {
   className?: string;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
-export function AdminSidebar({ className }: AdminSidebarProps) {
+export function AdminSidebar({
+  className,
+  isCollapsed: controlledCollapsed,
+  onToggleCollapse,
+}: AdminSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const logout = useAuthStore((state) => state.logout);
-  const getCurrentUser = useAuthStore((state) => state.getCurrentUser);
-  const currentUser = getCurrentUser();
+  const currentUser = useAdminStore((state) => state.user);
 
   const [isKatalogOpen, setIsKatalogOpen] = useState(true);
+  const [isTransaksiOpen, setIsTransaksiOpen] = useState(true);
+  const [internalCollapsed, setInternalCollapsed] = useState(false);
+  const isCollapsed = controlledCollapsed ?? internalCollapsed;
+
+  const handleToggleCollapse = () => {
+    if (onToggleCollapse) {
+      onToggleCollapse();
+    } else {
+      setInternalCollapsed((prev) => !prev);
+    }
+  };
 
   const handleLogout = () => {
-    logout();
+    logoutAdmin();
     router.replace("/admin/login");
   };
+
+  const initials = getInitialName(currentUser?.nama || "Admin UPNVJ") || "AU";
 
   return (
     <aside
       className={cn(
-        "flex h-screen w-64 flex-col border-r border-slate-200/80 bg-white select-none shrink-0",
+        "fixed inset-y-0 left-0 z-30 flex h-screen flex-col bg-sidebar text-sidebar-foreground select-none transition-all duration-200",
+        isCollapsed ? "w-16" : "w-64",
         className
       )}
     >
-      {/* Brand Header */}
-      <div className="flex h-16 items-center justify-between border-b border-slate-100 px-5">
-        <div className="flex items-center gap-3">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-            <BookOpen className="size-5" />
+      {/* Workspace / Brand Block */}
+      <div
+        className={cn(
+          "flex h-16 shrink-0 items-center px-2 pt-2",
+          isCollapsed ? "justify-center" : "justify-between"
+        )}
+      >
+        {!isCollapsed ? (
+          <div className="flex w-full items-center justify-between gap-1.5">
+            <Link
+              href="/admin"
+              className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 transition-colors hover:bg-sidebar-accent/70"
+            >
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                <BookOpen className="size-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex-1 leading-tight">
+                <p className="truncate text-sm font-semibold text-sidebar-foreground">
+                  UPNVJ Press
+                </p>
+                <p className="truncate text-xs font-normal text-muted-foreground">
+                  LPPM Admin
+                </p>
+              </div>
+            </Link>
+            <button
+              type="button"
+              onClick={handleToggleCollapse}
+              className="flex size-8 shrink-0 items-center justify-center rounded-md border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-sidebar-accent hover:text-sidebar-foreground"
+              aria-label="Toggle Collapse"
+              aria-expanded={!isCollapsed}
+              title="Ciutkan sidebar"
+            >
+              <PanelLeft className="size-4" aria-hidden="true" />
+            </button>
           </div>
-          <div className="leading-tight">
-            <h1 className="text-sm font-bold text-slate-900">UPNVJ Press</h1>
-            <p className="text-[11px] text-slate-500">Admin E-Commerce</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          className="text-slate-400 hover:text-slate-600"
-          aria-label="Toggle Collapse"
-        >
-          <ChevronRight className="size-4" />
-        </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleToggleCollapse}
+            className="flex size-8 items-center justify-center rounded-md border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-sidebar-accent hover:text-sidebar-foreground"
+            aria-label="Toggle Collapse"
+            aria-expanded={!isCollapsed}
+            title="Perluas sidebar"
+          >
+            <PanelLeft className="size-4" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       {/* Navigation Links */}
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-        {/* Dashboard */}
-        <Link
-          href="/admin/pengajuan"
-          className={cn(
-            "flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium transition-colors",
-            pathname === "/admin/dashboard"
-              ? "bg-blue-50 text-blue-600 font-semibold"
-              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+      <nav aria-label="Menu Admin" className="flex-1 space-y-4 overflow-y-auto px-2 py-3">
+        {/* Umum */}
+        <div className="space-y-1">
+          {!isCollapsed && (
+            <p className="px-2 py-1 text-xs font-medium text-muted-foreground">
+              Umum
+            </p>
           )}
-        >
-          <LayoutDashboard className="size-4" />
-          Dashboard
-        </Link>
-
-        {/* Katalog & Publikasi Section */}
-        <div className="pt-2">
-          <button
-            type="button"
-            onClick={() => setIsKatalogOpen(!isKatalogOpen)}
-            className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-          >
-            <div className="flex items-center gap-3">
-              <Library className="size-4 text-slate-600" />
-              <span>Katalog & Publikasi</span>
-            </div>
-            {isKatalogOpen ? (
-              <ChevronDown className="size-3.5 text-slate-400" />
-            ) : (
-              <ChevronRight className="size-3.5 text-slate-400" />
-            )}
-          </button>
-
-          {isKatalogOpen && (
-            <div className="ml-4 mt-1 space-y-1 border-l border-slate-100 pl-3">
-              <Link
-                href="/admin/pengajuan"
-                className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors",
-                  pathname === "/admin/pengajuan"
-                    ? "bg-blue-50 text-blue-600 font-semibold"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                )}
-              >
-                <BookOpen className="size-3.5" />
-                Pengajuan Publish
-              </Link>
-
-              <Link
-                href="/admin/produk"
-                className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors",
-                  pathname === "/admin/produk"
-                    ? "bg-blue-50 text-blue-600 font-semibold"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                )}
-              >
-                <Package className="size-3.5" />
-                Kelola Produk
-              </Link>
-
-              <Link
-                href="/admin/kategori"
-                className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors",
-                  pathname === "/admin/kategori"
-                    ? "bg-blue-50 text-blue-600 font-semibold"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                )}
-              >
-                <FolderTree className="size-3.5" />
-                Kelola Kategori
-              </Link>
-            </div>
-          )}
-        </div>
-
-        {/* Other Sections */}
-        <div className="pt-2 space-y-1">
           <Link
-            href="/admin/pesanan"
+            href="/admin"
+            title="Dashboard"
             className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium transition-colors",
-              pathname === "/admin/pesanan"
-                ? "bg-blue-50 text-blue-600 font-semibold"
-                : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              "flex h-8 items-center gap-2 rounded-md px-2 text-sm transition-colors",
+              isCollapsed && "justify-center px-0",
+              pathname === "/admin" || pathname === "/admin/"
+                ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                : "font-normal text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             )}
           >
-            <ShoppingCart className="size-4" />
-            Pesanan
-          </Link>
-
-          <Link
-            href="#"
-            onClick={(e) => e.preventDefault()}
-            className="flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-slate-400 hover:bg-slate-50 hover:text-slate-600 cursor-not-allowed"
-          >
-            <TrendingUp className="size-4" />
-            Laporan
+            <LayoutDashboard className="size-4 shrink-0" aria-hidden="true" />
+            {!isCollapsed && <span className="truncate">Dashboard</span>}
           </Link>
         </div>
-      </div>
 
-      {/* User Footer Profile & Settings/Logout */}
-      <div className="border-t border-slate-100 p-3 space-y-1">
-        {/* Profile Card */}
-        <div className="flex items-center gap-2.5 rounded-lg p-2 hover:bg-slate-50">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">
-            AU
-          </div>
-          <div className="min-w-0 leading-tight">
-            <p className="truncate text-xs font-semibold text-slate-900">
-              {currentUser?.nama || "Admin UPNVJ"}
-            </p>
-            <p className="truncate text-[11px] text-slate-400">
-              {currentUser?.email || "admin@upnvj.ac.id"}
-            </p>
-          </div>
+        {/* Katalog & Publikasi */}
+        <div className="space-y-1">
+          {!isCollapsed && (
+            <button
+              type="button"
+              onClick={() => setIsKatalogOpen((prev) => !prev)}
+              className="flex w-full items-center justify-between rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-sidebar-foreground"
+            >
+              <span>Katalog &amp; Publikasi</span>
+              {isKatalogOpen ? (
+                <ChevronDown className="size-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronRight className="size-3.5" aria-hidden="true" />
+              )}
+            </button>
+          )}
+
+          {(isCollapsed || isKatalogOpen) && (
+            <div className="space-y-1">
+              <Link
+                href="/admin/submissions"
+                title="Pengajuan Publish"
+                className={cn(
+                  "flex h-8 items-center gap-2 rounded-md px-2 text-sm transition-colors",
+                  isCollapsed && "justify-center px-0",
+                  pathname.startsWith("/admin/submissions")
+                    ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                    : "font-normal text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                )}
+              >
+                <BookOpen className="size-4 shrink-0" aria-hidden="true" />
+                {!isCollapsed && <span className="truncate">Pengajuan Publish</span>}
+              </Link>
+
+              <Link
+                href="/admin/products"
+                title="Kelola Produk"
+                className={cn(
+                  "flex h-8 items-center gap-2 rounded-md px-2 text-sm transition-colors",
+                  isCollapsed && "justify-center px-0",
+                  pathname.startsWith("/admin/products")
+                    ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                    : "font-normal text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                )}
+              >
+                <Package className="size-4 shrink-0" aria-hidden="true" />
+                {!isCollapsed && <span className="truncate">Kelola Produk</span>}
+              </Link>
+
+              <Link
+                href="/admin/categories"
+                title="Kelola Kategori"
+                className={cn(
+                  "flex h-8 items-center gap-2 rounded-md px-2 text-sm transition-colors",
+                  isCollapsed && "justify-center px-0",
+                  pathname.startsWith("/admin/categories")
+                    ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                    : "font-normal text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                )}
+              >
+                <FolderTree className="size-4 shrink-0" aria-hidden="true" />
+                {!isCollapsed && <span className="truncate">Kelola Kategori</span>}
+              </Link>
+            </div>
+          )}
         </div>
 
-        {/* Pengaturan */}
-        <Link
-          href="/admin/pengaturan"
+        {/* Transaksi & Analitik */}
+        <div className="space-y-1">
+          {!isCollapsed && (
+            <button
+              type="button"
+              onClick={() => setIsTransaksiOpen((prev) => !prev)}
+              className="flex w-full items-center justify-between rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-sidebar-foreground"
+            >
+              <span>Transaksi &amp; Analitik</span>
+              {isTransaksiOpen ? (
+                <ChevronDown className="size-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronRight className="size-3.5" aria-hidden="true" />
+              )}
+            </button>
+          )}
+
+          {(isCollapsed || isTransaksiOpen) && (
+            <div className="space-y-1">
+              <Link
+                href="/admin/orders"
+                title="Pesanan"
+                className={cn(
+                  "flex h-8 items-center gap-2 rounded-md px-2 text-sm transition-colors",
+                  isCollapsed && "justify-center px-0",
+                  pathname.startsWith("/admin/orders")
+                    ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                    : "font-normal text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                )}
+              >
+                <ShoppingCart className="size-4 shrink-0" aria-hidden="true" />
+                {!isCollapsed && <span className="truncate">Pesanan</span>}
+              </Link>
+
+              <Link
+                href="/admin/reports"
+                title="Laporan"
+                className={cn(
+                  "flex h-8 items-center gap-2 rounded-md px-2 text-sm transition-colors",
+                  isCollapsed && "justify-center px-0",
+                  pathname.startsWith("/admin/reports")
+                    ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                    : "font-normal text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                )}
+              >
+                <TrendingUp className="size-4 shrink-0" aria-hidden="true" />
+                {!isCollapsed && <span className="truncate">Laporan</span>}
+              </Link>
+            </div>
+          )}
+        </div>
+
+      </nav>
+
+      {/* Footer Profile, Settings & Logout */}
+      <div className="shrink-0 space-y-1 border-t border-sidebar-border p-2">
+        <div
+          title={currentUser?.nama || "Admin UPNVJ"}
           className={cn(
-            "flex w-full items-center gap-3 rounded-lg px-2 py-2 text-xs font-medium transition-colors",
-            pathname === "/admin/pengaturan"
-              ? "bg-blue-50 text-blue-600 font-semibold"
-              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            "flex h-12 items-center rounded-lg px-2",
+            isCollapsed ? "justify-center px-0" : "gap-2.5"
           )}
         >
-          <Settings className="size-4 text-slate-500" />
-          Pengaturan
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-foreground">
+            {initials}
+          </div>
+          {!isCollapsed && (
+            <div className="min-w-0 leading-tight">
+              <p className="truncate text-sm font-medium text-sidebar-foreground">
+                {currentUser?.nama || "Admin UPNVJ"}
+              </p>
+              <p className="truncate text-xs font-normal text-muted-foreground">
+                {currentUser?.email || "admin@upnvj.ac.id"}
+              </p>
+            </div>
+          )}
+        </div>
+
+        <Link
+          href="/admin/settings"
+          title="Pengaturan"
+          className={cn(
+            "flex h-8 w-full items-center gap-2 rounded-md px-2 text-sm transition-colors",
+            isCollapsed && "justify-center px-0",
+            pathname.startsWith("/admin/settings")
+              ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+              : "font-normal text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+          )}
+        >
+          <Settings className="size-4 shrink-0" aria-hidden="true" />
+          {!isCollapsed && <span className="truncate">Pengaturan</span>}
         </Link>
 
-        {/* Keluar */}
         <button
           type="button"
           onClick={handleLogout}
-          className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors"
+          title="Keluar"
+          className={cn(
+            "flex h-8 w-full items-center gap-2 rounded-md border border-rose-200 bg-rose-50/70 px-2 text-sm font-medium text-rose-700 transition-colors hover:bg-rose-600 hover:text-white dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-600 dark:hover:text-white",
+            isCollapsed && "justify-center px-0"
+          )}
         >
-          <LogOut className="size-4 text-rose-600" />
-          Keluar
+          <LogOut className="size-4 shrink-0" aria-hidden="true" />
+          {!isCollapsed && <span className="truncate">Keluar</span>}
         </button>
       </div>
     </aside>
   );
 }
-

@@ -1,10 +1,15 @@
 "use client";
 
-import { Bell } from "lucide-react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AdminGuard } from "@/components/guards/admin-guard";
+import { Moon, Sun } from "lucide-react";
+import { useTheme } from "next-themes";
+
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
+import { AdminGuard } from "@/components/guards/admin-guard";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export default function AdminLayout({
   children,
@@ -12,157 +17,204 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const { resolvedTheme, setTheme } = useTheme();
 
-  // If on login page, render clean page without AdminGuard & Sidebar
   if (pathname === "/admin/login") {
     return <>{children}</>;
   }
 
   const getBreadcrumb = () => {
-    if (pathname.includes("/admin/pesanan")) {
+    if (pathname === "/admin" || pathname === "/admin/") {
       return (
         <div className="flex items-center gap-2">
-          <span className="text-slate-400">Transaksi</span>
-          <span className="text-slate-300">/</span>
-          <span className="font-semibold text-slate-800">Pesanan</span>
+          <span className="font-medium text-foreground">Dashboard</span>
         </div>
       );
     }
-    if (pathname.includes("/admin/pengaturan")) {
+    if (pathname.includes("/admin/reports")) {
       return (
         <div className="flex items-center gap-2">
-          <span className="text-slate-400">Akun</span>
-          <span className="text-slate-300">/</span>
-          <span className="font-semibold text-slate-800">Pengaturan</span>
+          <span className="text-muted-foreground">Analitik</span>
+          <span className="text-border">/</span>
+          <span className="font-medium text-foreground">Laporan</span>
         </div>
       );
     }
-    if (pathname.includes("/admin/pengajuan/")) {
+    if (pathname.startsWith("/admin/orders/")) {
       return (
         <div className="flex items-center gap-2">
-          <Link href="/admin/pengajuan" className="text-slate-400 hover:text-slate-700 transition-colors">
-            Katalog & Publikasi
+          <span className="text-muted-foreground">Transaksi</span>
+          <span className="text-border">/</span>
+          <Link href="/admin/orders" className="text-muted-foreground transition-colors hover:text-foreground">
+            Pesanan
           </Link>
-          <span className="text-slate-300">/</span>
-          <Link href="/admin/pengajuan" className="text-slate-400 hover:text-slate-700 transition-colors">
+          <span className="text-border">/</span>
+          <span className="font-medium text-foreground">Detail Pesanan</span>
+        </div>
+      );
+    }
+    if (pathname.includes("/admin/orders")) {
+      return (
+        <div className="flex items-center gap-2">
+          <span className="text-muted-foreground">Transaksi</span>
+          <span className="text-border">/</span>
+          <span className="font-medium text-foreground">Pesanan</span>
+        </div>
+      );
+    }
+    if (pathname.includes("/admin/settings")) {
+      return (
+        <div className="flex items-center gap-2">
+          <span className="text-muted-foreground">Akun</span>
+          <span className="text-border">/</span>
+          <span className="font-medium text-foreground">Pengaturan</span>
+        </div>
+      );
+    }
+    if (pathname.includes("/admin/submissions/")) {
+      return (
+        <div className="flex items-center gap-2">
+          <Link href="/admin/submissions" className="text-muted-foreground transition-colors hover:text-foreground">
+            Katalog &amp; Publikasi
+          </Link>
+          <span className="text-border">/</span>
+          <Link href="/admin/submissions" className="text-muted-foreground transition-colors hover:text-foreground">
             Pengajuan Publish
           </Link>
-          <span className="text-slate-300">/</span>
-          <span className="font-semibold text-slate-800">Detail</span>
+          <span className="text-border">/</span>
+          <span className="font-medium text-foreground">Detail</span>
         </div>
       );
     }
-    if (pathname.includes("/admin/produk/ubah")) {
+    if (/^\/admin\/products\/[^/]+\/edit/.test(pathname)) {
       return (
         <div className="flex items-center gap-2">
-          <Link href="/admin/produk" className="text-slate-400 hover:text-slate-700 transition-colors">
-            Katalog & Publikasi
+          <Link href="/admin/products" className="text-muted-foreground transition-colors hover:text-foreground">
+            Katalog &amp; Publikasi
           </Link>
-          <span className="text-slate-300">/</span>
-          <Link href="/admin/produk" className="text-slate-400 hover:text-slate-700 transition-colors">
+          <span className="text-border">/</span>
+          <Link href="/admin/products" className="text-muted-foreground transition-colors hover:text-foreground">
             Kelola Produk
           </Link>
-          <span className="text-slate-300">/</span>
-          <span className="font-semibold text-slate-800">Ubah Produk</span>
+          <span className="text-border">/</span>
+          <span className="font-medium text-foreground">Ubah Produk</span>
         </div>
       );
     }
-    if (pathname === "/admin/produk/buat") {
+    if (pathname === "/admin/products/new") {
       return (
         <div className="flex items-center gap-2">
-          <Link href="/admin/produk" className="text-slate-400 hover:text-slate-700 transition-colors">
-            Katalog & Publikasi
+          <Link href="/admin/products" className="text-muted-foreground transition-colors hover:text-foreground">
+            Katalog &amp; Publikasi
           </Link>
-          <span className="text-slate-300">/</span>
-          <Link href="/admin/produk" className="text-slate-400 hover:text-slate-700 transition-colors">
+          <span className="text-border">/</span>
+          <Link href="/admin/products" className="text-muted-foreground transition-colors hover:text-foreground">
             Kelola Produk
           </Link>
-          <span className="text-slate-300">/</span>
-          <span className="font-semibold text-slate-800">Buat Produk</span>
+          <span className="text-border">/</span>
+          <span className="font-medium text-foreground">Buat Produk</span>
         </div>
       );
     }
-    if (pathname === "/admin/produk/draft") {
+    if (pathname === "/admin/products/drafts") {
       return (
         <div className="flex items-center gap-2">
-          <Link href="/admin/produk" className="text-slate-400 hover:text-slate-700 transition-colors">
-            Katalog & Publikasi
+          <Link href="/admin/products" className="text-muted-foreground transition-colors hover:text-foreground">
+            Katalog &amp; Publikasi
           </Link>
-          <span className="text-slate-300">/</span>
-          <Link href="/admin/produk" className="text-slate-400 hover:text-slate-700 transition-colors">
+          <span className="text-border">/</span>
+          <Link href="/admin/products" className="text-muted-foreground transition-colors hover:text-foreground">
             Kelola Produk
           </Link>
-          <span className="text-slate-300">/</span>
-          <span className="font-semibold text-slate-800">Draft Produk</span>
+          <span className="text-border">/</span>
+          <span className="font-medium text-foreground">Draft Produk</span>
         </div>
       );
     }
-    if (pathname.includes("/admin/produk")) {
+    if (pathname.includes("/admin/products")) {
       return (
         <div className="flex items-center gap-2">
-          <Link href="/admin/produk" className="text-slate-400 hover:text-slate-700 transition-colors">
-            Katalog & Publikasi
+          <Link href="/admin/products" className="text-muted-foreground transition-colors hover:text-foreground">
+            Katalog &amp; Publikasi
           </Link>
-          <span className="text-slate-300">/</span>
-          <span className="font-semibold text-slate-800">Kelola Produk</span>
+          <span className="text-border">/</span>
+          <span className="font-medium text-foreground">Kelola Produk</span>
         </div>
       );
     }
-    if (pathname.includes("/admin/kategori")) {
+    if (pathname.includes("/admin/categories")) {
       return (
         <div className="flex items-center gap-2">
-          <Link href="/admin/kategori" className="text-slate-400 hover:text-slate-700 transition-colors">
-            Katalog & Publikasi
+          <Link href="/admin/categories" className="text-muted-foreground transition-colors hover:text-foreground">
+            Katalog &amp; Publikasi
           </Link>
-          <span className="text-slate-300">/</span>
-          <span className="font-semibold text-slate-800">Kelola Kategori</span>
+          <span className="text-border">/</span>
+          <span className="font-medium text-foreground">Kelola Kategori</span>
         </div>
       );
     }
     return (
       <div className="flex items-center gap-2">
-        <Link href="/admin/pengajuan" className="text-slate-400 hover:text-slate-700 transition-colors">
-          Katalog & Publikasi
+        <Link href="/admin/submissions" className="text-muted-foreground transition-colors hover:text-foreground">
+          Katalog &amp; Publikasi
         </Link>
-        <span className="text-slate-300">/</span>
-        <span className="font-semibold text-slate-800">Pengajuan Publish</span>
+        <span className="text-border">/</span>
+        <span className="font-medium text-foreground">Pengajuan Publish</span>
       </div>
     );
   };
 
+  const isDark = resolvedTheme === "dark";
+
   return (
-    <AdminGuard>
-      <div className="flex min-h-screen bg-[#f8fafc]">
-        {/* Fixed/Sticky Admin Sidebar */}
-        <AdminSidebar />
+    <AdminGuard
+      renderShell={(mainContent) => (
+        <div className="min-h-screen bg-sidebar text-foreground">
+          <AdminSidebar
+            isCollapsed={isSidebarCollapsed}
+            onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+          />
 
-        {/* Main Content Area */}
-        <div className="flex flex-1 flex-col overflow-hidden">
-          {/* Top Bar */}
-          <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200/80 bg-white px-6 sm:px-8">
-            <div className="text-xs text-slate-500">
-              {getBreadcrumb()}
+          <div
+            className={cn(
+              "min-h-screen py-2 pr-2 transition-all duration-200",
+              isSidebarCollapsed ? "pl-16" : "pl-64"
+            )}
+          >
+            <div className="flex min-h-[calc(100vh-1rem)] min-w-0 flex-col rounded-xl border border-border bg-background shadow-xs">
+              {/* Topbar (~56px) */}
+              <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-4 rounded-t-xl border-b border-border bg-background/95 px-4 backdrop-blur-xs sm:px-6">
+                <div className="flex min-w-0 items-center gap-3">
+                  <nav aria-label="Breadcrumb" className="truncate text-sm">
+                    {getBreadcrumb()}
+                  </nav>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => setTheme(isDark ? "light" : "dark")}
+                    aria-label="Ubah tema"
+                    title="Ubah tema"
+                    className="size-8 rounded-full text-muted-foreground hover:text-foreground"
+                  >
+                    <Sun className="hidden size-4 dark:block" aria-hidden="true" />
+                    <Moon className="size-4 dark:hidden" aria-hidden="true" />
+                  </Button>
+                </div>
+              </header>
+
+              {/* Main Page Body */}
+              <main className="min-w-0 flex-1 p-6">{mainContent}</main>
             </div>
-
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                className="relative rounded-full p-2 text-slate-400 hover:bg-slate-50 hover:text-slate-600"
-                aria-label="Notifikasi"
-              >
-                <Bell className="size-4" />
-                <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-blue-600 ring-2 ring-white" />
-              </button>
-            </div>
-          </header>
-
-          {/* Dynamic Page Body */}
-          <main className="flex-1 overflow-y-auto p-6 sm:p-8">
-            {children}
-          </main>
+          </div>
         </div>
-      </div>
+      )}
+    >
+      {children}
     </AdminGuard>
   );
 }
-

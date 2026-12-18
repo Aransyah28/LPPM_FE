@@ -7,10 +7,13 @@ export interface SubmissionAsset {
   tipe: string;
   ukuran: string;
   url?: string;
+  isPreview?: boolean;
 }
 
 export interface PublishSubmission {
   id: string; // e.g. "PUB-2025-0034"
+  createdAt?: string;
+  kode?: string;
   judulKarya: string;
   kategori: string;
   tanggalPengajuan: string; // e.g. "28 Mei 2025"
@@ -55,14 +58,16 @@ export interface Category {
 
 export interface Book {
   id: string;
+  slug?: string;
   judul: string;
   penulis: string;
   harga: number;
-  stok: number;
   coverUrl: string;
   kategori: string;
   status: ProductStatus;
   terakhirDiubah?: string;
+  updatedAt?: string;
+  submissionId?: string;
   deskripsi?: string;
   isbn?: string;
   tahunTerbit?: string;
@@ -73,12 +78,44 @@ export interface Book {
   kataKunci?: string[];
   daftarPenulis?: string[];
   gambarProduk?: string[];
+  previewDokumen?: {
+    nama: string;
+    tipe: string;
+    ukuran: string;
+    url: string;
+  } | null;
+  discount?: {
+    originalPrice: number;
+    discountLabel: string;
+  } | null;
+}
+
+export interface BookSearchMatch {
+  matchedIn: Array<"judul" | "deskripsi">;
+  matchedTerms: string[];
+  isSemanticOnly: boolean;
+  relevancePercent: number;
+}
+
+export interface BookSearchResult extends Book {
+  searchMatch: BookSearchMatch;
+}
+
+export interface BookSearchMeta {
+  query: string;
+  total: number;
+  returned: number;
+  queryTerms: string[];
+  relatedTerms: string[];
 }
 
 export interface CartItem {
   bookId: string;
   qty: number;
   hargaSnapshot: number;
+  judul?: string;
+  penulis?: string;
+  coverUrl?: string;
 }
 
 export type PaymentMethod = "BCA_VA" | "BNI_VA" | "BRI_VA";
@@ -101,9 +138,16 @@ export interface OrderItemProduct {
 
 export interface Order {
   id: string;
+  orderNumber?: string;
   items: CartItem[];
   subtotal: number;
+  shippingFee?: number;
+  adminFee?: number;
   biayaLayanan: number;
+  discountTotal?: number;
+  shipping?: {status?: string; courier?: string; trackingNumber?: string; history: {time: string; label: string; location?: string}[]};
+  payment?: { status: string; paidAt?: string };
+  paidAt?: string;
   total: number;
   address: Address;
   paymentMethod: PaymentMethod;
@@ -115,11 +159,4 @@ export interface Order {
   customerEmail?: string;
   firstProductTitle?: string;
   otherProductsCount?: number;
-}
-
-export interface ForgotPasswordToken {
-  email: string;
-  otp: string;
-  expiresAt: string;
-  verified: boolean;
 }
