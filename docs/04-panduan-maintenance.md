@@ -22,6 +22,10 @@
 
 ## Riwayat Perubahan Frontend (Changelog)
 
+- **2026-12-18 (Migrasi Direct Upload Supabase Storage via Signed Upload URL):**
+  - Menghapus `fileToBase64` di `lib/file.ts` dan menambahkan helper bersama `uploadFileToSignedUrl` (`HTTP PUT` biner langsung ke Supabase Storage dengan `cache-control: 31536000`).
+  - Memperbarui `submitPublicSubmission` (`lib/submissions.ts`) serta `uploadAdminProductImages` dan `uploadAdminProductPreview` (`stores/admin-store.ts`) agar meminta *signed upload URL* terlebih dahulu ke backend (`/submissions/public/sign-upload`, `/admin/uploads/product-images/sign`, `/admin/uploads/product-preview/sign`), mengunggah berkas langsung dari browser ke Supabase Storage, lalu mengirim URL publik hasil unggahan.
+  - Menghapus batas buatan total `22 MB` base64 pada `/submissions` sehingga mengikuti batas per file (`25 MB/file`, maks. `15` berkas).
 - **2026-12-18 (Perbaikan Minor UI Tabel Admin, Select Etalase & Pencarian):**
   - Merapikan pembatasan lebar kolom bagian dalam (`w-full max-w-[...] min-w-0` dan `truncate`) serta padding sel tabel `/admin/orders` dan `/admin/reports` (`Performa Produk` & `Daftar Pesanan pada Periode Laporan`) agar bebas *horizontal scroll* pada viewport `1280×800` saat sidebar terbuka.
   - Menambahkan aturan `appearance: none` lintas engine (`-webkit-appearance: none`, `-moz-appearance: none`, `::-ms-expand`, `::picker-icon`, serta utilitas `appearance-none`) pada `<select>` `/catalog` agar hanya ikon `<ChevronDown>` kustom yang tampil.

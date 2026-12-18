@@ -360,7 +360,7 @@ export default function SubmissionFormPage() {
                       Klik untuk memilih gambar atau seret ke area ini
                     </p>
                     <p className="text-xs font-normal text-muted-foreground">
-                      Format JPG, PNG, atau WEBP (maks. total 22 MB per pengiriman)
+                      Format JPG, PNG, atau WEBP (maks. 25 MB per file, maks. 15 berkas)
                     </p>
                   </div>
                   <input

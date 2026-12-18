@@ -1,14 +1,37 @@
-export function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = typeof reader.result === "string" ? reader.result : "";
-      const commaIndex = result.indexOf(",");
-      resolve(commaIndex >= 0 ? result.slice(commaIndex + 1) : result);
-    };
-    reader.onerror = () => reject(new Error(`Gagal membaca file "${file.name}".`));
-    reader.readAsDataURL(file);
+export interface SignedUploadEntry {
+  nama: string;
+  tipe: string;
+  ukuran: string;
+  mimeType: string;
+  isPreview: boolean;
+  signedUrl: string;
+  publicUrl: string;
+}
+
+/**
+ * Uploads a File directly to a Supabase Storage signed upload URL over HTTP PUT
+ * so binary payloads bypass the API server completely.
+ */
+export async function uploadFileToSignedUrl(
+  file: File,
+  signedUrl: string,
+  mimeType: string,
+): Promise<void> {
+  const response = await fetch(signedUrl, {
+    method: "PUT",
+    headers: {
+      "Content-Type": mimeType,
+      "cache-control": "31536000",
+    },
+    body: file,
   });
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => response.statusText);
+    throw new Error(
+      `Gagal mengunggah "${file.name}" ke Supabase Storage (${response.status}): ${detail.slice(0, 160)}`,
+    );
+  }
 }
 
 export function inferUploadMimeType(file: File): string {

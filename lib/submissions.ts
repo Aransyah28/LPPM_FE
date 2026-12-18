@@ -1,5 +1,9 @@
 import { apiRequest, type ApiResponse } from "@/lib/api";
-import { fileToBase64, inferUploadMimeType } from "@/lib/file";
+import {
+  inferUploadMimeType,
+  uploadFileToSignedUrl,
+  type SignedUploadEntry,
+} from "@/lib/file";
 import type { PublishSubmission } from "@/lib/types";
 
 export interface PublicCategory {
@@ -14,7 +18,6 @@ export interface QueuedSubmissionFile {
 }
 
 export const SUBMISSION_MAX_FILE_BYTES = 25 * 1024 * 1024;
-export const SUBMISSION_MAX_TOTAL_BINARY_BYTES = 22 * 1024 * 1024;
 export const SUBMISSION_MAX_FILES_PER_REQUEST = 15;
 
 export const ACCEPTED_PREVIEW_MIME_TYPES = new Set(["application/pdf"]);
@@ -30,7 +33,6 @@ export function fetchPublicCategories(signal?: AbortSignal): Promise<ApiResponse
 
 export function validateSubmissionPreviewFile(
   file: File,
-  attachmentsTotalBytes: number,
 ): { ok: true; file: File } | { ok: false; error: string } {
   const mimeType = inferUploadMimeType(file).toLowerCase();
   if (!ACCEPTED_PREVIEW_MIME_TYPES.has(mimeType)) {
@@ -39,23 +41,18 @@ export function validateSubmissionPreviewFile(
       error: `Format "${file.name}" tidak didukung. Dokumen preview wajib berformat PDF.`,
     };
   }
+  if (file.size <= 0) {
+    return { ok: false, error: `File "${file.name}" kosong atau tidak valid.` };
+  }
   if (file.size > SUBMISSION_MAX_FILE_BYTES) {
     return { ok: false, error: `File "${file.name}" melebihi batas 25 MB.` };
-  }
-  if (attachmentsTotalBytes + file.size > SUBMISSION_MAX_TOTAL_BINARY_BYTES) {
-    return {
-      ok: false,
-      error: "Total ukuran dokumen preview dan gambar produk melebihi batas 22 MB per pengiriman.",
-    };
   }
   return { ok: true, file };
 }
 
 export function validateSubmissionImageFiles(
   incoming: File[],
-  currentTotalBytes: number,
 ): { accepted: QueuedSubmissionFile[]; errors: string[] } {
-  let runningTotal = currentTotalBytes;
   const accepted: QueuedSubmissionFile[] = [];
   const errors: string[] = [];
 
@@ -67,17 +64,14 @@ export function validateSubmissionImageFiles(
       );
       continue;
     }
+    if (file.size <= 0) {
+      errors.push(`File "${file.name}" kosong atau tidak valid.`);
+      continue;
+    }
     if (file.size > SUBMISSION_MAX_FILE_BYTES) {
       errors.push(`File "${file.name}" melebihi batas 25 MB.`);
       continue;
     }
-    if (runningTotal + file.size > SUBMISSION_MAX_TOTAL_BINARY_BYTES) {
-      errors.push(
-        "Total ukuran dokumen preview dan gambar produk melebihi batas 22 MB per pengiriman.",
-      );
-      break;
-    }
-    runningTotal += file.size;
     accepted.push({
       id: `${file.name}-${file.size}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       file,
@@ -116,32 +110,60 @@ export async function submitPublicSubmission(params: {
   previewFile: File | null;
   queuedFiles: QueuedSubmissionFile[];
 }): Promise<ApiResponse<PublishSubmission>> {
-  const encodedPreview = params.previewFile
-    ? [
-        {
-          filename: params.previewFile.name,
-          mimeType: inferUploadMimeType(params.previewFile),
-          sizeBytes: params.previewFile.size,
-          isPreview: true,
-          contentBase64: await fileToBase64(params.previewFile),
-        },
-      ]
-    : [];
+  const filesToUpload = [
+    ...(params.previewFile ? [{ file: params.previewFile, isPreview: true }] : []),
+    ...params.queuedFiles.map(({ file }) => ({ file, isPreview: false })),
+  ].slice(0, SUBMISSION_MAX_FILES_PER_REQUEST);
 
-  const encodedAttachments = await Promise.all(
-    params.queuedFiles.map(async ({ file }) => ({
-      filename: file.name,
-      mimeType: inferUploadMimeType(file),
-      sizeBytes: file.size,
-      isPreview: false,
-      contentBase64: await fileToBase64(file),
-    })),
-  );
+  let uploadedAssets: Array<{
+    nama: string;
+    tipe: string;
+    ukuran: string;
+    url: string;
+    isPreview: boolean;
+  }> = [];
 
-  const encodedFiles = [...encodedPreview, ...encodedAttachments].slice(
-    0,
-    SUBMISSION_MAX_FILES_PER_REQUEST,
-  );
+  if (filesToUpload.length > 0) {
+    const signRes = await apiRequest<{ uploads: SignedUploadEntry[] }>(
+      "/submissions/public/sign-upload",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          files: filesToUpload.map(({ file, isPreview }) => ({
+            filename: file.name,
+            mimeType: inferUploadMimeType(file),
+            sizeBytes: file.size,
+            isPreview,
+          })),
+        }),
+      },
+      null,
+    );
+
+    if (!signRes.ok || !signRes.data?.uploads || signRes.data.uploads.length !== filesToUpload.length) {
+      return {
+        ok: false,
+        status: signRes.status,
+        message: signRes.message || "Gagal menyiapkan signed upload URL untuk lampiran pengajuan.",
+      };
+    }
+
+    const uploads = signRes.data.uploads;
+    await Promise.all(
+      uploads.map((entry, index) =>
+        uploadFileToSignedUrl(filesToUpload[index].file, entry.signedUrl, entry.mimeType),
+      ),
+    );
+
+    uploadedAssets = uploads.map((entry) => ({
+      nama: entry.nama,
+      tipe: entry.tipe,
+      ukuran: entry.ukuran,
+      url: entry.publicUrl,
+      isPreview: entry.isPreview,
+    }));
+  }
+
   const parsedPrice = params.harga.trim() ? Number(params.harga.trim()) : undefined;
 
   return apiRequest<PublishSubmission>(
@@ -161,7 +183,7 @@ export async function submitPublicSubmission(params: {
             : undefined,
         deskripsi: params.deskripsi.trim(),
         kataKunci: params.keywords,
-        files: encodedFiles,
+        aset: uploadedAssets,
       }),
     },
     null,

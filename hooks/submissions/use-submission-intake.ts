@@ -109,8 +109,7 @@ export function useSubmissionIntake() {
 
   const handleSelectPreviewFile = (incoming: FileList | null) => {
     if (!incoming || incoming.length === 0) return;
-    const attachmentsTotal = queuedFiles.reduce((sum, item) => sum + item.file.size, 0);
-    const validation = validateSubmissionPreviewFile(incoming[0], attachmentsTotal);
+    const validation = validateSubmissionPreviewFile(incoming[0]);
     if (!validation.ok) {
       toast.error(validation.error);
       return;
@@ -120,12 +119,8 @@ export function useSubmissionIntake() {
 
   const handleAddFiles = (incoming: FileList | null) => {
     if (!incoming || incoming.length === 0) return;
-    const existingTotal =
-      (previewFile?.size ?? 0) +
-      queuedFiles.reduce((sum, item) => sum + item.file.size, 0);
     const { accepted, errors: fileErrors } = validateSubmissionImageFiles(
       Array.from(incoming),
-      existingTotal,
     );
     for (const msg of fileErrors) {
       toast.error(msg);

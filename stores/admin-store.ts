@@ -2,7 +2,11 @@
 
 import { create } from "zustand";
 import { apiRequest } from "@/lib/api";
-import { fileToBase64, inferUploadMimeType } from "@/lib/file";
+import {
+  inferUploadMimeType,
+  uploadFileToSignedUrl,
+  type SignedUploadEntry,
+} from "@/lib/file";
 import type { Book, Category, Order, PublishSubmission, PublishSubmissionStatus } from "@/lib/types";
 
 type Profile = { id: string; nama: string; email: string; role: "admin" | "user" };
@@ -217,52 +221,87 @@ export async function uploadAdminProductImages(files: File[]) {
   }
 
   try {
-    const encodedFiles = await Promise.all(
-      files.map(async (file) => ({
-        filename: file.name,
-        mimeType: inferUploadMimeType(file),
-        contentBase64: await fileToBase64(file),
-      })),
+    const signRes = await adminRequest<{ uploads: SignedUploadEntry[] }>(
+      "/admin/uploads/product-images/sign",
+      "POST",
+      {
+        files: files.map((file) => ({
+          filename: file.name,
+          mimeType: inferUploadMimeType(file),
+          sizeBytes: file.size,
+        })),
+      },
     );
 
-    const res = await adminRequest<{ urls: string[] }>("/admin/uploads/product-images", "POST", {
-      files: encodedFiles,
-    });
-    if (!res.ok || !("data" in res) || !res.data?.urls) {
-      return { ok: false, urls: [] as string[], message: res.message };
+    if (!signRes.ok || !("data" in signRes) || !signRes.data?.uploads || signRes.data.uploads.length !== files.length) {
+      return {
+        ok: false,
+        urls: [] as string[],
+        message: signRes.message || "Gagal membuat signed upload URL gambar produk.",
+      };
     }
-    return { ok: true, urls: res.data.urls, message: res.message };
+
+    const uploads = signRes.data.uploads;
+    await Promise.all(
+      uploads.map((entry, index) =>
+        uploadFileToSignedUrl(files[index], entry.signedUrl, entry.mimeType),
+      ),
+    );
+
+    return {
+      ok: true,
+      urls: uploads.map((entry) => entry.publicUrl),
+      message: signRes.message,
+    };
   } catch (error) {
     return {
       ok: false,
       urls: [] as string[],
-      message: error instanceof Error ? error.message : "Gagal membaca file gambar.",
+      message: error instanceof Error ? error.message : "Gagal mengunggah file gambar.",
     };
   }
 }
 
 export async function uploadAdminProductPreview(file: File) {
   try {
-    const res = await adminRequest<NonNullable<Book["previewDokumen"]>>(
-      "/admin/uploads/product-preview",
+    const signRes = await adminRequest<SignedUploadEntry>(
+      "/admin/uploads/product-preview/sign",
       "POST",
       {
         file: {
           filename: file.name,
           mimeType: inferUploadMimeType(file),
-          contentBase64: await fileToBase64(file),
+          sizeBytes: file.size,
         },
       },
     );
-    if (!res.ok || !("data" in res) || !res.data) {
-      return { ok: false, document: null, message: res.message };
+
+    if (!signRes.ok || !("data" in signRes) || !signRes.data) {
+      return {
+        ok: false,
+        document: null,
+        message: signRes.message || "Gagal membuat signed upload URL preview dokumen.",
+      };
     }
-    return { ok: true, document: res.data, message: res.message };
+
+    const signed = signRes.data;
+    await uploadFileToSignedUrl(file, signed.signedUrl, signed.mimeType);
+
+    return {
+      ok: true,
+      document: {
+        nama: signed.nama,
+        tipe: signed.tipe,
+        ukuran: signed.ukuran,
+        url: signed.publicUrl,
+      },
+      message: signRes.message,
+    };
   } catch (error) {
     return {
       ok: false,
       document: null,
-      message: error instanceof Error ? error.message : "Gagal membaca file preview dokumen.",
+      message: error instanceof Error ? error.message : "Gagal mengunggah file preview dokumen.",
     };
   }
 }
