@@ -1,16 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Filter, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
-import { AdminDataTable, type AdminTableColumn } from "@/components/admin/admin-data-table";
+import {
+  AdminDataTable,
+  type AdminTableColumn,
+} from "@/components/admin/admin-data-table";
+import { AdminFormField } from "@/components/admin/admin-form-field";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminPagination } from "@/components/admin/admin-pagination";
-import { BookCover } from "@/components/shared/book-cover";
+import { AdminTableToolbar } from "@/components/admin/admin-table-toolbar";
 import { BookPriceCell } from "@/components/admin/book-price-cell";
-import { DebouncedSearchInput } from "@/components/admin/debounced-search-input";
 import { ProductFilterDialog } from "@/components/admin/product-filter-dialog";
+import { BookCover } from "@/components/shared/book-cover";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -29,156 +31,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatAuthors, parseFlexibleDate } from "@/lib/format";
+import { useAdminDrafts } from "@/hooks/admin/use-admin-drafts";
+import { formatAuthors } from "@/lib/format";
 import type { Book } from "@/lib/types";
-import { setProductStatus, updateBook, useAdminStore } from "@/stores/admin-store";
-
-type DraftSortField = "judul" | "kategori" | "harga" | "terakhirDiubah";
 
 export default function DraftProdukPage() {
-  const books = useAdminStore((state) => state.books);
-  const categories = useAdminStore((state) => state.categories);
-
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResetKey, setSearchResetKey] = useState(0);
-  const [sortField, setSortField] = useState<DraftSortField>("judul");
-  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(15);
-
-  const maxPriceCeiling = useMemo(() => {
-    if (!books || books.length === 0) return 300000;
-    const maxVal = Math.max(...books.map((b) => b.harga || 0));
-    const rounded = Math.ceil(maxVal / 50000) * 50000;
-    return Math.max(rounded, 200000);
-  }, [books]);
-
-  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const [appliedCategories, setAppliedCategories] = useState<string[]>([]);
-  const [appliedMinPrice, setAppliedMinPrice] = useState<number | null>(null);
-  const [appliedMaxPrice, setAppliedMaxPrice] = useState<number | null>(null);
-
-  const [editingBook, setEditingBook] = useState<Book | null>(null);
-  const [formJudul, setFormJudul] = useState("");
-  const [formPenulis, setFormPenulis] = useState("");
-  const [formKategori, setFormKategori] = useState("");
-  const [formHarga, setFormHarga] = useState("");
-
-  const draftBooks = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-
-    return books
-      .filter((book) => {
-        if (book.status !== "draft") return false;
-
-        if (q) {
-          const match =
-            book.judul.toLowerCase().includes(q) ||
-            book.kategori.toLowerCase().includes(q) ||
-            formatAuthors(book.daftarPenulis, book.penulis).toLowerCase().includes(q) ||
-            (book.isbn || "").toLowerCase().includes(q);
-          if (!match) return false;
-        }
-
-        if (
-          appliedCategories.length > 0 &&
-          !appliedCategories.some(
-            (cat) => cat.trim().toLowerCase() === book.kategori.trim().toLowerCase()
-          )
-        ) {
-          return false;
-        }
-
-        if (appliedMinPrice !== null && book.harga < appliedMinPrice) return false;
-        if (appliedMaxPrice !== null && book.harga > appliedMaxPrice) return false;
-
-        return true;
-      })
-      .sort((a, b) => {
-        let comparison = 0;
-
-        if (sortField === "judul") {
-          comparison = a.judul.localeCompare(b.judul, "id");
-        } else if (sortField === "kategori") {
-          comparison = a.kategori.localeCompare(b.kategori, "id");
-        } else if (sortField === "harga") {
-          comparison = a.harga - b.harga;
-        } else if (sortField === "terakhirDiubah") {
-          const tsA = parseFlexibleDate(a.updatedAt, a.terakhirDiubah);
-          const tsB = parseFlexibleDate(b.updatedAt, b.terakhirDiubah);
-          comparison = tsA - tsB;
-        }
-
-        return sortDirection === "asc" ? comparison : -comparison;
-      });
-  }, [
-    books,
-    searchQuery,
-    sortField,
-    sortDirection,
-    appliedCategories,
-    appliedMinPrice,
-    appliedMaxPrice,
-  ]);
-
-  const totalPages = Math.max(1, Math.ceil(draftBooks.length / pageSize));
-  const safePage = Math.min(currentPage, totalPages);
-  const paginatedDrafts = draftBooks.slice(
-    (safePage - 1) * pageSize,
-    safePage * pageSize
-  );
-
-  const handleOpenEdit = (book: Book) => {
-    setEditingBook(book);
-    setFormJudul(book.judul);
-    setFormPenulis(book.penulis);
-    setFormKategori(book.kategori);
-    setFormHarga(book.harga.toString());
-  };
-
-  const handleSaveEdit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingBook) return;
-
-    const result = await updateBook(editingBook.id, {
-      judul: formJudul,
-      penulis: formPenulis,
-      daftarPenulis: [formPenulis, ...(editingBook.daftarPenulis || []).slice(1)],
-      kategori: formKategori,
-      harga: parseInt(formHarga, 10) || 0,
-    });
-    if (!result.ok) {
-      toast.error(result.message);
-      return;
-    }
-
-    toast.success("Perubahan data draft berhasil disimpan.");
-    setEditingBook(null);
-  };
-
-  const handlePublishNow = async (book: Book) => {
-    const result = await setProductStatus(book.id, "published");
-    if (!result.ok) {
-      toast.error(result.message);
-      return;
-    }
-    toast.success(`Karya "${book.judul}" berhasil dipublikasikan ke katalog!`);
-  };
-
-  const handleSort = (key: string) => {
-    const field = key as DraftSortField;
-    if (sortField === field) {
-      setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
-    } else {
-      setSortField(field);
-      setSortDirection(field === "terakhirDiubah" ? "desc" : "asc");
-    }
-    setCurrentPage(1);
-  };
-
-  const hasPriceFilter = appliedMinPrice !== null || appliedMaxPrice !== null;
-  const activeFilterCount = appliedCategories.length + (hasPriceFilter ? 1 : 0);
-  const hasActiveFilter = Boolean(searchQuery.trim()) || activeFilterCount > 0;
+  const vm = useAdminDrafts();
 
   const columns: AdminTableColumn<Book>[] = [
     {
@@ -199,7 +57,7 @@ export default function DraftProdukPage() {
           <div className="min-w-0 max-w-sm">
             <button
               type="button"
-              onClick={() => handleOpenEdit(book)}
+              onClick={() => vm.handleOpenEdit(book)}
               className="line-clamp-1 text-left font-normal text-foreground underline-offset-4 hover:underline"
             >
               {book.judul}
@@ -224,13 +82,16 @@ export default function DraftProdukPage() {
       sortKey: "harga",
       numeric: true,
       cellClassName: "whitespace-nowrap font-normal text-foreground",
-      render: (book) => <BookPriceCell price={book.harga} discount={book.discount} />,
+      render: (book) => (
+        <BookPriceCell price={book.harga} discount={book.discount} />
+      ),
     },
     {
       key: "terakhirDiubah",
       header: "Terakhir Diubah",
       sortKey: "terakhirDiubah",
-      cellClassName: "whitespace-nowrap font-normal tabular-nums text-foreground",
+      cellClassName:
+        "whitespace-nowrap font-normal tabular-nums text-foreground",
       render: (book) => book.terakhirDiubah || "—",
     },
     {
@@ -245,7 +106,7 @@ export default function DraftProdukPage() {
             variant="outline"
             size="sm"
             className="font-normal"
-            onClick={() => handleOpenEdit(book)}
+            onClick={() => vm.handleOpenEdit(book)}
           >
             Ubah
           </Button>
@@ -254,7 +115,7 @@ export default function DraftProdukPage() {
             variant="secondary"
             size="sm"
             className="font-normal"
-            onClick={() => void handlePublishNow(book)}
+            onClick={() => void vm.handlePublishNow(book)}
           >
             Publikasikan
           </Button>
@@ -273,82 +134,47 @@ export default function DraftProdukPage() {
       />
 
       <SectionCard contentClassName="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <DebouncedSearchInput
-              key={searchResetKey}
-              initialValue={searchQuery}
-              placeholder="Cari judul, kategori, penulis, atau ISBN..."
-              onDebouncedChange={(val) => {
-                setSearchQuery(val);
-                setCurrentPage(1);
-              }}
-              containerClassName="w-72 lg:w-80"
-            />
-
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setIsFilterModalOpen(true)}
-              className="border-dashed"
-            >
-              <Filter className="size-4" aria-hidden="true" />
-              <span>Filter</span>
-              {activeFilterCount > 0 && (
-                <span className="ml-1 rounded-md bg-muted px-1.5 py-0.5 text-xs font-semibold tabular-nums text-foreground">
-                  {activeFilterCount}
-                </span>
-              )}
-            </Button>
-
-            {hasActiveFilter && (
-              <Button
-                type="button"
-                variant="ghost"
-                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                onClick={() => {
-                  setSearchQuery("");
-                  setSearchResetKey((k) => k + 1);
-                  setAppliedCategories([]);
-                  setAppliedMinPrice(null);
-                  setAppliedMaxPrice(null);
-                  setCurrentPage(1);
-                }}
-              >
-                <RotateCcw className="size-4" aria-hidden="true" />
-                <span>Reset</span>
-              </Button>
-            )}
-          </div>
-        </div>
+        <AdminTableToolbar
+          searchProps={{
+            resetKey: vm.searchResetKey,
+            initialValue: vm.searchQuery,
+            placeholder: "Cari judul, kategori, penulis, atau ISBN...",
+            onDebouncedChange: vm.handleSearchChange,
+          }}
+          filterButton={{
+            onClick: () => vm.setIsFilterModalOpen(true),
+            activeCount: vm.activeFilterCount,
+          }}
+          showReset={vm.hasActiveFilter}
+          onReset={vm.resetAllFilters}
+        />
 
         <AdminDataTable
           columns={columns}
-          data={paginatedDrafts}
+          data={vm.paginatedDrafts}
           rowKey={(book) => book.id}
-          sortField={sortField}
-          sortDirection={sortDirection}
-          onSort={handleSort}
+          sortField={vm.sortField}
+          sortDirection={vm.sortDirection}
+          onSort={vm.handleSort}
           emptyMessage="Tidak ada produk draft saat ini."
         />
 
         <AdminPagination
-          showingCount={paginatedDrafts.length}
-          totalCount={draftBooks.length}
+          showingCount={vm.paginatedDrafts.length}
+          totalCount={vm.totalDraftsCount}
           itemLabel="produk draft"
-          currentPage={safePage}
-          totalPages={totalPages}
-          pageSize={pageSize}
-          onPageChange={setCurrentPage}
-          onPageSizeChange={(next) => {
-            setPageSize(next);
-            setCurrentPage(1);
-          }}
+          currentPage={vm.currentPage}
+          totalPages={vm.totalPages}
+          pageSize={vm.pageSize}
+          onPageChange={vm.setCurrentPage}
+          onPageSizeChange={vm.handlePageSizeChange}
         />
       </SectionCard>
 
-      {/* Modal Ubah Data Draft */}
-      <Dialog open={Boolean(editingBook)} onOpenChange={(open) => !open && setEditingBook(null)}>
+      <Dialog
+        open={Boolean(vm.editingBook)}
+        onOpenChange={(open) => !open && vm.setEditingBook(null)}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Ubah Data Draft</DialogTitle>
@@ -357,58 +183,69 @@ export default function DraftProdukPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSaveEdit} className="space-y-4 pt-1">
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground">Judul Karya *</label>
+          <form onSubmit={vm.handleSaveEdit} className="space-y-4 pt-1">
+            <AdminFormField
+              label="Judul Karya"
+              required
+              requiredStyle="inline-asterisk"
+            >
               <Input
-                value={formJudul}
-                onChange={(e) => setFormJudul(e.target.value)}
+                value={vm.formJudul}
+                onChange={(e) => vm.setFormJudul(e.target.value)}
                 required
               />
-            </div>
+            </AdminFormField>
 
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground">Penulis</label>
+            <AdminFormField label="Penulis">
               <Input
-                value={formPenulis}
-                onChange={(e) => setFormPenulis(e.target.value)}
+                value={vm.formPenulis}
+                onChange={(e) => vm.setFormPenulis(e.target.value)}
               />
-            </div>
+            </AdminFormField>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground">Kategori *</label>
-                <Select value={formKategori} onValueChange={(val) => setFormKategori(val ?? "")}>
+              <AdminFormField
+                label="Kategori"
+                required
+                requiredStyle="inline-asterisk"
+              >
+                <Select
+                  value={vm.formKategori}
+                  onValueChange={(val) => vm.setFormKategori(val ?? "")}
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="Pilih kategori" />
                   </SelectTrigger>
                   <SelectContent>
-                    {categories.map((cat) => (
+                    {vm.categories.map((cat) => (
                       <SelectItem key={cat.id} value={cat.nama}>
                         {cat.nama}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </AdminFormField>
 
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground">Harga (Rp) *</label>
+              <AdminFormField
+                label="Harga (Rp)"
+                required
+                requiredStyle="inline-asterisk"
+              >
                 <Input
                   type="number"
-                  value={formHarga}
-                  onChange={(e) => setFormHarga(e.target.value)}
+                  value={vm.formHarga}
+                  onChange={(e) => vm.setFormHarga(e.target.value)}
                   className="tabular-nums"
                   required
                 />
-              </div>
+              </AdminFormField>
             </div>
 
             <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setEditingBook(null)}
+                onClick={() => vm.setEditingBook(null)}
               >
                 Batal
               </Button>
@@ -419,27 +256,19 @@ export default function DraftProdukPage() {
       </Dialog>
 
       <ProductFilterDialog
-        open={isFilterModalOpen}
-        onOpenChange={setIsFilterModalOpen}
-        categories={categories}
-        maxPriceCeiling={maxPriceCeiling}
-        appliedCategories={appliedCategories}
-        appliedMinPrice={appliedMinPrice}
-        appliedMaxPrice={appliedMaxPrice}
+        open={vm.isFilterModalOpen}
+        onOpenChange={vm.setIsFilterModalOpen}
+        categories={vm.categories}
+        maxPriceCeiling={vm.maxPriceCeiling}
+        appliedCategories={vm.appliedCategories}
+        appliedMinPrice={vm.appliedMinPrice}
+        appliedMaxPrice={vm.appliedMaxPrice}
         description="Pilih satu atau beberapa filter untuk mempersempit daftar produk draft."
-        onApply={({ categories: cats, minPrice, maxPrice }) => {
-          setAppliedCategories(cats);
-          setAppliedMinPrice(minPrice);
-          setAppliedMaxPrice(maxPrice);
-          setCurrentPage(1);
+        onApply={(filters) => {
+          vm.applyPriceAndCategoryFilter(filters);
           toast.success("Filter produk draft berhasil diterapkan.");
         }}
-        onReset={() => {
-          setAppliedCategories([]);
-          setAppliedMinPrice(null);
-          setAppliedMaxPrice(null);
-          setCurrentPage(1);
-        }}
+        onReset={vm.resetPriceAndCategoryFilter}
       />
     </div>
   );

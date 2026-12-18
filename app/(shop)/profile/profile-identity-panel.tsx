@@ -1,13 +1,8 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import { Edit, MapPin, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 
-import { statePrimaryAction, stateSecondaryAction } from "@/components/shop/layout/store-state";
+import { stateSecondaryAction } from "@/components/shop/layout/store-state";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -18,17 +13,12 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { useProfileIdentityForm } from "@/hooks/shop/use-profile-page";
 import { hasShippingDetails } from "@/lib/shop/address";
 import type { Address } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { ProfileFormActions, ProfileSectionHeader } from "./profile-section-primitives";
 import styles from "./profile.module.css";
-
-const basicInfoSchema = z.object({
-  nama: z.string().min(3, "Nama minimal 3 karakter."),
-  email: z.email("Format email tidak valid."),
-});
-
-type BasicInfoInput = z.infer<typeof basicInfoSchema>;
 
 type ProfileIdentityPanelProps = {
   initialNama: string;
@@ -51,55 +41,42 @@ export function ProfileIdentityPanel({
   onRemoveAddress,
   onUpdated,
 }: ProfileIdentityPanelProps) {
-  const [isEditingBasicInfo, setIsEditingBasicInfo] = useState(false);
-
-  const basicInfoForm = useForm<BasicInfoInput>({
-    resolver: zodResolver(basicInfoSchema),
-    defaultValues: {
-      nama: initialNama,
-      email: initialEmail,
-    },
+  const {
+    isEditingBasicInfo,
+    setIsEditingBasicInfo,
+    basicInfoForm,
+    onBasicInfoSubmit,
+    cancelEditing,
+  } = useProfileIdentityForm({
+    initialNama,
+    initialEmail,
+    onSaveBasicInfo,
+    onUpdated,
   });
 
   const canAddAddress = alamatList.length < 5;
 
-  const onBasicInfoSubmit = async (values: BasicInfoInput) => {
-    const result = await onSaveBasicInfo({ nama: values.nama, email: values.email });
-    if (!result.ok) {
-      toast.error(result.message);
-      return;
-    }
-    onUpdated();
-    toast.success(result.message);
-    setIsEditingBasicInfo(false);
-    basicInfoForm.reset({ nama: values.nama, email: values.email });
-  };
-
   return (
     <div className="space-y-5">
-      {/* Basic Info Card */}
       <section className={cn(styles.panel, styles.fields)}>
-        <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-(--home-line) pb-4">
-          <h2 className="text-xl font-semibold tracking-tight text-(--home-ink)">
-            Informasi Pribadi
-          </h2>
-          {!isEditingBasicInfo && (
-            <Button
-              type="button"
-              variant="outline"
-              className={stateSecondaryAction}
-              onClick={() => setIsEditingBasicInfo(true)}
-            >
-              <Edit className="mr-2 size-4" /> Edit Profil
-            </Button>
-          )}
-        </div>
+        <ProfileSectionHeader
+          title="Informasi Pribadi"
+          action={
+            !isEditingBasicInfo && (
+              <Button
+                type="button"
+                variant="outline"
+                className={stateSecondaryAction}
+                onClick={() => setIsEditingBasicInfo(true)}
+              >
+                <Edit className="mr-2 size-4" /> Edit Profil
+              </Button>
+            )
+          }
+        />
 
         <Form {...basicInfoForm}>
-          <form
-            onSubmit={basicInfoForm.handleSubmit(onBasicInfoSubmit)}
-            className="space-y-6"
-          >
+          <form onSubmit={onBasicInfoSubmit} className="space-y-6">
             <fieldset
               disabled={!isEditingBasicInfo}
               className="grid gap-6 sm:grid-cols-2 disabled:opacity-100"
@@ -133,50 +110,32 @@ export function ProfileIdentityPanel({
             </fieldset>
 
             {isEditingBasicInfo && (
-              <div className="flex justify-end gap-3 border-t border-(--home-line) pt-6">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => {
-                    basicInfoForm.reset();
-                    setIsEditingBasicInfo(false);
-                  }}
-                >
-                  Batal
-                </Button>
-                <Button
-                  type="submit"
-                  className={statePrimaryAction}
-                  disabled={!basicInfoForm.formState.isDirty || basicInfoForm.formState.isSubmitting}
-                >
-                  Simpan Perubahan
-                </Button>
-              </div>
+              <ProfileFormActions
+                onCancel={cancelEditing}
+                submitDisabled={!basicInfoForm.formState.isDirty || basicInfoForm.formState.isSubmitting}
+              />
             )}
           </form>
         </Form>
       </section>
 
-      {/* Address List Card */}
       <section className={styles.panel}>
-        <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-(--home-line) pb-4">
-          <h2 className="text-xl font-semibold tracking-tight text-(--home-ink)">
-            Alamat Saya
-            <span className="ml-2 text-sm font-normal text-(--home-muted)">
-              ({alamatList.length}/5)
-            </span>
-          </h2>
-          <Button
-            type="button"
-            variant="outline"
-            className={stateSecondaryAction}
-            onClick={onOpenAddAddress}
-            disabled={!canAddAddress}
-          >
-            <Plus className="mr-2 size-4" />
-            Tambah Alamat
-          </Button>
-        </div>
+        <ProfileSectionHeader
+          title="Alamat Saya"
+          count={`(${alamatList.length}/5)`}
+          action={
+            <Button
+              type="button"
+              variant="outline"
+              className={stateSecondaryAction}
+              onClick={onOpenAddAddress}
+              disabled={!canAddAddress}
+            >
+              <Plus className="mr-2 size-4" />
+              Tambah Alamat
+            </Button>
+          }
+        />
 
         {alamatList.length === 0 ? (
           <div className="flex flex-col items-center gap-3 border border-(--home-line) bg-(--home-mat) px-4 py-8 text-center">

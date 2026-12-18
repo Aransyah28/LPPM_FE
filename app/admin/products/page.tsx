@@ -1,22 +1,27 @@
 "use client";
 
-import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Filter, Percent, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Percent, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import {
+  AdminDataTable,
+  type AdminTableColumn,
+} from "@/components/admin/admin-data-table";
+import { AdminFormField } from "@/components/admin/admin-form-field";
+import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import { AdminPagination } from "@/components/admin/admin-pagination";
+import { AdminSegmentedControl } from "@/components/admin/admin-segmented-control";
 import {
   AdminSelectionBar,
   createSelectionColumn,
 } from "@/components/admin/admin-selection-bar";
-import { AdminDataTable, type AdminTableColumn } from "@/components/admin/admin-data-table";
-import { AdminPageHeader } from "@/components/admin/admin-page-header";
-import { AdminPagination } from "@/components/admin/admin-pagination";
-import { BookCover } from "@/components/shared/book-cover";
+import { AdminTableToolbar } from "@/components/admin/admin-table-toolbar";
+import { AffixInput } from "@/components/admin/affix-input";
 import { BookPriceCell } from "@/components/admin/book-price-cell";
-import { DebouncedSearchInput } from "@/components/admin/debounced-search-input";
 import { ProductFilterDialog } from "@/components/admin/product-filter-dialog";
 import { StatusBadge } from "@/components/admin/status-badge";
+import { BookCover } from "@/components/shared/book-cover";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -26,272 +31,23 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { SectionCard } from "@/components/ui/section-card";
-import { formatAuthors, parseFlexibleDate } from "@/lib/format";
-import type { Book, ProductStatus } from "@/lib/types";
-import { bulkDiscountBooks, setProductStatus, useAdminStore } from "@/stores/admin-store";
-
-type ProductSortField = "judul" | "kategori" | "harga" | "status" | "terakhirDiubah";
-
-const PRODUCT_STATUS_RANK: Record<ProductStatus, number> = {
-  published: 1,
-  archived: 2,
-  draft: 3,
-};
+import { useAdminProducts } from "@/hooks/admin/use-admin-products";
+import { formatAuthors } from "@/lib/format";
+import type { Book } from "@/lib/types";
 
 export default function KelolaProdukPage() {
-  const books = useAdminStore((state) => state.books);
-  const categories = useAdminStore((state) => state.categories);
-
-  const [activeTab, setActiveTab] = useState<"all" | "published" | "archived" | "discounted">("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResetKey, setSearchResetKey] = useState(0);
-  const [sortField, setSortField] = useState<ProductSortField>("judul");
-  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(15);
-
-  const maxPriceCeiling = useMemo(() => {
-    if (!books || books.length === 0) return 300000;
-    const maxVal = Math.max(...books.map((b) => b.harga || 0));
-    const rounded = Math.ceil(maxVal / 50000) * 50000;
-    return Math.max(rounded, 200000);
-  }, [books]);
-
-  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const [appliedCategories, setAppliedCategories] = useState<string[]>([]);
-  const [appliedMinPrice, setAppliedMinPrice] = useState<number | null>(null);
-  const [appliedMaxPrice, setAppliedMaxPrice] = useState<number | null>(null);
-
-  const [selectedBookIds, setSelectedBookIds] = useState<string[]>([]);
-  const [isBulkDiscountOpen, setIsBulkDiscountOpen] = useState(false);
-  const [bulkDiscountPercent, setBulkDiscountPercent] = useState("10");
-  const [isSubmittingBulkDiscount, setIsSubmittingBulkDiscount] = useState(false);
-
-  const countPublished = useMemo(
-    () => books.filter((b) => b.status === "published").length,
-    [books]
-  );
-  const countArchived = useMemo(
-    () => books.filter((b) => b.status === "archived").length,
-    [books]
-  );
-  const countDraft = useMemo(
-    () => books.filter((b) => b.status === "draft").length,
-    [books]
-  );
-  const countDiscounted = useMemo(
-    () =>
-      books.filter(
-        (b) =>
-          b.status !== "draft" &&
-          Boolean(b.discount && b.discount.originalPrice > b.harga)
-      ).length,
-    [books]
-  );
-
-  const displayBooks = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-
-    return books
-      .filter((book) => {
-        if (book.status === "draft") return false;
-        if (activeTab === "published" && book.status !== "published") return false;
-        if (activeTab === "archived" && book.status !== "archived") return false;
-        if (
-          activeTab === "discounted" &&
-          !(book.discount && book.discount.originalPrice > book.harga)
-        ) {
-          return false;
-        }
-
-        if (q) {
-          const match =
-            book.judul.toLowerCase().includes(q) ||
-            book.kategori.toLowerCase().includes(q) ||
-            formatAuthors(book.daftarPenulis, book.penulis).toLowerCase().includes(q) ||
-            (book.isbn || "").toLowerCase().includes(q);
-          if (!match) return false;
-        }
-
-        if (
-          appliedCategories.length > 0 &&
-          !appliedCategories.some(
-            (cat) => cat.trim().toLowerCase() === book.kategori.trim().toLowerCase()
-          )
-        ) {
-          return false;
-        }
-
-        if (appliedMinPrice !== null && book.harga < appliedMinPrice) return false;
-        if (appliedMaxPrice !== null && book.harga > appliedMaxPrice) return false;
-
-        return true;
-      })
-      .sort((a, b) => {
-        let comparison = 0;
-
-        if (sortField === "judul") {
-          comparison = a.judul.localeCompare(b.judul, "id");
-        } else if (sortField === "kategori") {
-          comparison = a.kategori.localeCompare(b.kategori, "id");
-        } else if (sortField === "harga") {
-          comparison = a.harga - b.harga;
-        } else if (sortField === "status") {
-          comparison = PRODUCT_STATUS_RANK[a.status] - PRODUCT_STATUS_RANK[b.status];
-        } else if (sortField === "terakhirDiubah") {
-          const tsA = parseFlexibleDate(a.updatedAt, a.terakhirDiubah);
-          const tsB = parseFlexibleDate(b.updatedAt, b.terakhirDiubah);
-          comparison = tsA - tsB;
-        }
-
-        return sortDirection === "asc" ? comparison : -comparison;
-      });
-  }, [
-    books,
-    activeTab,
-    searchQuery,
-    sortField,
-    sortDirection,
-    appliedCategories,
-    appliedMinPrice,
-    appliedMaxPrice,
-  ]);
-
-  const totalPages = Math.max(1, Math.ceil(displayBooks.length / pageSize));
-  const safePage = Math.min(currentPage, totalPages);
-  const paginatedBooks = displayBooks.slice(
-    (safePage - 1) * pageSize,
-    safePage * pageSize
-  );
-
-  const validSelectedBookIds = useMemo(() => {
-    const existingIds = new Set(books.filter((b) => b.status !== "draft").map((b) => b.id));
-    return selectedBookIds.filter((id) => existingIds.has(id));
-  }, [books, selectedBookIds]);
-
-  const selectedBookIdSet = useMemo(() => new Set(validSelectedBookIds), [validSelectedBookIds]);
-
-  const hasSelectedDiscount = useMemo(
-    () =>
-      books.some(
-        (book) =>
-          selectedBookIdSet.has(book.id) &&
-          Boolean(book.discount && book.discount.originalPrice > book.harga)
-      ),
-    [books, selectedBookIdSet]
-  );
-
-  const visibleBookIds = useMemo(() => paginatedBooks.map((b) => b.id), [paginatedBooks]);
-
-  const toggleBookSelection = (bookId: string, checked: boolean) => {
-    setSelectedBookIds((prev) =>
-      checked ? (prev.includes(bookId) ? prev : [...prev, bookId]) : prev.filter((id) => id !== bookId)
-    );
-  };
-
-  const toggleAllVisibleBooks = (checked: boolean) => {
-    setSelectedBookIds((prev) => {
-      if (checked) {
-        const merged = new Set([...prev, ...visibleBookIds]);
-        return [...merged];
-      }
-      const visibleSet = new Set(visibleBookIds);
-      return prev.filter((id) => !visibleSet.has(id));
-    });
-  };
-
-  const handleApplyBulkDiscount = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isSubmittingBulkDiscount || validSelectedBookIds.length === 0) return;
-
-    const pct = Number.parseInt(bulkDiscountPercent, 10);
-    if (!Number.isFinite(pct) || pct < 1 || pct > 99) {
-      toast.error("Persentase diskon harus antara 1% hingga 99%.");
-      return;
-    }
-
-    setIsSubmittingBulkDiscount(true);
-    try {
-      const res = await bulkDiscountBooks({
-        bookIds: validSelectedBookIds,
-        action: "apply",
-        discountPercent: pct,
-      });
-      if (!res.ok) {
-        toast.error(res.message);
-        return;
-      }
-      toast.success(res.message);
-      setIsBulkDiscountOpen(false);
-      setSelectedBookIds([]);
-    } finally {
-      setIsSubmittingBulkDiscount(false);
-    }
-  };
-
-  const handleRemoveBulkDiscount = async () => {
-    if (isSubmittingBulkDiscount || validSelectedBookIds.length === 0) return;
-    setIsSubmittingBulkDiscount(true);
-    try {
-      const res = await bulkDiscountBooks({
-        bookIds: validSelectedBookIds,
-        action: "remove",
-      });
-      if (!res.ok) {
-        toast.error(res.message);
-        return;
-      }
-      toast.success(res.message);
-      setSelectedBookIds([]);
-    } finally {
-      setIsSubmittingBulkDiscount(false);
-    }
-  };
-
-  const handleToggleArchive = async (book: Book) => {
-    if (book.status === "published") {
-      const res = await setProductStatus(book.id, "archived");
-      if (!res.ok) {
-        toast.error(res.message);
-        return;
-      }
-      toast.info(`Produk "${book.judul}" telah diarsipkan.`);
-    } else {
-      const res = await setProductStatus(book.id, "published");
-      if (!res.ok) {
-        toast.error(res.message);
-        return;
-      }
-      toast.success(`Produk "${book.judul}" kembali dipublikasikan.`);
-    }
-  };
-
-  const handleSort = (key: string) => {
-    const field = key as ProductSortField;
-    if (sortField === field) {
-      setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
-    } else {
-      setSortField(field);
-      setSortDirection(field === "terakhirDiubah" ? "desc" : "asc");
-    }
-    setCurrentPage(1);
-  };
-
-  const hasPriceFilter = appliedMinPrice !== null || appliedMaxPrice !== null;
-  const activeFilterCount = appliedCategories.length + (hasPriceFilter ? 1 : 0);
-  const hasActiveFilter = Boolean(searchQuery.trim()) || activeFilterCount > 0;
+  const vm = useAdminProducts();
 
   const columns: AdminTableColumn<Book>[] = [
     createSelectionColumn<Book>({
-      visibleIds: visibleBookIds,
-      selectedSet: selectedBookIdSet,
+      visibleIds: vm.visibleBookIds,
+      selectedSet: vm.selectedBookIdSet,
       getRowId: (book) => book.id,
       getRowLabel: (book) => `Pilih ${book.judul}`,
       selectAllLabel: "Pilih semua produk pada halaman ini",
-      onToggleRow: toggleBookSelection,
-      onToggleVisible: toggleAllVisibleBooks,
+      onToggleRow: vm.toggleBookSelection,
+      onToggleVisible: vm.toggleAllVisibleBooks,
     }),
     {
       key: "judul",
@@ -336,7 +92,9 @@ export default function KelolaProdukPage() {
       sortKey: "harga",
       numeric: true,
       cellClassName: "whitespace-nowrap font-normal text-foreground",
-      render: (book) => <BookPriceCell price={book.harga} discount={book.discount} />,
+      render: (book) => (
+        <BookPriceCell price={book.harga} discount={book.discount} />
+      ),
     },
     {
       key: "status",
@@ -349,7 +107,8 @@ export default function KelolaProdukPage() {
       key: "terakhirDiubah",
       header: "Diubah",
       sortKey: "terakhirDiubah",
-      cellClassName: "whitespace-nowrap font-normal tabular-nums text-foreground",
+      cellClassName:
+        "whitespace-nowrap font-normal tabular-nums text-foreground",
       render: (book) => book.terakhirDiubah || "—",
     },
     {
@@ -361,7 +120,11 @@ export default function KelolaProdukPage() {
         <div className="inline-flex items-center justify-end gap-1.5">
           <Link
             href={`/admin/products/${book.slug || book.id}/edit`}
-            className={buttonVariants({ variant: "outline", size: "sm", className: "font-normal" })}
+            className={buttonVariants({
+              variant: "outline",
+              size: "sm",
+              className: "font-normal",
+            })}
           >
             Ubah
           </Link>
@@ -370,12 +133,35 @@ export default function KelolaProdukPage() {
             variant="outline"
             size="sm"
             className="font-normal"
-            onClick={() => void handleToggleArchive(book)}
+            onClick={() => void vm.handleToggleArchive(book)}
           >
             {book.status === "published" ? "Arsipkan" : "Publikasikan"}
           </Button>
         </div>
       ),
+    },
+  ];
+
+  const tabs = [
+    {
+      key: "all" as const,
+      label: "Semua Katalog",
+      count: vm.tabCounts.countCatalogTotal,
+    },
+    {
+      key: "published" as const,
+      label: "Published",
+      count: vm.tabCounts.countPublished,
+    },
+    {
+      key: "archived" as const,
+      label: "Archived",
+      count: vm.tabCounts.countArchived,
+    },
+    {
+      key: "discounted" as const,
+      label: "Diskon",
+      count: vm.tabCounts.countDiscounted,
     },
   ];
 
@@ -392,7 +178,7 @@ export default function KelolaProdukPage() {
             >
               <span>Draft Produk</span>
               <span className="ml-1 rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium tabular-nums text-foreground">
-                {countDraft}
+                {vm.tabCounts.countDraft}
               </span>
             </Link>
 
@@ -408,117 +194,50 @@ export default function KelolaProdukPage() {
       />
 
       <SectionCard contentClassName="space-y-4">
-        {/* Segmented Navigation Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex h-9 items-center rounded-lg bg-muted p-1 text-sm font-medium">
-            {[
-              { key: "all" as const, label: "Semua Katalog", count: countPublished + countArchived },
-              { key: "published" as const, label: "Published", count: countPublished },
-              { key: "archived" as const, label: "Archived", count: countArchived },
-              { key: "discounted" as const, label: "Diskon", count: countDiscounted },
-            ].map((tab) => {
-              const isActive = activeTab === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => {
-                    setActiveTab(tab.key);
-                    setCurrentPage(1);
-                  }}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-all ${
-                    isActive
-                      ? "bg-primary text-primary-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  <span
-                    className={`tabular-nums ${
-                      isActive ? "text-primary-foreground/80" : "text-muted-foreground"
-                    }`}
-                  >
-                    ({tab.count})
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <AdminSegmentedControl
+            mode="plain"
+            value={vm.activeTab}
+            onChange={vm.handleTabChange}
+            items={tabs.map((tab) => ({
+              value: tab.key,
+              label: tab.label,
+              count: tab.count,
+            }))}
+          />
         </div>
 
-        {/* Search & Filter Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <DebouncedSearchInput
-              key={searchResetKey}
-              initialValue={searchQuery}
-              placeholder="Cari judul, penulis, atau ISBN..."
-              onDebouncedChange={(val) => {
-                setSearchQuery(val);
-                setCurrentPage(1);
-              }}
-              containerClassName="w-72 lg:w-80"
-            />
-
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setIsFilterModalOpen(true)}
-              className="border-dashed"
-            >
-              <Filter className="size-4" aria-hidden="true" />
-              <span>Filter</span>
-              {activeFilterCount > 0 && (
-                <span className="ml-1 rounded-md bg-muted px-1.5 py-0.5 text-xs font-semibold tabular-nums text-foreground">
-                  {activeFilterCount}
-                </span>
-              )}
-            </Button>
-
-            {hasActiveFilter && (
-              <Button
-                type="button"
-                variant="ghost"
-                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                onClick={() => {
-                  setSearchQuery("");
-                  setSearchResetKey((k) => k + 1);
-                  setAppliedCategories([]);
-                  setAppliedMinPrice(null);
-                  setAppliedMaxPrice(null);
-                  setCurrentPage(1);
-                }}
-              >
-                <RotateCcw className="size-4" aria-hidden="true" />
-                <span>Reset</span>
-              </Button>
-            )}
-          </div>
-        </div>
+        <AdminTableToolbar
+          searchProps={{
+            resetKey: vm.searchResetKey,
+            initialValue: vm.searchQuery,
+            placeholder: "Cari judul, penulis, atau ISBN...",
+            onDebouncedChange: vm.handleSearchChange,
+          }}
+          filterButton={{
+            onClick: () => vm.setIsFilterModalOpen(true),
+            activeCount: vm.activeFilterCount,
+          }}
+          showReset={vm.hasActiveFilter}
+          onReset={vm.resetAllFilters}
+        />
 
         <AdminSelectionBar
-          selectedCount={validSelectedBookIds.length}
+          selectedCount={vm.validSelectedBookIds.length}
           itemLabel="produk"
-          onClear={() => setSelectedBookIds([])}
+          onClear={vm.clearSelection}
         >
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => {
-              setBulkDiscountPercent("10");
-              setIsBulkDiscountOpen(true);
-            }}
-          >
+          <Button type="button" size="sm" onClick={vm.openBulkDiscountModal}>
             <Percent className="size-3.5" aria-hidden="true" />
             <span>Tetapkan Diskon</span>
           </Button>
-          {hasSelectedDiscount && (
+          {vm.hasSelectedDiscount && (
             <Button
               type="button"
               variant="destructive"
               size="sm"
-              disabled={isSubmittingBulkDiscount}
-              onClick={() => void handleRemoveBulkDiscount()}
+              disabled={vm.isSubmittingBulkDiscount}
+              onClick={() => void vm.handleRemoveBulkDiscount()}
             >
               <Trash2 className="size-3.5" aria-hidden="true" />
               <span>Hapus Diskon</span>
@@ -528,75 +247,69 @@ export default function KelolaProdukPage() {
 
         <AdminDataTable
           columns={columns}
-          data={paginatedBooks}
+          data={vm.paginatedBooks}
           rowKey={(book) => book.id}
-          sortField={sortField}
-          sortDirection={sortDirection}
-          onSort={handleSort}
+          sortField={vm.sortField}
+          sortDirection={vm.sortDirection}
+          onSort={vm.handleSort}
           emptyMessage="Tidak ada produk yang ditemukan."
           className="[&_th]:px-2 [&_td]:px-2"
         />
 
         <AdminPagination
-          showingCount={paginatedBooks.length}
-          totalCount={displayBooks.length}
+          showingCount={vm.paginatedBooks.length}
+          totalCount={vm.totalBooksCount}
           itemLabel="produk"
-          currentPage={safePage}
-          totalPages={totalPages}
-          pageSize={pageSize}
-          onPageChange={setCurrentPage}
-          onPageSizeChange={(next) => {
-            setPageSize(next);
-            setCurrentPage(1);
-          }}
+          currentPage={vm.currentPage}
+          totalPages={vm.totalPages}
+          pageSize={vm.pageSize}
+          onPageChange={vm.setCurrentPage}
+          onPageSizeChange={vm.handlePageSizeChange}
         />
       </SectionCard>
 
-      {/* Modal Tetapkan Diskon Massal */}
-      <Dialog open={isBulkDiscountOpen} onOpenChange={setIsBulkDiscountOpen}>
+      <Dialog
+        open={vm.isBulkDiscountOpen}
+        onOpenChange={vm.setIsBulkDiscountOpen}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Tetapkan Diskon Produk</DialogTitle>
             <DialogDescription>
-              Diskon persentase akan diterapkan ke {validSelectedBookIds.length} produk terpilih berdasarkan harga normal masing-masing.
+              Diskon persentase akan diterapkan ke {vm.validSelectedBookIds.length}{" "}
+              produk terpilih berdasarkan harga normal masing-masing.
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleApplyBulkDiscount} className="space-y-4 pt-1">
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground">
-                Persentase Diskon (%) <span className="text-destructive">*</span>
-              </label>
-              <div className="relative">
-                <Input
-                  type="number"
-                  min={1}
-                  max={99}
-                  placeholder="Contoh: 15"
-                  value={bulkDiscountPercent}
-                  onChange={(e) => setBulkDiscountPercent(e.target.value)}
-                  className="pr-8 tabular-nums"
-                  required
-                />
-                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted-foreground">
-                  %
-                </span>
-              </div>
-              <p className="text-xs font-normal text-muted-foreground">
-                Masukkan angka 1 sampai 99. Harga jual setelah diskon akan dihitung otomatis.
-              </p>
-            </div>
+          <form onSubmit={vm.handleApplyBulkDiscount} className="space-y-4 pt-1">
+            <AdminFormField
+              label="Persentase Diskon (%)"
+              required
+              helper="Masukkan angka 1 sampai 99. Harga jual setelah diskon akan dihitung otomatis."
+            >
+              <AffixInput
+                suffix="%"
+                dynamicAffixColor={false}
+                type="number"
+                min={1}
+                max={99}
+                placeholder="Contoh: 15"
+                value={vm.bulkDiscountPercent}
+                onChange={(e) => vm.setBulkDiscountPercent(e.target.value)}
+                required
+              />
+            </AdminFormField>
 
             <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setIsBulkDiscountOpen(false)}
+                onClick={() => vm.setIsBulkDiscountOpen(false)}
               >
                 Batal
               </Button>
-              <Button type="submit" disabled={isSubmittingBulkDiscount}>
-                {isSubmittingBulkDiscount ? "Menyimpan..." : "Terapkan Diskon"}
+              <Button type="submit" disabled={vm.isSubmittingBulkDiscount}>
+                {vm.isSubmittingBulkDiscount ? "Menyimpan..." : "Terapkan Diskon"}
               </Button>
             </DialogFooter>
           </form>
@@ -604,26 +317,18 @@ export default function KelolaProdukPage() {
       </Dialog>
 
       <ProductFilterDialog
-        open={isFilterModalOpen}
-        onOpenChange={setIsFilterModalOpen}
-        categories={categories}
-        maxPriceCeiling={maxPriceCeiling}
-        appliedCategories={appliedCategories}
-        appliedMinPrice={appliedMinPrice}
-        appliedMaxPrice={appliedMaxPrice}
-        onApply={({ categories: cats, minPrice, maxPrice }) => {
-          setAppliedCategories(cats);
-          setAppliedMinPrice(minPrice);
-          setAppliedMaxPrice(maxPrice);
-          setCurrentPage(1);
+        open={vm.isFilterModalOpen}
+        onOpenChange={vm.setIsFilterModalOpen}
+        categories={vm.categories}
+        maxPriceCeiling={vm.maxPriceCeiling}
+        appliedCategories={vm.appliedCategories}
+        appliedMinPrice={vm.appliedMinPrice}
+        appliedMaxPrice={vm.appliedMaxPrice}
+        onApply={(filters) => {
+          vm.applyPriceAndCategoryFilter(filters);
           toast.success("Filter produk berhasil diterapkan.");
         }}
-        onReset={() => {
-          setAppliedCategories([]);
-          setAppliedMinPrice(null);
-          setAppliedMaxPrice(null);
-          setCurrentPage(1);
-        }}
+        onReset={vm.resetPriceAndCategoryFilter}
       />
     </div>
   );

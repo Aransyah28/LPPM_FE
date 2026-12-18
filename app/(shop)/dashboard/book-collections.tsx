@@ -1,8 +1,9 @@
+"use client";
+
 import { Tabs } from "@base-ui/react/tabs";
 import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
 
 import { BookCover } from "@/components/shared/book-cover";
 import { ProductCard } from "@/components/shop/catalog/product-card";
@@ -11,25 +12,21 @@ import { StoreState, stateSecondaryAction } from "@/components/shop/layout/store
 import theme from "@/components/shop/layout/store-theme.module.css";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BOOK_COLLECTION_TABS, useBookCollections } from "@/hooks/shop/use-book-collections";
+import { formatRupiah } from "@/lib/format";
 import type { BookCollections } from "@/lib/shop/catalog";
 import { getBookDiscount } from "@/lib/shop/discounts";
-import { formatRupiah } from "@/lib/format";
 import type { Book } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import styles from "./home.module.css";
 
-const tabs = [
-  { key: "bestsellers", label: "Terlaris", empty: "Belum ada buku terlaris", description: "Daftar ini akan muncul setelah ada penjualan buku." },
-  { key: "promotions", label: "Promo", empty: "Belum ada promo aktif", description: "Buku dengan diskon yang sedang berlaku akan muncul di sini." },
-  { key: "latest", label: "Terbaru", empty: "Belum ada terbitan baru", description: "Buku yang baru dipublikasikan akan muncul di sini." },
-] as const;
 const collectionGrid = "grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 lg:grid-cols-4 lg:gap-7";
 
 export function BookCollectionsLoading() {
   return (
     <StoreLoading label="Memuat koleksi buku">
       <div className="mb-8 flex justify-center gap-2.5 sm:mb-10 sm:gap-3">
-        {tabs.map(({ key }) => <Skeleton key={key} className="h-11 w-20 rounded-full sm:w-24" />)}
+        {BOOK_COLLECTION_TABS.map(({ key }) => <Skeleton key={key} className="h-11 w-20 rounded-full sm:w-24" />)}
       </div>
       <BookGridSkeleton count={8} className={collectionGrid} publication />
     </StoreLoading>
@@ -76,14 +73,20 @@ function BookList({ title, books, empty }: { title: string; books: Book[]; empty
 }
 
 export function BookCollectionsSection({ collections }: { collections: BookCollections }) {
-  const [activeTab, setActiveTab] = useState<keyof BookCollections>("latest");
-  const latestTab = useRef<HTMLElement>(null);
-  const hasLatest = collections.latest.length > 0;
-  const hasPromotions = collections.promotions.length > 0;
-  const hasBestsellers = collections.bestsellers.length > 0;
+  const {
+    activeTab,
+    latestTabRef,
+    hasLatest,
+    hasPromotions,
+    hasBestsellers,
+    isAllEmpty,
+    handleTabChange,
+    focusLatestTab,
+    openPromotionsTab,
+  } = useBookCollections(collections);
 
   // A completely empty catalog only needs one message, above the footer.
-  if (!hasLatest && !hasPromotions && !hasBestsellers) {
+  if (isAllEmpty) {
     return (
       <StoreState
         kind="empty"
@@ -95,21 +98,20 @@ export function BookCollectionsSection({ collections }: { collections: BookColle
 
   return (
     <>
-      <Tabs.Root
-        value={activeTab}
-        onValueChange={(value) => {
-          const tab = tabs.find(({ key }) => key === value);
-          if (tab) setActiveTab(tab.key);
-        }}
-      >
+      <Tabs.Root value={activeTab} onValueChange={handleTabChange}>
         <Tabs.List aria-label="Koleksi buku" className="mb-8 flex flex-wrap justify-center gap-2.5 sm:mb-10 sm:gap-3">
-          {tabs.map((tab) => (
-            <Tabs.Tab key={tab.key} value={tab.key} className={styles.collectionTab} ref={tab.key === "latest" ? latestTab : undefined}>
+          {BOOK_COLLECTION_TABS.map((tab) => (
+            <Tabs.Tab
+              key={tab.key}
+              value={tab.key}
+              className={styles.collectionTab}
+              ref={tab.key === "latest" ? latestTabRef : undefined}
+            >
               {tab.label}
             </Tabs.Tab>
           ))}
         </Tabs.List>
-        {tabs.map((tab) => (
+        {BOOK_COLLECTION_TABS.map((tab) => (
           <Tabs.Panel key={tab.key} value={tab.key} className="rounded-sm focus-visible:outline-2 focus-visible:outline-(--home-accent)">
             {collections[tab.key].length > 0 ? (
               <div className={collectionGrid}>
@@ -123,11 +125,7 @@ export function BookCollectionsSection({ collections }: { collections: BookColle
                   <Button
                     variant="outline"
                     className={stateSecondaryAction}
-                    onClick={() => {
-                      setActiveTab("latest");
-                      // Move focus before the action's inactive panel is removed.
-                      latestTab.current?.focus();
-                    }}
+                    onClick={focusLatestTab}
                   >
                     Lihat Buku Terbaru <ArrowRight aria-hidden="true" />
                   </Button>
@@ -150,12 +148,12 @@ export function BookCollectionsSection({ collections }: { collections: BookColle
           "mt-14 grid gap-9 border-t border-(--home-line) pt-12 sm:grid-cols-2 md:mt-20 lg:gap-8",
           hasPromotions && "lg:grid-cols-[1fr_1fr_1.05fr]",
         )}>
-          <BookList title="Promo Buku" books={collections.promotions} empty={tabs[1].empty} />
-          <BookList title="Buku Terlaris" books={collections.bestsellers} empty={tabs[0].empty} />
+          <BookList title="Promo Buku" books={collections.promotions} empty={BOOK_COLLECTION_TABS[1].empty} />
+          <BookList title="Buku Terlaris" books={collections.bestsellers} empty={BOOK_COLLECTION_TABS[0].empty} />
           {hasPromotions && (
             <Link
               href="#koleksi-buku"
-              onClick={() => setActiveTab("promotions")}
+              onClick={openPromotionsTab}
               className="mx-auto block w-full max-w-sm self-start focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--home-accent) sm:col-span-2 lg:col-span-1"
             >
               <Image

@@ -3,8 +3,7 @@
 import { Tabs } from "@base-ui/react/tabs";
 import { ArrowRight, FileText, RotateCw, Share, ShoppingCart } from "lucide-react";
 import Link from "next/link";
-import { notFound, useParams, useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { notFound, useParams } from "next/navigation";
 
 import { BackNavLink } from "@/components/shared/back-nav-link";
 import { ProductCard } from "@/components/shop/catalog/product-card";
@@ -13,14 +12,9 @@ import { BookGridSkeleton, StoreLoading } from "@/components/shop/layout/store-l
 import { StoreState, StoreStatePage, statePrimaryAction, stateSecondaryLink } from "@/components/shop/layout/store-state";
 import theme from "@/components/shop/layout/store-theme.module.css";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { useCatalogRequest } from "@/hooks/use-catalog-request";
-import { getAuthToken } from "@/lib/api";
-import { fetchPublishedBook, fetchPublishedBooks, getBookPreview } from "@/lib/shop/catalog";
-import { getBookDiscount } from "@/lib/shop/discounts";
-import { formatAuthors, formatDimensionValue, formatRupiah } from "@/lib/format";
+import { useProductDetail } from "@/hooks/shop/use-product-detail";
+import { formatAuthors, formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useAuthStore } from "@/stores/auth-store";
-import { useCartStore } from "@/stores/cart-store";
 import BookDetailsLoading from "./loading";
 import { ProductGallery } from "./product-gallery";
 import styles from "./product-detail.module.css";
@@ -34,17 +28,27 @@ export default function BookDetailsPage() {
 }
 
 function BookDetails({ identifier }: { identifier: string }) {
-  const router = useRouter();
-  const { response, retry } = useCatalogRequest(identifier, fetchPublishedBook, { refreshOnFocus: true });
-  const { response: recommendationResponse, retry: retryRecommendations } = useCatalogRequest(7, fetchPublishedBooks);
-  const currentUserId = useAuthStore((state) => state.currentUserId);
-  const addItem = useCartStore((state) => state.addItem);
+  const {
+    response,
+    retry,
+    recommendationResponse,
+    retryRecommendations,
+    book,
+    discount,
+    preview,
+    bookImages,
+    hasSynopsis,
+    details,
+    recommendedBooks,
+    onAddToCart,
+    onShare,
+  } = useProductDetail(identifier);
 
   if (!response) {
     return <BookDetailsLoading />;
   }
   if (response.status === 404) notFound();
-  if (!response.ok || !response.data) {
+  if (!response.ok || !book) {
     return (
       <StoreStatePage
         kind="error"
@@ -57,53 +61,6 @@ function BookDetails({ identifier }: { identifier: string }) {
         <Link href="/catalog" className={stateSecondaryLink}>Lihat Katalog</Link>
       </StoreStatePage>
     );
-  }
-
-  const book = response.data;
-  const discount = getBookDiscount(book);
-  const preview = getBookPreview(book);
-  const bookImages = book.gambarProduk?.length ? book.gambarProduk : [book.coverUrl].filter(Boolean);
-  const hasSynopsis = Boolean(book.deskripsi?.trim());
-  const recommendations = recommendationResponse?.data?.filter((item) => item.id !== book.id) ?? [];
-  const featuredDiscount = recommendations.find((item) => getBookDiscount(item));
-  const recommendedBooks = featuredDiscount
-    ? [featuredDiscount, ...recommendations.filter((item) => item.id !== featuredDiscount.id)].slice(0, 6)
-    : recommendations.slice(0, 6);
-
-  const details = [
-    { label: "ISBN", value: book.isbn },
-    { label: "Tahun Terbit", value: book.tahunTerbit },
-    { label: "Berat (kg)", value: formatDimensionValue(book.berat) },
-    { label: "Panjang (cm)", value: formatDimensionValue(book.panjang) },
-    { label: "Lebar (cm)", value: formatDimensionValue(book.lebar) },
-    { label: "Tinggi (cm)", value: formatDimensionValue(book.tinggi) },
-    { label: "Kata Kunci", value: book.kataKunci?.join(", ") },
-  ].filter(({ value }) => value);
-
-  async function onAddToCart() {
-    if (!currentUserId || !getAuthToken()) {
-      toast.info("Silakan masuk terlebih dahulu untuk menambahkan buku ke keranjang.");
-      router.push("/login");
-      return;
-    }
-    const result = await addItem(book);
-    if (result.ok) toast.success(result.message);
-    else toast.error(result.message);
-  }
-
-  async function onShare() {
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: book.judul, url: window.location.href });
-      } else {
-        await navigator.clipboard.writeText(window.location.href);
-        toast.success("Tautan disalin.");
-      }
-    } catch (error) {
-      if (!(error instanceof Error && error.name === "AbortError")) {
-        toast.error("Tautan gagal dibagikan.");
-      }
-    }
   }
 
   return (
@@ -158,7 +115,6 @@ function BookDetails({ identifier }: { identifier: string }) {
         </section>
 
         {(hasSynopsis || details.length > 0) && (
-          // Reset the tab only if a live refresh adds or removes an entire panel.
           <Tabs.Root
             key={`${hasSynopsis}-${details.length > 0}`}
             defaultValue={hasSynopsis ? "sinopsis" : "detail"}

@@ -27,6 +27,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     >
       {children}
       <Toaster
+        // Keep concurrent toasts expanded so every visible message has its own row.
+        expand
         position="top-right"
         richColors={isAdminThemeRoute}
         className={isAdminThemeRoute ? undefined : cn(storeTheme.storeTheme, storeToast.toaster)}

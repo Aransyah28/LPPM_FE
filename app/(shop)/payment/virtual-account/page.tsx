@@ -1,13 +1,10 @@
 "use client";
 
 import { Copy, WalletCards } from "lucide-react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
-import { toast } from "sonner";
 
-import { CheckoutShell, CheckoutSummaryPanel, type CheckoutSummaryItem } from "@/components/shop/checkout/checkout-shell";
+import { CheckoutShell, CheckoutSummaryPanel } from "@/components/shop/checkout/checkout-shell";
 import styles from "@/components/shop/checkout/checkout.module.css";
+import { PaymentEmptyView, PaymentLoadingView } from "@/components/shop/checkout/payment-status-screen";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,79 +17,32 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { useCatalogRequest } from "@/hooks/use-catalog-request";
-import { fetchOrder } from "@/lib/shop/orders";
+import { useVaPaymentPage } from "@/hooks/shop/use-payment-pages";
 import { formatDate, formatRupiah, paymentMethodLabel } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import { useOrderStore } from "@/stores/order-store";
 
 export default function VaPage() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const markOrderPaid = useOrderStore((state) => state.markOrderPaid);
-  const clearCheckout = useOrderStore((state) => state.clearCheckout);
-  const [isConfirming, setIsConfirming] = useState(false);
+  const {
+    isLoading,
+    order,
+    isWaitingPayment,
+    summary,
+    isConfirming,
+    copyVa,
+    confirmPaid,
+  } = useVaPaymentPage();
 
-  const orderId = searchParams.get("orderId") ?? "";
-  const { response } = useCatalogRequest(orderId, fetchOrder);
-  const order = response?.ok ? response.data : undefined;
-
-  const copyVa = async () => {
-    if (!order?.vaNumber) return;
-    await navigator.clipboard.writeText(order.vaNumber);
-    toast.success("Nomor VA berhasil disalin.");
-  };
-
-  const onPaid = async () => {
-    if (!order || isConfirming) return;
-    setIsConfirming(true);
-    const result = await markOrderPaid(order.id);
-    if (!result.ok) {
-      setIsConfirming(false);
-      toast.error(result.message ?? "Pembayaran belum bisa dikonfirmasi.");
-      return;
-    }
-    clearCheckout();
-    router.push(`/payment/success?orderId=${encodeURIComponent(order.id)}`);
-  };
-
-  if (!response && orderId) {
-    return (
-      <div className={cn(styles.shell, "grid min-h-[55vh] place-items-center px-5 py-12 -mt-6")}>
-        <p className="text-sm text-(--home-muted)">Memuat instruksi pembayaran...</p>
-      </div>
-    );
+  if (isLoading) {
+    return <PaymentLoadingView message="Memuat instruksi pembayaran..." />;
   }
 
-  if (!order || !["pending_payment", "menunggu_pembayaran"].includes(order.status)) {
+  if (!order || !isWaitingPayment || !summary) {
     return (
-      <div className={cn(styles.shell, "grid min-h-[55vh] place-items-center px-5 py-12 -mt-6")}>
-        <div className={cn(styles.thankCard, "w-full max-w-md p-8 text-center")}>
-          <h1 className="text-lg font-semibold text-(--home-ink)">Nomor VA Tidak Tersedia</h1>
-          <p className="mt-2 text-sm text-(--home-muted)">
-            Pesanan tidak ditemukan atau sudah diselesaikan pembayarannya.
-          </p>
-          <div className="mt-6">
-            <Link href="/catalog" className={styles.primaryCta}>
-              Kembali ke Etalase
-            </Link>
-          </div>
-        </div>
-      </div>
+      <PaymentEmptyView
+        title="Nomor VA Tidak Tersedia"
+        description="Pesanan tidak ditemukan atau sudah diselesaikan pembayarannya."
+      />
     );
   }
-
-  const summaryItems: CheckoutSummaryItem[] = order.items.map((item, index) => ({
-    id: item.bookId || String(index),
-    title: item.judul ?? "Buku LPPM",
-    subtitle: item.penulis,
-    coverUrl: item.coverUrl,
-    qty: item.qty,
-    lineTotal: item.hargaSnapshot * item.qty,
-  }));
-
-  const shippingFee = order.shippingFee ?? 0;
-  const adminFee = order.adminFee ?? order.biayaLayanan ?? 0;
 
   const instructionsCard = (
     <div className={styles.thankCard}>
@@ -112,11 +62,11 @@ export default function VaPage() {
 
   const summaryPanel = (
     <CheckoutSummaryPanel
-      items={summaryItems}
+      items={summary.summaryItems}
       rows={[
         { label: "Subtotal", value: formatRupiah(order.subtotal) },
-        ...(shippingFee > 0 ? [{ label: "Pengiriman", value: formatRupiah(shippingFee) }] : []),
-        { label: "Biaya Admin & Layanan", value: formatRupiah(adminFee) },
+        ...(summary.shippingFee > 0 ? [{ label: "Pengiriman", value: formatRupiah(summary.shippingFee) }] : []),
+        { label: "Biaya Admin & Layanan", value: formatRupiah(summary.adminFee) },
       ]}
       totalLabel="Total Bayar"
       totalValue={formatRupiah(order.total)}
@@ -191,7 +141,7 @@ export default function VaPage() {
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Batal</AlertDialogCancel>
-              <AlertDialogAction onClick={() => void onPaid()}>Ya, Sudah Bayar</AlertDialogAction>
+              <AlertDialogAction onClick={() => void confirmPaid()}>Ya, Sudah Bayar</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>

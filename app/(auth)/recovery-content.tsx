@@ -3,14 +3,16 @@ import type { ReactNode } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { AuthPageHeader } from "./auth-form-primitives";
 import { authSubmitStyle } from "./auth-form-styles";
 
 export function RecoveryHeading({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="space-y-2 text-center">
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
-      <p className="break-words text-sm leading-relaxed text-(--home-muted)">{children}</p>
-    </div>
+    <AuthPageHeader
+      title={title}
+      subtitle={children}
+      subtitleClassName="break-words leading-relaxed"
+    />
   );
 }
 

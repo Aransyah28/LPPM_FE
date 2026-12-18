@@ -6,7 +6,7 @@ Dokumentasi arsitektur, tech stack, fitur/menu, dan panduan perawatan frontend *
 
 | Dokumen | Fokus Bahasan |
 | --- | --- |
-| [docs/01-arsitektur-dan-tema.md](docs/01-arsitektur-dan-tema.md) | Tech stack & dependensi lengkap, alur request, Dual Theme (`storeTheme` vs `admin-theme`), dan peta folder |
+| [docs/01-arsitektur-dan-tema.md](docs/01-arsitektur-dan-tema.md) | Tech stack & dependensi lengkap, alur request, pemisahan render/hooks/logic, Dual Theme (`storeTheme` vs `admin-theme`), dan peta folder |
 | [docs/02-halaman-publik.md](docs/02-halaman-publik.md) | Arsitektur fitur & menu role publik (`/dashboard`, `/catalog`, `/cart`, `/checkout`, `/payment/*`, `/orders`, `/profile`, `(auth)`) + Zustand stores |
 | [docs/03-halaman-admin.md](docs/03-halaman-admin.md) | Arsitektur fitur & menu admin (`/admin/*`) dan intake pengajuan terbuka (`/submissions`), cache, SSE, & komponen tabel/form |
 | [docs/04-panduan-maintenance.md](docs/04-panduan-maintenance.md) | Setup `.env.local`, perintah verifikasi wajib (`tsc`, `lint`, `build`), checklist perubahan, dan changelog |
@@ -16,6 +16,8 @@ Dokumentasi arsitektur, tech stack, fitur/menu, dan panduan perawatan frontend *
 - **Framework:** Next.js `16.2.4` (App Router, Turbopack), React `19.2.4`, TypeScript `5`
 - **UI & Styling:** Tailwind CSS `v4`, `shadcn ^4.5.0`, `@base-ui/react 1.4.1`, `@radix-ui/react-slot 1.2.4`, `class-variance-authority`, `clsx`, `tailwind-merge`, `tw-animate-css`, `next-themes 0.4.6`
 - **State, Form & Utilitas:** Zustand `5.0.12`, React Hook Form `7.73.1`, `@hookform/resolvers 5.2.2`, `zod 4.3.6`, `use-debounce 10.1.1`, `lucide-react 1.11.0`, `sonner 2.0.7`, `date-fns 4.4.0`, `react-day-picker 10.0.3`
+
+Toast publik dan admin tersusun vertikal di kanan atas saat beberapa notifikasi tampil bersamaan.
 
 ## Menjalankan & Memverifikasi Secara Cepat
 

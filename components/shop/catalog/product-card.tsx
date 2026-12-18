@@ -2,36 +2,19 @@
 
 import { ShoppingCart } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 
 import { BookCover } from "@/components/shared/book-cover";
 import { BookTypeIcon } from "@/components/shop/catalog/book-type-icon";
-import { getAuthToken } from "@/lib/api";
-import { getBookDiscount } from "@/lib/shop/discounts";
+import { useAddToCart } from "@/hooks/shop/use-add-to-cart";
 import { formatAuthors, formatRupiah } from "@/lib/format";
+import { getBookDiscount } from "@/lib/shop/discounts";
 import type { Book } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { useAuthStore } from "@/stores/auth-store";
-import { useCartStore } from "@/stores/cart-store";
 
 export function ProductCard({ book, className }: { book: Book; className?: string }) {
-  const router = useRouter();
-  const currentUserId = useAuthStore((state) => state.currentUserId);
-  const addItem = useCartStore((state) => state.addItem);
+  const addToCart = useAddToCart();
   const href = `/catalog/${encodeURIComponent(book.slug || book.id)}`;
   const discount = getBookDiscount(book);
-
-  const onAdd = async () => {
-    if (!currentUserId || !getAuthToken()) {
-      toast.info("Silakan masuk terlebih dahulu untuk menambahkan buku ke keranjang.");
-      router.push("/login");
-      return;
-    }
-    const result = await addItem(book);
-    // Keep only error notification based on current UX decision.
-    if (!result.ok) toast.error(result.message);
-  };
 
   return (
     <article className={cn("flex h-full flex-col overflow-hidden rounded-xl border border-border bg-background shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.05),0px_4px_6px_-4px_rgba(0,0,0,0.05)]", className)}>
@@ -74,7 +57,7 @@ export function ProductCard({ book, className }: { book: Book; className?: strin
           <button
             type="button"
             data-slot="product-add"
-            onClick={onAdd}
+            onClick={() => void addToCart(book)}
             className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
             aria-label={`Tambah ${book.judul} ke keranjang`}
           >

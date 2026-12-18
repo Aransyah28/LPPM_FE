@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   BookOpen,
@@ -13,181 +12,45 @@ import {
   TrendingUp,
 } from "lucide-react";
 
-import { AdminDataTable, type AdminTableColumn } from "@/components/admin/admin-data-table";
+import {
+  AdminDataTable,
+  type AdminTableColumn,
+} from "@/components/admin/admin-data-table";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import { AdminSegmentedControl } from "@/components/admin/admin-segmented-control";
 import {
   OrderVolumeTrendChart,
   SalesValueTrendChart,
 } from "@/components/admin/analytics-charts";
-import { BookCover } from "@/components/shared/book-cover";
 import { BookPriceCell } from "@/components/admin/book-price-cell";
 import { KpiStatCard } from "@/components/admin/kpi-stat-card";
 import { StatusBadge } from "@/components/admin/status-badge";
+import { BookCover } from "@/components/shared/book-cover";
 import { buttonVariants } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/section-card";
-import { useAdminReport } from "@/hooks/use-admin-report";
+import { useAdminDashboard } from "@/hooks/admin/use-admin-dashboard";
 import {
-  REPORT_REFERENCE_DATE,
-  buildReportAnalytics,
-  formatCurrency,
-  formatDateRangeLabel,
-  type PrototypeOrder,
-  type ReportCatalogProduct,
-} from "@/lib/admin/report-utils";
+  DASHBOARD_PERIOD_OPTIONS,
+  formatDashboardDate,
+  getDashboardOrderTotal,
+  getOrderFulfillmentLabel,
+  type DashboardProductRowItem,
+  type ProductPerformanceTab,
+} from "@/lib/admin/dashboard";
+import { formatCurrency, type PrototypeOrder } from "@/lib/admin/report-utils";
 
-export type DashboardPeriod = 7 | 30 | 90;
-type ProductPerformanceTab = "bestseller" | "latest";
+const QUICK_ACCESS_LINKS = [
+  { href: "/admin/products/new", label: "Tambah Produk", icon: Plus },
+  { href: "/admin/products", label: "Kelola Produk", icon: BookOpen },
+  { href: "/admin/categories", label: "Kelola Kategori", icon: FolderTree },
+  { href: "/admin/orders", label: "Kelola Pesanan", icon: ShoppingBag },
+  { href: "/admin/reports", label: "Laporan Penjualan", icon: TrendingUp },
+] as const;
 
-interface DashboardProductRowItem {
-  id: string | number;
-  product: ReportCatalogProduct;
-  statusLabel: "Dipublikasikan" | "Diarsipkan" | "Draft";
-  unitsSold: number;
-  totalSales: number;
-  updated: string;
-}
-
-function dashboardShiftDate(isoDate: string, offset: number) {
-  const [year, month, day] = isoDate.split("-").map(Number);
-  const date = new Date(year, month - 1, day);
-  date.setDate(date.getDate() + offset);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
-    date.getDate()
-  ).padStart(2, "0")}`;
-}
-
-function formatDashboardDate(value: string) {
-  if (!value) return "â€”";
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(`${value}T00:00:00`));
-}
-
-function getOrderTotal(order: PrototypeOrder): number {
-  return (
-    order.total ??
-    order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
-  );
-}
-
-function toProductStatusLabel(status: ReportCatalogProduct["status"]) {
-  if (status === "Published") return "Dipublikasikan" as const;
-  if (status === "Archived") return "Diarsipkan" as const;
-  return "Draft" as const;
-}
-
-export default function AdminDashboardPage() {
-  const { products, categories, orders } = useAdminReport();
-
-  const [period, setPeriod] = useState<DashboardPeriod>(30);
-  const [productTab, setProductTab] = useState<ProductPerformanceTab>("bestseller");
-  const [orderSortField, setOrderSortField] = useState<"id" | "buyer" | "date" | "total" | "payment">("date");
-  const [orderSortDir, setOrderSortDir] = useState<"asc" | "desc">("desc");
-  const startDate = dashboardShiftDate(REPORT_REFERENCE_DATE, -(period - 1));
-  const endDate = REPORT_REFERENCE_DATE;
-
-  const periodAnalytics = useMemo(
-    () => buildReportAnalytics(orders, products, categories, startDate, endDate),
-    [orders, products, categories, startDate, endDate]
-  );
-
-  const allTimeAnalytics = useMemo(
-    () =>
-      buildReportAnalytics(
-        orders,
-        products,
-        categories,
-        orders.reduce(
-          (first, o) =>
-            o.orderedAt.slice(0, 10) < first ? o.orderedAt.slice(0, 10) : first,
-          REPORT_REFERENCE_DATE
-        ),
-        REPORT_REFERENCE_DATE
-      ),
-    [orders, products, categories]
-  );
-
-  const publishedProducts = products.filter((p) => p.status === "Published");
-  const pendingPayments = orders.filter((o) => o.payment.status === "Belum dibayar");
-  const totalVerifiedSales = allTimeAnalytics.summary.totalSales;
-
-  const recentOrders = useMemo(() => {
-    const latest = [...orders]
-      .sort((a, b) => b.orderedAt.localeCompare(a.orderedAt))
-      .slice(0, 6);
-
-    return [...latest].sort((a, b) => {
-      let cmp = 0;
-      if (orderSortField === "id") {
-        cmp = (a.orderNumber || a.id).localeCompare(b.orderNumber || b.id, "id", {
-          numeric: true,
-        });
-      }
-      else if (orderSortField === "buyer") cmp = a.buyer.name.localeCompare(b.buyer.name, "id");
-      else if (orderSortField === "date") cmp = a.orderedAt.localeCompare(b.orderedAt);
-      else if (orderSortField === "total") cmp = getOrderTotal(a) - getOrderTotal(b);
-      else if (orderSortField === "payment") {
-        cmp = a.payment.status.localeCompare(b.payment.status, "id");
-      }
-      return orderSortDir === "asc" ? cmp : -cmp;
-    });
-  }, [orders, orderSortField, orderSortDir]);
-
-  const handleSortOrders = (key: string) => {
-    const field = key as "id" | "buyer" | "date" | "total" | "payment";
-    if (orderSortField === field) {
-      setOrderSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
-    } else {
-      setOrderSortField(field);
-      setOrderSortDir(field === "date" || field === "total" ? "desc" : "asc");
-    }
-  };
-
-  const bestSellingProductRows = useMemo<DashboardProductRowItem[]>(() => {
-    return allTimeAnalytics.productPerformance
-      .filter((item) => item.unitsSold > 0)
-      .slice(0, 5)
-      .flatMap((item) => {
-        const product = products.find((p) => p.id === item.productId);
-        if (!product) return [];
-        return [
-          {
-            id: product.id,
-            product,
-            statusLabel: toProductStatusLabel(product.status),
-            unitsSold: item.unitsSold,
-            totalSales: item.totalSales,
-            updated: product.updated || "",
-          },
-        ];
-      });
-  }, [allTimeAnalytics, products]);
-
-  const latestPublishedProductRows = useMemo<DashboardProductRowItem[]>(() => {
-    return [...publishedProducts]
-      .sort((a, b) => (b.updated || "").localeCompare(a.updated || ""))
-      .slice(0, 5)
-      .map((product) => {
-        const performance = allTimeAnalytics.productPerformance.find(
-          (item) => item.productId === product.id
-        );
-        return {
-          id: product.id,
-          product,
-          statusLabel: toProductStatusLabel(product.status),
-          unitsSold: performance?.unitsSold ?? 0,
-          totalSales: performance?.totalSales ?? 0,
-          updated: product.updated || "",
-        };
-      });
-  }, [publishedProducts, allTimeAnalytics]);
-
-  const activeProductRows =
-    productTab === "bestseller" ? bestSellingProductRows : latestPublishedProductRows;
-
-  const productPerformanceColumns: AdminTableColumn<DashboardProductRowItem>[] = [
+function buildProductPerformanceColumns(
+  productTab: ProductPerformanceTab,
+): AdminTableColumn<DashboardProductRowItem>[] {
+  return [
     {
       key: "product",
       header: "Produk",
@@ -211,7 +74,9 @@ export default function AdminDashboardPage() {
             >
               {product.title}
             </Link>
-            <p className="line-clamp-1 text-xs text-foreground">{product.author || "â€”"}</p>
+            <p className="line-clamp-1 text-xs text-foreground">
+              {product.author || "—"}
+            </p>
           </div>
         </div>
       ),
@@ -220,13 +85,15 @@ export default function AdminDashboardPage() {
       key: "category",
       header: "Kategori",
       cellClassName: "whitespace-nowrap text-foreground",
-      render: ({ product }) => product.category || "â€”",
+      render: ({ product }) => product.category || "—",
     },
     {
       key: "status",
       header: "Status",
       cellClassName: "whitespace-nowrap",
-      render: ({ statusLabel }) => <StatusBadge status={statusLabel} domain="product" />,
+      render: ({ statusLabel }) => (
+        <StatusBadge status={statusLabel} domain="product" />
+      ),
     },
     {
       key: "price",
@@ -262,87 +129,111 @@ export default function AdminDashboardPage() {
       render: ({ product }) => (
         <Link
           href={`/admin/products/${product.slug || product.id}/edit`}
-          className={buttonVariants({ variant: "outline", size: "sm", className: "font-normal" })}
+          className={buttonVariants({
+            variant: "outline",
+            size: "sm",
+            className: "font-normal",
+          })}
         >
           Ubah
         </Link>
       ),
     },
   ];
+}
 
-  const orderColumns: AdminTableColumn<PrototypeOrder>[] = [
-    {
-      key: "id",
-      header: "ID Pesanan",
-      sortKey: "id",
-      cellClassName: "whitespace-nowrap",
-      render: (order) => (
-        <Link
-          href={`/admin/orders/${order.orderNumber || order.id}`}
-          title={order.id}
-          className="font-mono text-xs font-normal text-foreground underline-offset-4 hover:underline"
-        >
-          {order.orderNumber || order.id}
-        </Link>
-      ),
-    },
-    {
-      key: "buyer",
-      header: "Nama Pembeli",
-      sortKey: "buyer",
-      cellClassName: "font-normal text-foreground",
-      render: (order) => order.buyer.name,
-    },
-    {
-      key: "date",
-      header: "Tanggal Pesanan",
-      sortKey: "date",
-      cellClassName: "whitespace-nowrap tabular-nums text-foreground",
-      render: (order) => formatDashboardDate(order.orderedAt.slice(0, 10)),
-    },
-    {
-      key: "total",
-      header: "Total Pembayaran",
-      sortKey: "total",
-      numeric: true,
-      cellClassName: "whitespace-nowrap font-normal text-foreground",
-      render: (order) => formatCurrency(getOrderTotal(order)),
-    },
-    {
-      key: "payment",
-      header: "Status Pembayaran",
-      sortKey: "payment",
-      cellClassName: "whitespace-nowrap",
-      render: (order) => <StatusBadge status={order.payment.status} domain="payment" />,
-    },
-    {
-      key: "fulfillment",
-      header: "Status Pemenuhan",
-      cellClassName: "whitespace-nowrap text-foreground",
-      render: (order) =>
-        order.status === "Selesai"
-          ? "Paket diterima pembeli"
-          : order.status === "Sedang Dikirim"
-            ? "Dalam perjalanan ke hub tujuan"
-            : order.status === "Menunggu Pengiriman"
-              ? "Menunggu penjemputan ekspedisi"
-              : "Belum diproses",
-    },
-    {
-      key: "aksi",
-      header: "Aksi",
-      align: "right",
-      cellClassName: "whitespace-nowrap",
-      render: (order) => (
-        <Link
-          href={`/admin/orders/${order.orderNumber || order.id}`}
-          className={buttonVariants({ variant: "outline", size: "sm", className: "font-normal" })}
-        >
-          Detail
-        </Link>
-      ),
-    },
-  ];
+const DASHBOARD_ORDER_COLUMNS: AdminTableColumn<PrototypeOrder>[] = [
+  {
+    key: "id",
+    header: "ID Pesanan",
+    sortKey: "id",
+    cellClassName: "whitespace-nowrap",
+    render: (order) => (
+      <Link
+        href={`/admin/orders/${order.orderNumber || order.id}`}
+        title={order.id}
+        className="font-mono text-xs font-normal text-foreground underline-offset-4 hover:underline"
+      >
+        {order.orderNumber || order.id}
+      </Link>
+    ),
+  },
+  {
+    key: "buyer",
+    header: "Nama Pembeli",
+    sortKey: "buyer",
+    cellClassName: "font-normal text-foreground",
+    render: (order) => order.buyer.name,
+  },
+  {
+    key: "date",
+    header: "Tanggal Pesanan",
+    sortKey: "date",
+    cellClassName: "whitespace-nowrap tabular-nums text-foreground",
+    render: (order) => formatDashboardDate(order.orderedAt.slice(0, 10)),
+  },
+  {
+    key: "total",
+    header: "Total Pembayaran",
+    sortKey: "total",
+    numeric: true,
+    cellClassName: "whitespace-nowrap font-normal text-foreground",
+    render: (order) => formatCurrency(getDashboardOrderTotal(order)),
+  },
+  {
+    key: "payment",
+    header: "Status Pembayaran",
+    sortKey: "payment",
+    cellClassName: "whitespace-nowrap",
+    render: (order) => (
+      <StatusBadge status={order.payment.status} domain="payment" />
+    ),
+  },
+  {
+    key: "fulfillment",
+    header: "Status Pemenuhan",
+    cellClassName: "whitespace-nowrap text-foreground",
+    render: (order) => getOrderFulfillmentLabel(order.status),
+  },
+  {
+    key: "aksi",
+    header: "Aksi",
+    align: "right",
+    cellClassName: "whitespace-nowrap",
+    render: (order) => (
+      <Link
+        href={`/admin/orders/${order.orderNumber || order.id}`}
+        className={buttonVariants({
+          variant: "outline",
+          size: "sm",
+          className: "font-normal",
+        })}
+      >
+        Detail
+      </Link>
+    ),
+  },
+];
+
+export default function AdminDashboardPage() {
+  const {
+    period,
+    setPeriod,
+    dateRangeLabel,
+    periodAnalytics,
+    productTab,
+    setProductTab,
+    orderSortField,
+    orderSortDir,
+    handleSortOrders,
+    recentOrders,
+    bestSellingProductRows,
+    latestPublishedProductRows,
+    activeProductRows,
+    kpis,
+  } = useAdminDashboard();
+
+  const productPerformanceColumns = buildProductPerformanceColumns(productTab);
 
   return (
     <div className="space-y-8">
@@ -356,7 +247,6 @@ export default function AdminDashboardPage() {
         }
       />
 
-      {/* Section 1: Ringkasan Operasional */}
       <section aria-label="Ringkasan operasional" className="space-y-4">
         <div>
           <h2 className="text-base font-semibold leading-6 text-foreground">
@@ -370,45 +260,42 @@ export default function AdminDashboardPage() {
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
           <KpiStatCard
             label="Total Produk"
-            value={products.length}
+            value={kpis.totalProducts}
             helper="Mencakup draft, publikasi, dan arsip"
             icon={BookOpen}
           />
           <KpiStatCard
             label="Produk Dipublikasikan"
-            value={publishedProducts.length}
-            helper={
-              products.length
-                ? `${Math.round((publishedProducts.length / products.length) * 100)}% dari total produk`
-                : "0%"
-            }
+            value={kpis.publishedProducts}
+            helper={kpis.publishedPercentLabel}
             icon={Package}
           />
           <KpiStatCard
             label="Total Pesanan Masuk"
-            value={orders.length}
+            value={kpis.totalOrders}
             helper="Seluruh pesanan toko"
             icon={ShoppingBag}
           />
           <KpiStatCard
             label="Total Penjualan"
-            value={formatCurrency(totalVerifiedSales)}
+            value={formatCurrency(kpis.totalVerifiedSales)}
             helper="Pembayaran terverifikasi"
             icon={TrendingUp}
           />
           <KpiStatCard
             label="Menunggu Pembayaran"
-            value={pendingPayments.length}
+            value={kpis.pendingPaymentsCount}
             helper="Belum ada konfirmasi pembayaran"
             icon={Clock}
           />
         </div>
       </section>
 
-      {/* Section 2: Performa Penjualan */}
       <section aria-label="Performa penjualan" className="space-y-4">
         <div>
-          <h2 className="text-base font-semibold leading-6 text-foreground">Performa Penjualan</h2>
+          <h2 className="text-base font-semibold leading-6 text-foreground">
+            Performa Penjualan
+          </h2>
           <p className="text-sm font-normal leading-5 text-muted-foreground">
             Pendapatan dihitung dari transaksi dengan pembayaran yang telah terverifikasi.
           </p>
@@ -421,31 +308,20 @@ export default function AdminDashboardPage() {
                 Periode analisis
               </span>
               <div className="mt-0.5 text-sm font-medium text-foreground">
-                {formatDateRangeLabel(startDate, endDate)}
+                {dateRangeLabel}
               </div>
             </div>
 
-            <div
-              className="inline-flex h-9 items-center rounded-lg bg-muted p-1 text-sm font-medium"
-              role="group"
-              aria-label="Pilih periode grafik"
-            >
-              {([7, 30, 90] as DashboardPeriod[]).map((val) => (
-                <button
-                  key={val}
-                  type="button"
-                  onClick={() => setPeriod(val)}
-                  className={`rounded-md px-3 py-1 text-xs font-medium transition-all ${
-                    period === val
-                      ? "bg-primary text-primary-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                  aria-pressed={period === val}
-                >
-                  {val} hari
-                </button>
-              ))}
-            </div>
+            <AdminSegmentedControl
+              mode="group"
+              ariaLabel="Pilih periode grafik"
+              value={period}
+              onChange={setPeriod}
+              items={DASHBOARD_PERIOD_OPTIONS.map((val) => ({
+                value: val,
+                label: `${val} hari`,
+              }))}
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -472,7 +348,9 @@ export default function AdminDashboardPage() {
             <div className="rounded-xl border border-border bg-card p-5">
               <div className="mb-3 flex items-start justify-between gap-4">
                 <div>
-                  <h3 className="text-base font-semibold text-foreground">Tren Pendapatan</h3>
+                  <h3 className="text-base font-semibold text-foreground">
+                    Tren Pendapatan
+                  </h3>
                   <p className="text-xs text-muted-foreground">
                     Nilai transaksi dengan pembayaran terverifikasi
                   </p>
@@ -491,7 +369,9 @@ export default function AdminDashboardPage() {
             <div className="rounded-xl border border-border bg-card p-5">
               <div className="mb-3 flex items-start justify-between gap-4">
                 <div>
-                  <h3 className="text-base font-semibold text-foreground">Jumlah Pesanan</h3>
+                  <h3 className="text-base font-semibold text-foreground">
+                    Jumlah Pesanan
+                  </h3>
                   <p className="text-xs text-muted-foreground">
                     Total pesanan masuk pada setiap periode
                   </p>
@@ -511,11 +391,12 @@ export default function AdminDashboardPage() {
         </SectionCard>
       </section>
 
-      {/* Section 4: Ringkasan Pesanan */}
       <section aria-label="Ringkasan pesanan" className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-base font-semibold leading-6 text-foreground">Ringkasan Pesanan</h2>
+            <h2 className="text-base font-semibold leading-6 text-foreground">
+              Ringkasan Pesanan
+            </h2>
             <p className="text-sm font-normal leading-5 text-muted-foreground">
               Pesanan terbaru dengan status pembayaran dan pemenuhan yang dipisahkan.
             </p>
@@ -533,7 +414,7 @@ export default function AdminDashboardPage() {
           description="Diurutkan berdasarkan waktu pesanan masuk."
         >
           <AdminDataTable
-            columns={orderColumns}
+            columns={DASHBOARD_ORDER_COLUMNS}
             data={recentOrders}
             rowKey={(order) => order.id}
             sortField={orderSortField}
@@ -545,11 +426,12 @@ export default function AdminDashboardPage() {
         </SectionCard>
       </section>
 
-      {/* Section 4: Performa Produk */}
       <section aria-label="Performa produk" className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-base font-semibold leading-6 text-foreground">Performa Produk</h2>
+            <h2 className="text-base font-semibold leading-6 text-foreground">
+              Performa Produk
+            </h2>
             <p className="text-sm font-normal leading-5 text-muted-foreground">
               Pantau produk terlaris dan produk terbaru yang tersedia di katalog.
             </p>
@@ -566,7 +448,9 @@ export default function AdminDashboardPage() {
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
             <div>
               <h3 className="text-base font-semibold text-foreground">
-                {productTab === "bestseller" ? "Produk Terlaris" : "Terbaru Dipublikasikan"}
+                {productTab === "bestseller"
+                  ? "Produk Terlaris"
+                  : "Terbaru Dipublikasikan"}
               </h3>
               <p className="text-sm font-normal text-muted-foreground">
                 {productTab === "bestseller"
@@ -575,39 +459,24 @@ export default function AdminDashboardPage() {
               </p>
             </div>
 
-            <div
-              className="inline-flex h-9 items-center rounded-lg bg-muted p-1 text-sm font-medium"
-              role="tablist"
-              aria-label="Pilih tampilan performa produk"
-            >
-              {(
+            <AdminSegmentedControl
+              mode="tablist"
+              ariaLabel="Pilih tampilan performa produk"
+              value={productTab}
+              onChange={setProductTab}
+              items={
                 [
                   {
-                    key: "bestseller",
+                    value: "bestseller",
                     label: `Terlaris (${bestSellingProductRows.length})`,
                   },
                   {
-                    key: "latest",
+                    value: "latest",
                     label: `Terbaru Dipublikasikan (${latestPublishedProductRows.length})`,
                   },
                 ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={productTab === tab.key}
-                  onClick={() => setProductTab(tab.key)}
-                  className={`rounded-md px-3 py-1 text-xs font-medium transition-all ${
-                    productTab === tab.key
-                      ? "bg-primary text-primary-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
+              }
+            />
           </div>
 
           <AdminDataTable
@@ -623,23 +492,18 @@ export default function AdminDashboardPage() {
         </SectionCard>
       </section>
 
-      {/* Section 6: Akses Cepat */}
       <section aria-label="Akses cepat" className="space-y-4">
         <div>
-          <h2 className="text-base font-semibold leading-6 text-foreground">Akses Cepat</h2>
+          <h2 className="text-base font-semibold leading-6 text-foreground">
+            Akses Cepat
+          </h2>
           <p className="text-sm font-normal leading-5 text-muted-foreground">
             Langsung menuju aktivitas administrasi.
           </p>
         </div>
 
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
-          {[
-            { href: "/admin/products/new", label: "Tambah Produk", icon: Plus },
-            { href: "/admin/products", label: "Kelola Produk", icon: BookOpen },
-            { href: "/admin/categories", label: "Kelola Kategori", icon: FolderTree },
-            { href: "/admin/orders", label: "Kelola Pesanan", icon: ShoppingBag },
-            { href: "/admin/reports", label: "Laporan Penjualan", icon: TrendingUp },
-          ].map((item) => {
+          {QUICK_ACCESS_LINKS.map((item) => {
             const Icon = item.icon;
             return (
               <Link
@@ -651,7 +515,9 @@ export default function AdminDashboardPage() {
                   <div className="flex size-8 items-center justify-center rounded-md bg-muted text-muted-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                     <Icon className="size-4" />
                   </div>
-                  <span className="text-sm font-medium text-foreground">{item.label}</span>
+                  <span className="text-sm font-medium text-foreground">
+                    {item.label}
+                  </span>
                 </div>
                 <ChevronRight className="size-4 text-muted-foreground transition-colors group-hover:text-foreground" />
               </Link>

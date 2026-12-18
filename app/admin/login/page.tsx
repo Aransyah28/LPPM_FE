@@ -1,6 +1,5 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import {
   BookOpen,
   CheckCircle2,
@@ -9,10 +8,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { z } from "zod";
 
 import { AdminGuestGuard } from "@/components/guards/admin-guest-guard";
 import { Button } from "@/components/ui/button";
@@ -26,14 +22,7 @@ import {
 } from "@/components/ui/form";
 import { InputWithIcon } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { loginAdmin } from "@/stores/admin-store";
-
-const adminLoginSchema = z.object({
-  email: z.string().email("Format email tidak valid."),
-  password: z.string().min(1, "Kata sandi wajib diisi."),
-});
-
-type AdminLoginInput = z.infer<typeof adminLoginSchema>;
+import { useAdminLoginForm } from "@/hooks/auth/use-auth-forms";
 
 const ADMIN_HIGHLIGHTS = [
   "Verifikasi pengajuan publish dan terbitkan naskah ke katalog.",
@@ -42,25 +31,7 @@ const ADMIN_HIGHLIGHTS = [
 ];
 
 export default function AdminLoginPage() {
-  const router = useRouter();
-
-  const form = useForm<AdminLoginInput>({
-    resolver: zodResolver(adminLoginSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-    },
-  });
-
-  const onSubmit = async (values: AdminLoginInput) => {
-    const result = await loginAdmin(values.email, values.password);
-    if (!result.ok) {
-      toast.error(result.message);
-      return;
-    }
-    toast.success("Login berhasil. Selamat datang di Panel Admin.");
-    router.push("/admin");
-  };
+  const { form, onSubmit } = useAdminLoginForm();
 
   return (
     <AdminGuestGuard>
@@ -127,7 +98,7 @@ export default function AdminLoginPage() {
               </div>
 
               <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <form onSubmit={onSubmit} className="space-y-4">
                   <FormField
                     control={form.control}
                     name="email"

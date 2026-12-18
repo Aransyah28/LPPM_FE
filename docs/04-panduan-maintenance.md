@@ -17,10 +17,24 @@
 - [ ] Pastikan tabel admin memakai `DEFAULT_ADMIN_PAGE_SIZE` (`15`) dan `AdminPagination` dengan `itemLabel` yang konsisten (`"Menampilkan n dari m <item>"`).
 - [ ] Untuk rute publik, pastikan kontainer halaman dibungkus `storeTheme` (`components/shop/layout/store-theme.module.css`) agar *hard refresh* bebas kilasan warna cyan/biru.
 - [ ] Hindari menduplikasi skema alamat atau komponen yang sudah tersedia di `lib/shop/address.ts` dan `components/shop/checkout/{address-form-fields,address-sheet}.tsx`.
+- [ ] Pisahkan pure logic, skema Zod, filter/sorter, & mapper ke `lib/`, state/effect/handlers ke `hooks/`, dan simpan JSX saja di `app/` & `components/` (deklasikan `useRef` elemen DOM di komponen JSX, bukan di-return oleh hook).
 - [ ] Jalankan `npx tsc --noEmit`, `npm run lint`, dan `npm run build`, lalu perbarui dokumen di `docs/` bila kontrak API, store, atau peta halaman berubah.
 
 ## Riwayat Perubahan Frontend (Changelog)
 
+- **2026-12-18 (Perbaikan Minor UI Tabel Admin, Select Etalase & Pencarian):**
+  - Merapikan pembatasan lebar kolom bagian dalam (`w-full max-w-[...] min-w-0` dan `truncate`) serta padding sel tabel `/admin/orders` dan `/admin/reports` (`Performa Produk` & `Daftar Pesanan pada Periode Laporan`) agar bebas *horizontal scroll* pada viewport `1280×800` saat sidebar terbuka.
+  - Menambahkan aturan `appearance: none` lintas engine (`-webkit-appearance: none`, `-moz-appearance: none`, `::-ms-expand`, `::picker-icon`, serta utilitas `appearance-none`) pada `<select>` `/catalog` agar hanya ikon `<ChevronDown>` kustom yang tampil.
+  - Menyamakan input `ProductSearchDialog` ke `type="text"` dengan `role="searchbox"` plus penyembunyian kontrol clear bawaan browser WebKit agar hanya satu tombol `X` (`Bersihkan kata kunci`) yang muncul.
+- **2026-12-18 (Ekstraksi Komponen UI Reusable Role Admin, Intake & Publik):**
+  - **Admin & `/submissions` (`components/admin/`):** Mengekstrak `DocumentPreviewDialog`, `AdminTableToolbar`, `AdminSegmentedControl`, `CollapsibleSectionCard`, `InlineStatusCallout`, `AffixInput`, `AdminFormField`, `KeywordTagInput`, `FileAssetRow` + `PdfPreviewDropzone`, dan `SubmissionInfoSections` (seluruhnya bebas import `admin-store` agar aman digunakan di `/submissions`).
+  - **Role Publik & Auth:** Mengekstrak `StorePageBanner` (`components/shop/layout/store-page-banner.tsx`), `PaymentLoadingView`/`PaymentEmptyView` (`components/shop/checkout/payment-status-screen.tsx`), `ProfileSectionHeader`/`ProfileFormActions` (`app/(shop)/profile/profile-section-primitives.tsx`), `AuthPageHeader`/`AuthRootError`/`AuthTextField`/`AuthPasswordField` (`app/(auth)/auth-form-primitives.tsx`), serta `.storeDialogShell` di `components/shop/layout/store-theme.module.css` tanpa mengubah tampilan maupun spesifisitas CSS.
+- **2026-12-18 (Pemisahan Layer Render UI vs Logic / Hooks / Domain Helpers):**
+  - Memisahkan seluruh logika bisnis, validasi Zod, filter/sort/paginasi, geometri grafik SVG (`lib/admin/charts.ts`), kalkulasi diskon, dan pemetaan payload ke modul TypeScript murni di `lib/` (`lib/auth.ts`, `lib/submissions.ts`, `lib/file.ts`, `lib/shop/{cart,checkout,orders,profile,search}.ts`, `lib/admin/{categories,charts,dashboard,orders,product-form,products,reports-page,selection,settings,submissions}.ts`).
+  - Memisahkan orkestrasi state, memoization, efek, toast, dan submit handler ke custom hooks per domain di `hooks/` (`hooks/auth/*`, `hooks/submissions/*`, `hooks/shop/*`, `hooks/admin/*`).
+  - Memecah komponen/bagian UI besar menjadi subkomponen berfokus render JSX (`SubmissionSuccessView`, `ReportPeriodPopover`, `ReportProductModal`, `DateRangeFilterDialog`, dan `components/admin/product-form/*`) serta menyeragamkan ownership DOM `useRef` agar lulus penuh `react-hooks/refs`.
+  - Memperbaiki beberapa karakter mojibake (`—`, `•`, `×`, `✕`) pada halaman Dashboard, Laporan, Pesanan, dan form produk admin.
+- **2026-12-18:** Menampilkan toast publik dan admin sebagai daftar vertikal saat beberapa notifikasi aktif bersamaan.
 - **2026-12-18 (Perapihan Struktur Role Publik, Pemecahan Komponen & Dokumentasi `docs/01..04`):**
   - Menghapus file, store, komponen, dan aset mati (`stores/submission-store.ts`, `lib/report-data.ts`, `components/shop/book-card.tsx`, `components/shop/order-summary-card.tsx`, `components/guards/auth-guard.tsx`, `components/ui/{avatar,separator}.tsx`, `app/(shop)/payment/page.tsx`, `public/books/*`, `public/images/universitas.webp`, 5 SVG sisa `create-next-app`, `CLAUDE.md`, `docs/superpowers/`, serta paket `cn` di `package.json`).
   - Melebur `stores/profile-store.ts` langsung ke `useAuthStore` di `app/(shop)/profile/page.tsx`.

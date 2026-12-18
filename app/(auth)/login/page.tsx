@@ -1,101 +1,40 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { PasswordInput } from "@/components/ui/password-input";
-import { useAuthStore } from "@/stores/auth-store";
-import { authFieldStyle, authSubmitStyle } from "../auth-form-styles";
-
-const loginSchema = z.object({
-  email: z.email("Format email tidak valid."),
-  password: z.string().min(6, "Kata sandi minimal 6 karakter."),
-});
-
-type LoginInput = z.infer<typeof loginSchema>;
+import { Form } from "@/components/ui/form";
+import { useLoginForm } from "@/hooks/auth/use-auth-forms";
+import { AuthPageHeader, AuthPasswordField, AuthTextField } from "../auth-form-primitives";
+import { authSubmitStyle } from "../auth-form-styles";
 
 export default function LoginPage() {
-  const router = useRouter();
-  const login = useAuthStore((state) => state.login);
-  const form = useForm<LoginInput>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-    },
-  });
-
-  const onSubmit = async (values: LoginInput) => {
-    const result = await login(values.email, values.password);
-    if (!result.ok) {
-      toast.error(result.message);
-      return;
-    }
-    router.push("/dashboard");
-  };
+  const { form, onSubmit } = useLoginForm();
 
   return (
     <div className="space-y-5">
-      <div className="space-y-2 text-center">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          Masuk ke LPPM Store
-        </h1>
-        <p className="text-sm text-(--home-muted)">
-          Gunakan email dan kata sandi akun Anda.
-        </p>
-      </div>
+      <AuthPageHeader
+        title="Masuk ke LPPM Store"
+        subtitle="Gunakan email dan kata sandi akun Anda."
+      />
       <Form {...form}>
-        <form noValidate className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
-          <FormField
+        <form noValidate className="space-y-4" onSubmit={onSubmit}>
+          <AuthTextField
             control={form.control}
             name="email"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Email</FormLabel>
-                <FormControl>
-                  <Input
-                    type="email"
-                    autoComplete="email"
-                    placeholder="nama@email.com"
-                  className={`h-12 ${authFieldStyle}`}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage className="min-h-0" />
-              </FormItem>
-            )}
+            label="Email"
+            type="email"
+            autoComplete="email"
+            placeholder="nama@email.com"
+            messageClassName="min-h-0"
           />
-          <FormField
+          <AuthPasswordField
             control={form.control}
             name="password"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Kata sandi</FormLabel>
-                <FormControl>
-                <PasswordInput
-                  autoComplete="current-password"
-                  placeholder="Masukkan kata sandi"
-                  className={`h-12 ${authFieldStyle}`}
-                  {...field}
-                />
-                </FormControl>
-                <FormMessage className="min-h-0" />
-              </FormItem>
-            )}
+            label="Kata sandi"
+            autoComplete="current-password"
+            placeholder="Masukkan kata sandi"
+            messageClassName="min-h-0"
           />
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <Button

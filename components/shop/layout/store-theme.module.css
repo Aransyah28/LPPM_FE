@@ -138,3 +138,32 @@
   background: var(--home-button);
   color: var(--home-button-text);
 }
+
+.storeDialogShell {
+  gap: 0;
+  overflow: hidden;
+  border-radius: 0;
+  border: 1px solid var(--home-line);
+  background: var(--home-paper);
+  color: var(--home-ink);
+  padding: 0;
+  box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.28);
+}
+
+.storeDialogShell [data-slot="dialog-close"] {
+  top: 0.875rem;
+  right: 1rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--home-line);
+  border-radius: 999px;
+  background: var(--home-paper);
+  color: var(--home-ink);
+  opacity: 1;
+}
+
+.storeDialogShell [data-slot="dialog-close"]:hover {
+  border-color: var(--home-accent);
+  background: var(--home-hero);
+  color: var(--home-accent);
+}

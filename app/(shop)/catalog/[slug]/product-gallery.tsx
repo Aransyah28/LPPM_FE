@@ -45,7 +45,7 @@ export function ProductGallery({ images, title }: { images: string[]; title: str
               </span>
             </DialogTrigger>
             <DialogContent
-              className={cn(theme.storeTheme, styles.lightboxDialog)}
+              className={cn(theme.storeTheme, theme.storeDialogShell, styles.lightboxDialog)}
               onKeyDown={(event) => {
                 if (event.key === "ArrowLeft") {
                   event.preventDefault();
