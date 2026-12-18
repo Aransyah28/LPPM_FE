@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
-import { StoreLoading } from "@/components/shop/store-loading";
+import { StoreLoading } from "@/components/shop/layout/store-loading";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { getAuthToken } from "@/lib/api";

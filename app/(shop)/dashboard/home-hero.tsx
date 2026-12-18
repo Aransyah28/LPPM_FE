@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 
-import { UI_IMAGE_ASSETS } from "@/lib/mock-content";
+import { UI_IMAGE_ASSETS } from "@/lib/brand-assets";
 import styles from "./home.module.css";
 
 const slides = UI_IMAGE_ASSETS.dashboard.heroSlides;

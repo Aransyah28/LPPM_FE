@@ -51,7 +51,7 @@ import {
   type OrderStatus,
   type ProductPerformanceRow,
   type ReportPeriodPreset,
-} from "@/lib/report-utils";
+} from "@/lib/admin/report-utils";
 
 type ReportOrderRecord = ReturnType<typeof buildReportAnalytics>["filteredRecords"][number];
 
@@ -333,7 +333,7 @@ export default function LaporanPage() {
               {row.title}
             </button>
             <p className="truncate text-xs tabular-nums text-foreground">
-              {row.author ? `${row.author} • ` : ""}ISBN {row.isbn}
+              {row.author ? `${row.author} â€¢ ` : ""}ISBN {row.isbn}
             </p>
           </div>
         </div>
@@ -718,7 +718,7 @@ export default function LaporanPage() {
                 Dari <span className="font-medium text-foreground">{analytics.summary.paidOrders}</span>{" "}
                 transaksi terbayar ({analytics.summary.totalUnitsSold} unit
                 {analytics.summary.totalSales !== analytics.summary.productSalesTotal
-                  ? ` • produk ${formatCurrency(analytics.summary.productSalesTotal)}`
+                  ? ` â€¢ produk ${formatCurrency(analytics.summary.productSalesTotal)}`
                   : ""}
                 )
               </>
@@ -728,7 +728,7 @@ export default function LaporanPage() {
           <KpiStatCard
             label="Total Pesanan"
             value={analytics.summary.totalOrders}
-            helper={`${analytics.summary.paidOrders} terbayar • ${analytics.summary.unpaidOrFailedOrders} menunggu/gagal bayar`}
+            helper={`${analytics.summary.paidOrders} terbayar â€¢ ${analytics.summary.unpaidOrFailedOrders} menunggu/gagal bayar`}
             icon={ShoppingCart}
           />
           <KpiStatCard
@@ -815,7 +815,7 @@ export default function LaporanPage() {
                 items={{
                   sales: "Nilai Penjualan",
                   units: "Unit Terjual",
-                  title: "Nama A–Z",
+                  title: "Nama Aâ€“Z",
                 }}
                 onValueChange={(val) => {
                   const nextSort = (val || "sales") as "sales" | "units" | "title";
@@ -829,7 +829,7 @@ export default function LaporanPage() {
                 <SelectContent>
                   <SelectItem value="sales">Nilai Penjualan</SelectItem>
                   <SelectItem value="units">Unit Terjual</SelectItem>
-                  <SelectItem value="title">Nama A–Z</SelectItem>
+                  <SelectItem value="title">Nama Aâ€“Z</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -1025,7 +1025,7 @@ export default function LaporanPage() {
                 className="rounded-md p-1 text-lg leading-none text-muted-foreground hover:bg-accent hover:text-foreground"
                 aria-label="Tutup detail produk"
               >
-                ✕
+                âœ•
               </button>
             </div>
 
@@ -1069,7 +1069,7 @@ export default function LaporanPage() {
                     <div>
                       Tahun:{" "}
                       <strong className="font-medium tabular-nums text-foreground">
-                        {selectedCatalogProduct?.publicationYear ?? "—"}
+                        {selectedCatalogProduct?.publicationYear ?? "â€”"}
                       </strong>
                     </div>
                   </div>
@@ -1116,7 +1116,7 @@ export default function LaporanPage() {
                               {rec.order.orderNumber || rec.order.id}
                             </strong>
                             <p className="text-xs text-muted-foreground">
-                              {rec.order.buyer.name} • {formatOrderDate(rec.basisTimestamp)} WIB
+                              {rec.order.buyer.name} â€¢ {formatOrderDate(rec.basisTimestamp)} WIB
                             </p>
                           </div>
                           <div className="flex items-center gap-3 text-right">

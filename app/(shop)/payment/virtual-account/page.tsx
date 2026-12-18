@@ -6,8 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { CheckoutShell, CheckoutSummaryPanel, type CheckoutSummaryItem } from "@/components/shop/checkout-shell";
-import styles from "@/components/shop/checkout.module.css";
+import { CheckoutShell, CheckoutSummaryPanel, type CheckoutSummaryItem } from "@/components/shop/checkout/checkout-shell";
+import styles from "@/components/shop/checkout/checkout.module.css";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { useCatalogRequest } from "@/hooks/use-catalog-request";
-import { fetchOrder } from "@/lib/orders";
+import { fetchOrder } from "@/lib/shop/orders";
 import { formatDate, formatRupiah, paymentMethodLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useOrderStore } from "@/stores/order-store";

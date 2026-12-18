@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { StoreStatePage, statePrimaryLink, stateSecondaryLink } from "@/components/shop/store-state";
+import { StoreStatePage, statePrimaryLink, stateSecondaryLink } from "@/components/shop/layout/store-state";
 
 export default function BookNotFound() {
   return (

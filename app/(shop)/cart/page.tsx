@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { BookCover } from "@/components/shared/book-cover";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCatalogRequest } from "@/hooks/use-catalog-request";
-import { fetchPublishedBooks } from "@/lib/catalog";
+import { fetchPublishedBooks } from "@/lib/shop/catalog";
 import { formatAuthors, formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
@@ -155,7 +155,7 @@ export default function CartPage() {
                     const href = book ? `/catalog/${encodeURIComponent(book.slug || book.id)}` : null;
                     const meta = book
                       ? book.kategori || formatAuthors(book.daftarPenulis, book.penulis)
-                      : !response ? "Memuat informasi buku…" : "Buku tidak tersedia untuk dibeli";
+                      : !response ? "Memuat informasi bukuâ€¦" : "Buku tidak tersedia untuk dibeli";
 
                     return (
                       <tr key={item.bookId} role="row">
@@ -236,7 +236,7 @@ export default function CartPage() {
                 <button type="button" onClick={loadMore} disabled={isLoadingMore} className={cn(styles.actionButton, styles.actionButtonMuted)}>
                   {isLoadingMore ? (
                     <span role="status" className="flex items-center gap-2">
-                      <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" /> Memuat buku…
+                      <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" /> Memuat bukuâ€¦
                     </span>
                   ) : (
                     `Tampilkan ${Math.min(CART_BATCH_SIZE, rows.length - visibleCount)} buku lagi`

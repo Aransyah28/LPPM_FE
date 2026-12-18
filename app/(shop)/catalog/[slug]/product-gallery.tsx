@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { BookCover } from "@/components/shared/book-cover";
-import theme from "@/components/shop/store-theme.module.css";
+import theme from "@/components/shop/layout/store-theme.module.css";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";

@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-import storeTheme from "@/components/shop/store-theme.module.css";
-import storeToast from "@/components/shop/store-toast.module.css";
+import storeTheme from "@/components/shop/layout/store-theme.module.css";
+import storeToast from "@/components/shop/layout/store-toast.module.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";

@@ -6,13 +6,13 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { BookCover } from "@/components/shared/book-cover";
-import { ShopAccountLoading } from "@/components/shop/shop-account-page";
-import { StoreState, statePrimaryAction, statePrimaryLink, stateSecondaryAction, stateSecondaryLink } from "@/components/shop/store-state";
+import { ShopAccountLoading } from "@/components/shop/layout/shop-account-page";
+import { StoreState, statePrimaryAction, statePrimaryLink, stateSecondaryAction, stateSecondaryLink } from "@/components/shop/layout/store-state";
 import { Button } from "@/components/ui/button";
 import { InputWithIcon } from "@/components/ui/input";
 import { useCatalogRequest } from "@/hooks/use-catalog-request";
 import { formatDate, formatRupiah, paymentMethodLabel } from "@/lib/format";
-import { fetchMyOrders } from "@/lib/orders";
+import { fetchMyOrders } from "@/lib/shop/orders";
 import type { CartItem, Order, OrderStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
@@ -122,7 +122,7 @@ function OrderCard({ order, highlighted }: { order: Order; highlighted: boolean 
         <div className="flex min-w-0 items-center gap-3">
           <OrderCover item={firstItem} />
           <div className="min-w-0">
-            <p className="break-words text-xs text-(--home-muted)">{order.orderNumber ?? order.id} · {formatDate(order.createdAt)}</p>
+            <p className="break-words text-xs text-(--home-muted)">{order.orderNumber ?? order.id} Â· {formatDate(order.createdAt)}</p>
             <p className="mt-1.5 font-semibold [overflow-wrap:anywhere]">{firstItem?.judul ?? "Pesanan buku"}</p>
             <p className="mt-1 text-sm text-(--home-muted)">{count} buku</p>
           </div>
@@ -147,7 +147,7 @@ function OrderCard({ order, highlighted }: { order: Order; highlighted: boolean 
                 {shipping.history.map((event, index) => (
                   <li key={event.time + index}>
                     <p>{event.label}</p>
-                    <p className="text-xs text-(--home-muted)">{formatDate(event.time)}{event.location && " · " + event.location}</p>
+                    <p className="text-xs text-(--home-muted)">{formatDate(event.time)}{event.location && " Â· " + event.location}</p>
                   </li>
                 ))}
               </ul>
@@ -169,7 +169,7 @@ function OrderCard({ order, highlighted }: { order: Order; highlighted: boolean 
                 <OrderCover item={item} />
                 <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                   <p className="font-medium">{item.judul ?? "Buku LPPM"}</p>
-                  <p className="text-(--home-muted)">{item.qty} × {formatRupiah(item.hargaSnapshot)}</p>
+                  <p className="text-(--home-muted)">{item.qty} Ã— {formatRupiah(item.hargaSnapshot)}</p>
                 </div>
               </li>
             ))}

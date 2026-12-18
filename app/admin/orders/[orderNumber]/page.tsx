@@ -16,7 +16,7 @@ import { StatusBadge } from "@/components/admin/status-badge";
 import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { SectionCard } from "@/components/ui/section-card";
 import { useAdminReport, toReportOrder } from "@/hooks/use-admin-report";
-import { formatCurrency, formatOrderDate } from "@/lib/report-utils";
+import { formatCurrency, formatOrderDate } from "@/lib/admin/report-utils";
 import { useAdminStore } from "@/stores/admin-store";
 
 export default function OrderDetailPage({
@@ -291,7 +291,7 @@ export default function OrderDetailPage({
                           {item.title}
                         </strong>
                         <span className="mt-0.5 text-xs tabular-nums text-muted-foreground">
-                          {formatCurrency(item.unitPrice)} × {item.quantity}
+                          {formatCurrency(item.unitPrice)} Ã— {item.quantity}
                         </span>
                       </div>
                     </div>
@@ -386,7 +386,7 @@ export default function OrderDetailPage({
                   <div>
                     <span className="text-xs font-medium text-muted-foreground">Metode Pembayaran</span>
                     <div className="mt-0.5 text-sm font-medium text-foreground">
-                      {order.payment.method || "—"}
+                      {order.payment.method || "â€”"}
                     </div>
                   </div>
                   <div>
@@ -452,7 +452,7 @@ export default function OrderDetailPage({
                   <div>
                     <span className="text-xs font-medium text-muted-foreground">Nomor Telepon</span>
                     <div className="mt-0.5 text-sm font-medium tabular-nums text-foreground">
-                      {order.buyer.phone || "—"}
+                      {order.buyer.phone || "â€”"}
                     </div>
                   </div>
                 </div>
@@ -465,7 +465,7 @@ export default function OrderDetailPage({
                 <div>
                   <span className="text-xs font-medium text-muted-foreground">Alamat Pengiriman</span>
                   <div className="mt-0.5 text-sm font-medium leading-6 text-foreground">
-                    {order.buyer.address || "—"}
+                    {order.buyer.address || "â€”"}
                   </div>
                 </div>
               </div>

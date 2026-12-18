@@ -3,12 +3,12 @@
 import { BookOpenText, FileText, LibraryBig, RotateCw } from "lucide-react";
 import Link from "next/link";
 
-import { ShopFooter } from "@/components/shop/shop-footer";
-import { StoreState, statePrimaryAction, stateSecondaryLink } from "@/components/shop/store-state";
-import theme from "@/components/shop/store-theme.module.css";
+import { ShopFooter } from "@/components/shop/layout/shop-footer";
+import { StoreState, statePrimaryAction, stateSecondaryLink } from "@/components/shop/layout/store-state";
+import theme from "@/components/shop/layout/store-theme.module.css";
 import { Button } from "@/components/ui/button";
 import { useCatalogRequest } from "@/hooks/use-catalog-request";
-import { fetchBookCollections } from "@/lib/catalog";
+import { fetchBookCollections } from "@/lib/shop/catalog";
 import { cn } from "@/lib/utils";
 import { BookCollectionsLoading, BookCollectionsSection } from "./book-collections";
 import { HomeHero } from "./home-hero";

@@ -3,25 +3,25 @@
 import { ChevronDown, ChevronLeft, ChevronRight, RotateCw, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { ProductCard } from "@/components/shop/product-card";
-import { ShopFooter } from "@/components/shop/shop-footer";
-import { BookGridSkeleton, StoreLoading } from "@/components/shop/store-loading";
-import { StoreState, statePrimaryAction, stateSecondaryAction } from "@/components/shop/store-state";
-import theme from "@/components/shop/store-theme.module.css";
+import { ProductCard } from "@/components/shop/catalog/product-card";
+import { ShopFooter } from "@/components/shop/layout/shop-footer";
+import { BookGridSkeleton, StoreLoading } from "@/components/shop/layout/store-loading";
+import { StoreState, statePrimaryAction, stateSecondaryAction } from "@/components/shop/layout/store-state";
+import theme from "@/components/shop/layout/store-theme.module.css";
 import { Button } from "@/components/ui/button";
 import { InputWithIcon } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCatalogRequest } from "@/hooks/use-catalog-request";
 import { useDebouncedSearch } from "@/hooks/use-debounced-search";
-import { fetchPublishedBooks } from "@/lib/catalog";
+import { fetchPublishedBooks } from "@/lib/shop/catalog";
 import { formatAuthors } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import styles from "./catalog.module.css";
 
 const sortOptions = [
   { value: "newest", label: "Terbaru" },
-  { value: "judul-asc", label: "Judul A–Z" },
-  { value: "judul-desc", label: "Judul Z–A" },
+  { value: "judul-asc", label: "Judul Aâ€“Z" },
+  { value: "judul-desc", label: "Judul Zâ€“A" },
   { value: "harga-asc", label: "Harga terendah" },
   { value: "harga-desc", label: "Harga tertinggi" },
 ] as const;
@@ -262,7 +262,7 @@ export default function EtalasePage() {
 
               <div className={styles.pagination}>
                 <p className={styles.paginationSummary}>
-                  Menampilkan <span className="font-semibold text-(--home-ink)">{startIndex + 1}–{startIndex + paginatedBooks.length}</span> dari{" "}
+                  Menampilkan <span className="font-semibold text-(--home-ink)">{startIndex + 1}â€“{startIndex + paginatedBooks.length}</span> dari{" "}
                   <span className="font-semibold text-(--home-ink)">{resultCount}</span> buku
                 </p>
 

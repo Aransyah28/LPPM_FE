@@ -3,10 +3,10 @@
 import { usePathname } from "next/navigation";
 
 import { GuestGuard } from "@/components/guards/guest-guard";
-import { ShopFooter } from "@/components/shop/shop-footer";
-import { ShopHeader } from "@/components/shop/shop-header";
-import { StoreLoading } from "@/components/shop/store-loading";
-import theme from "@/components/shop/store-theme.module.css";
+import { ShopFooter } from "@/components/shop/layout/shop-footer";
+import { ShopHeader } from "@/components/shop/layout/shop-header";
+import { StoreLoading } from "@/components/shop/layout/store-loading";
+import theme from "@/components/shop/layout/store-theme.module.css";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 

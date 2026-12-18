@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { StoreLoading } from "@/components/shop/store-loading";
+import { StoreLoading } from "@/components/shop/layout/store-loading";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SectionCard } from "@/components/ui/section-card";
@@ -30,7 +30,6 @@ import { apiRequest } from "@/lib/api";
 import { fileToBase64, inferUploadMimeType } from "@/lib/file";
 import { formatAuthors, formatRupiah } from "@/lib/format";
 import type { PublishSubmission } from "@/lib/types";
-import { adminToken } from "@/stores/admin-store";
 
 interface PublicCategory {
   id: string;
@@ -272,7 +271,7 @@ export default function SubmissionFormPage() {
             files: encodedFiles,
           }),
         },
-        adminToken(),
+        null,
       );
 
       if (!res.ok || !res.data) {
@@ -362,19 +361,19 @@ export default function SubmissionFormPage() {
                       Usulan Harga Pengajuan
                     </dt>
                     <dd className="text-sm font-medium leading-5 tabular-nums text-foreground">
-                      {submittedRecord.harga ? formatRupiah(submittedRecord.harga) : "—"}
+                      {submittedRecord.harga ? formatRupiah(submittedRecord.harga) : "â€”"}
                     </dd>
                   </div>
                   <div className="space-y-1">
                     <dt className="text-xs font-medium leading-4 text-foreground">ISBN</dt>
                     <dd className="text-sm font-medium leading-5 tabular-nums text-foreground">
-                      {submittedRecord.isbn || "—"}
+                      {submittedRecord.isbn || "â€”"}
                     </dd>
                   </div>
                   <div className="space-y-1">
                     <dt className="text-xs font-medium leading-4 text-foreground">Tahun Terbit</dt>
                     <dd className="text-sm font-medium leading-5 tabular-nums text-foreground">
-                      {submittedRecord.tahunTerbit || "—"}
+                      {submittedRecord.tahunTerbit || "â€”"}
                     </dd>
                   </div>
                 </dl>
@@ -390,7 +389,7 @@ export default function SubmissionFormPage() {
                     Deskripsi Karya
                   </span>
                   <p className="text-sm font-normal leading-6 text-foreground">
-                    {submittedRecord.deskripsi || "—"}
+                    {submittedRecord.deskripsi || "â€”"}
                   </p>
                 </div>
                 <div className="space-y-1 border-t border-border/70 pt-3">
@@ -422,7 +421,7 @@ export default function SubmissionFormPage() {
                                 {asset.nama}
                               </p>
                               <p className="text-xs font-normal text-muted-foreground">
-                                {asset.tipe} · {asset.ukuran}
+                                {asset.tipe} Â· {asset.ukuran}
                               </p>
                             </div>
                           </div>
@@ -440,7 +439,7 @@ export default function SubmissionFormPage() {
                       ))}
                     </div>
                   ) : (
-                    <p className="text-sm font-normal leading-5 text-muted-foreground">—</p>
+                    <p className="text-sm font-normal leading-5 text-muted-foreground">â€”</p>
                   )}
                 </div>
 
@@ -464,7 +463,7 @@ export default function SubmissionFormPage() {
                                 {asset.nama}
                               </p>
                               <p className="text-xs font-normal text-muted-foreground">
-                                {asset.tipe} · {asset.ukuran}
+                                {asset.tipe} Â· {asset.ukuran}
                               </p>
                             </div>
                           </div>

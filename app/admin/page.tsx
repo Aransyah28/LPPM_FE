@@ -33,7 +33,7 @@ import {
   formatDateRangeLabel,
   type PrototypeOrder,
   type ReportCatalogProduct,
-} from "@/lib/report-utils";
+} from "@/lib/admin/report-utils";
 
 export type DashboardPeriod = 7 | 30 | 90;
 type ProductPerformanceTab = "bestseller" | "latest";
@@ -57,7 +57,7 @@ function dashboardShiftDate(isoDate: string, offset: number) {
 }
 
 function formatDashboardDate(value: string) {
-  if (!value) return "—";
+  if (!value) return "â€”";
   return new Intl.DateTimeFormat("id-ID", {
     day: "2-digit",
     month: "short",
@@ -211,7 +211,7 @@ export default function AdminDashboardPage() {
             >
               {product.title}
             </Link>
-            <p className="line-clamp-1 text-xs text-foreground">{product.author || "—"}</p>
+            <p className="line-clamp-1 text-xs text-foreground">{product.author || "â€”"}</p>
           </div>
         </div>
       ),
@@ -220,7 +220,7 @@ export default function AdminDashboardPage() {
       key: "category",
       header: "Kategori",
       cellClassName: "whitespace-nowrap text-foreground",
-      render: ({ product }) => product.category || "—",
+      render: ({ product }) => product.category || "â€”",
     },
     {
       key: "status",

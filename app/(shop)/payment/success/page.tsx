@@ -4,11 +4,11 @@ import { Check, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
-import { CheckoutShell, CheckoutSummaryPanel, type CheckoutSummaryItem } from "@/components/shop/checkout-shell";
-import styles from "@/components/shop/checkout.module.css";
+import { CheckoutShell, CheckoutSummaryPanel, type CheckoutSummaryItem } from "@/components/shop/checkout/checkout-shell";
+import styles from "@/components/shop/checkout/checkout.module.css";
 import { Badge } from "@/components/ui/badge";
 import { useCatalogRequest } from "@/hooks/use-catalog-request";
-import { fetchOrder } from "@/lib/orders";
+import { fetchOrder } from "@/lib/shop/orders";
 import { formatDate, formatRupiah, paymentMethodLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -132,7 +132,7 @@ export default function PaymentSuccessPage() {
             <div>
               <h3 className="text-xs font-semibold text-(--home-muted)">Metode Pembayaran</h3>
               <p className="mt-1 font-medium text-(--home-ink)">
-                {paymentMethodLabel(order.paymentMethod)} —{" "}
+                {paymentMethodLabel(order.paymentMethod)} â€”{" "}
                 <span className="tabular-nums">{formatRupiah(order.total)}</span>
               </p>
               {order.vaNumber ? (

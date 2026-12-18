@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { apiRequest, type ApiResponse } from "@/lib/api";
-import { CHECKOUT_PAYMENT_METHOD } from "@/lib/checkout";
+import { CHECKOUT_PAYMENT_METHOD } from "@/lib/shop/checkout";
 import type { Address, CartItem, Order } from "@/lib/types";
 
 type OrderState = {

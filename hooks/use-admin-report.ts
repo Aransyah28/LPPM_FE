@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { formatAuthors } from "@/lib/format";
 import { useAdminStore } from "@/stores/admin-store";
 import type { Order } from "@/lib/types";
-import type { PrototypeOrder, ReportCatalogProduct } from "@/lib/report-utils";
+import type { PrototypeOrder, ReportCatalogProduct } from "@/lib/admin/report-utils";
 
 const statuses = {
   pending_payment: "Menunggu Pembayaran", menunggu_pembayaran: "Menunggu Pembayaran",
@@ -24,7 +24,7 @@ export function toReportOrder(order: Order): PrototypeOrder {
     discountTotal: order.discountTotal ?? 0,
     total: order.total,
     status: statuses[order.status],
-    buyer: { name: order.customerName || order.address.namaPenerima, email: order.customerEmail || "—",
+    buyer: { name: order.customerName || order.address.namaPenerima, email: order.customerEmail || "â€”",
       phone: order.address.telepon, address: [order.address.alamatLengkap, order.address.kota, order.address.provinsi, order.address.kodePos].filter(Boolean).join(", ") },
     items: order.items.map(item => ({bookId:item.bookId, title:item.judul || "Buku", quantity:item.qty, unitPrice:item.hargaSnapshot, image:item.coverUrl || ""})),
     shipping: order.shipping,
@@ -41,7 +41,7 @@ export function useAdminReport() {
     orders: orders.map(toReportOrder),
     categories: categories.map(c => ({id:c.id, name:c.nama, description:c.deskripsi})),
     products: books.map((b): ReportCatalogProduct => ({id:b.id, slug:b.slug, title:b.judul, author: formatAuthors(b.daftarPenulis, b.penulis), category:b.kategori,
-      isbn:b.isbn || "—", publicationYear:Number(b.tahunTerbit), price:b.harga, discount:b.discount ?? null, updated:b.updatedAt?.slice(0,10),
+      isbn:b.isbn || "â€”", publicationYear:Number(b.tahunTerbit), price:b.harga, discount:b.discount ?? null, updated:b.updatedAt?.slice(0,10),
       cover:b.coverUrl, weight:b.berat, length:b.panjang, width:b.lebar, height:b.tinggi,
       status: b.status === "published" ? "Published" : b.status === "draft" ? "Draft" : "Archived"})),
   }), [books, categories, orders]);

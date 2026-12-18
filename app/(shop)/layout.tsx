@@ -1,6 +1,6 @@
 import { ShopRouteGuard } from "@/components/guards/shop-route-guard";
-import { ShopHeader } from "@/components/shop/shop-header";
-import theme from "@/components/shop/store-theme.module.css";
+import { ShopHeader } from "@/components/shop/layout/shop-header";
+import theme from "@/components/shop/layout/store-theme.module.css";
 import { cn } from "@/lib/utils";
 
 export default function ShopLayout({ children }: { children: React.ReactNode }) {

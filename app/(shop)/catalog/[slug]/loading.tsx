@@ -1,6 +1,6 @@
 import { BackNavLink } from "@/components/shared/back-nav-link";
-import { StoreLoading } from "@/components/shop/store-loading";
-import theme from "@/components/shop/store-theme.module.css";
+import { StoreLoading } from "@/components/shop/layout/store-loading";
+import theme from "@/components/shop/layout/store-theme.module.css";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 

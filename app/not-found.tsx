@@ -1,7 +1,7 @@
 import Link from "next/link";
 
-import { ShopHeader } from "@/components/shop/shop-header";
-import { StoreStatePage, statePrimaryLink, stateSecondaryLink } from "@/components/shop/store-state";
+import { ShopHeader } from "@/components/shop/layout/shop-header";
+import { StoreStatePage, statePrimaryLink, stateSecondaryLink } from "@/components/shop/layout/store-state";
 
 export default function NotFound() {
   return (

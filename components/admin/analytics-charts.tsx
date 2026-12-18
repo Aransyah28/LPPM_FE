@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react"
 
-import { formatCompactRupiah, formatCurrency, type TrendBucket } from "@/lib/report-utils"
+import { formatCompactRupiah, formatCurrency, type TrendBucket } from "@/lib/admin/report-utils"
 
 export function SalesValueTrendChart({
   buckets,
@@ -74,7 +74,7 @@ export function SalesValueTrendChart({
             <span className="mt-1 flex flex-wrap items-center gap-2 text-base font-semibold tabular-nums text-foreground">
               {formatCurrency(activePoint.bucket.salesValue)}
               <small className="text-xs font-normal text-muted-foreground">
-                • {activePoint.bucket.paidOrderCount} transaksi terbayar
+                â€¢ {activePoint.bucket.paidOrderCount} transaksi terbayar
               </small>
             </span>
           </>
@@ -237,7 +237,7 @@ export function OrderVolumeTrendChart({
             <span className="mt-1 flex flex-wrap items-center gap-2 text-base font-semibold tabular-nums text-foreground">
               {activeBucket.orderCount} pesanan
               <small className="text-xs font-normal text-muted-foreground">
-                • {activeBucket.paidOrderCount} pembayaran berhasil
+                â€¢ {activeBucket.paidOrderCount} pembayaran berhasil
               </small>
             </span>
           </>

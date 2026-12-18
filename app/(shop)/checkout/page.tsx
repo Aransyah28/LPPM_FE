@@ -7,71 +7,28 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { z } from "zod";
 
-import { CheckoutPaymentMethod, CheckoutShell, CheckoutSummaryPanel, type CheckoutSummaryItem } from "@/components/shop/checkout-shell";
-import styles from "@/components/shop/checkout.module.css";
-import theme from "@/components/shop/store-theme.module.css";
-import { Button } from "@/components/ui/button";
+import { AddressFormFields } from "@/components/shop/checkout/address-form-fields";
+import { AddressSheet } from "@/components/shop/checkout/address-sheet";
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  Sheet,
-  SheetContent,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { Textarea } from "@/components/ui/textarea";
+  CheckoutPaymentMethod,
+  CheckoutShell,
+  CheckoutSummaryPanel,
+  type CheckoutSummaryItem,
+} from "@/components/shop/checkout/checkout-shell";
+import styles from "@/components/shop/checkout/checkout.module.css";
+import { Form } from "@/components/ui/form";
 import { useCatalogRequest } from "@/hooks/use-catalog-request";
-import { hasShippingDetails } from "@/lib/address";
-import { fetchPublishedBooks } from "@/lib/catalog";
-import { CHECKOUT_COURIER } from "@/lib/checkout";
 import { formatAuthors, formatRupiah } from "@/lib/format";
+import { addressSchema, hasShippingDetails, type AddressInput } from "@/lib/shop/address";
+import { fetchPublishedBooks } from "@/lib/shop/catalog";
+import { ADMIN_FEE, CHECKOUT_COURIER, SHIPPING_FEE } from "@/lib/shop/checkout";
 import type { Address } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { useCartStore, useSelectedCartItems } from "@/stores/cart-store";
 import { useCatalogStore } from "@/stores/catalog-store";
 import { useOrderStore } from "@/stores/order-store";
-
-const addressSchema = z.object({
-  namaPenerima: z.string().min(3, "Nama penerima minimal 3 karakter."),
-  telepon: z
-    .string()
-    .min(10, "Nomor telepon minimal 10 digit.")
-    .regex(/^[0-9]+$/, "Nomor telepon hanya boleh angka."),
-  alamatLengkap: z.string().min(10, "Alamat lengkap minimal 10 karakter."),
-  provinsi: z.string().min(2, "Provinsi wajib diisi."),
-  kota: z.string().min(2, "Kota wajib diisi."),
-  kodePos: z
-    .string()
-    .length(5, "Kode pos harus 5 digit.")
-    .regex(/^[0-9]+$/, "Kode pos hanya boleh angka."),
-});
-
-type AddressInput = z.infer<typeof addressSchema>;
-
-const PROVINSI_OPTIONS = [
-  "DKI Jakarta",
-  "Jawa Barat",
-  "Jawa Tengah",
-  "DI Yogyakarta",
-  "Jawa Timur",
-  "Banten",
-  "Lainnya",
-];
-
-const SHIPPING_FEE = 25000;
-const ADMIN_FEE = 15000;
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -88,10 +45,10 @@ export default function CheckoutPage() {
   const hasSavedAddresses = alamatList.length > 0;
 
   const [addressMode, setAddressMode] = useState<"saved" | "manual">(
-    hasSavedAddresses ? "saved" : "manual"
+    hasSavedAddresses ? "saved" : "manual",
   );
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(
-    alamatList[0]?.id ?? null
+    alamatList[0]?.id ?? null,
   );
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const [isEditSheetOpen, setIsEditSheetOpen] = useState(false);
@@ -156,13 +113,15 @@ export default function CheckoutPage() {
         return {
           id: item.bookId,
           title: book?.judul ?? item.judul ?? "Buku LPPM",
-          subtitle: book ? book.kategori || formatAuthors(book.daftarPenulis, book.penulis) : undefined,
+          subtitle: book
+            ? book.kategori || formatAuthors(book.daftarPenulis, book.penulis)
+            : undefined,
           coverUrl: book?.coverUrl || item.coverUrl || book?.gambarProduk?.[0] || "",
           qty: item.qty,
           lineTotal: unitPrice * item.qty,
         };
       }),
-    [booksById, items]
+    [booksById, items],
   );
 
   const subtotal = summaryItems.reduce((total, item) => total + item.lineTotal, 0);
@@ -345,7 +304,7 @@ export default function CheckoutPage() {
                 className={cn(
                   styles.optionRow,
                   "cursor-pointer items-center",
-                  addressMode === "manual" && styles.optionRowActive
+                  addressMode === "manual" && styles.optionRowActive,
                 )}
               >
                 <span className="flex items-center gap-3">
@@ -353,7 +312,7 @@ export default function CheckoutPage() {
                     className={cn(
                       styles.radioDot,
                       "mt-0",
-                      addressMode === "manual" && styles.radioDotActive
+                      addressMode === "manual" && styles.radioDotActive,
                     )}
                   >
                     {addressMode === "manual" ? (
@@ -372,134 +331,20 @@ export default function CheckoutPage() {
           {addressMode === "manual" ? (
             <Form {...manualForm}>
               <form className="space-y-3 pt-1">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <FormField
-                    control={manualForm.control}
-                    name="namaPenerima"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-medium text-(--home-muted)">
-                          Nama Penerima
-                        </FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="Nama lengkap penerima"
-                            className={styles.fieldControl}
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={manualForm.control}
-                    name="telepon"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-medium text-(--home-muted)">
-                          Nomor Telepon
-                        </FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="081234567890"
-                            className={styles.fieldControl}
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <FormField
+                <AddressFormFields
                   control={manualForm.control}
-                  name="alamatLengkap"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs font-medium text-(--home-muted)">
-                        Alamat Lengkap
-                      </FormLabel>
-                      <FormControl>
-                        <Textarea
-                          rows={2}
-                          placeholder="Nama jalan, nomor bangunan, RT/RW"
-                          className={cn(styles.textareaControl, "resize-none")}
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <FormField
-                    control={manualForm.control}
-                    name="provinsi"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-medium text-(--home-muted)">
-                          Provinsi
-                        </FormLabel>
-                        <FormControl>
-                          <Select value={field.value} onValueChange={field.onChange}>
-                            <SelectTrigger className={cn(styles.fieldControl, "w-full")}>
-                              <SelectValue placeholder="Pilih provinsi" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {PROVINSI_OPTIONS.map((option) => (
-                                <SelectItem key={option} value={option}>
-                                  {option}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={manualForm.control}
-                    name="kota"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-medium text-(--home-muted)">
-                          Kota/Kabupaten
-                        </FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="Jakarta Selatan"
-                            className={styles.fieldControl}
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <FormField
-                  control={manualForm.control}
-                  name="kodePos"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs font-medium text-(--home-muted)">
-                        Kode Pos
-                      </FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="12450"
-                          className={styles.fieldControl}
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
+                  gridGapClassName="gap-3"
+                  labelClassName="text-xs font-medium text-(--home-muted)"
+                  inputClassName={styles.fieldControl}
+                  textareaClassName={styles.textareaControl}
+                  selectTriggerClassName={styles.fieldControl}
+                  addressLabel="Alamat Lengkap"
+                  addressRows={2}
+                  namePlaceholder="Nama lengkap penerima"
+                  phonePlaceholder="081234567890"
+                  addressPlaceholder="Nama jalan, nomor bangunan, RT/RW"
+                  kotaPlaceholder="Jakarta Selatan"
+                  kodePosPlaceholder="12450"
                 />
               </form>
             </Form>
@@ -546,147 +391,24 @@ export default function CheckoutPage() {
       </div>
 
       {/* Edit Address Sheet */}
-      <Sheet open={isEditSheetOpen} onOpenChange={setIsEditSheetOpen}>
-        <SheetContent
-          side="right"
-          className={cn(theme.storeTheme, "flex flex-col overflow-hidden bg-(--home-paper) text-(--home-ink) sm:max-w-lg")}
-        >
-          <SheetHeader className="border-b border-(--home-line)">
-            <SheetTitle className="text-(--home-ink)">Edit Alamat Pengiriman</SheetTitle>
-          </SheetHeader>
-
-          <Form {...editForm}>
-            <form
-              onSubmit={editForm.handleSubmit(onEditSubmit)}
-              className="flex flex-1 flex-col overflow-hidden"
-            >
-              <div className="flex-1 space-y-4 overflow-y-auto px-4 py-5">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <FormField
-                    control={editForm.control}
-                    name="namaPenerima"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-medium text-(--home-muted)">
-                          Nama Penerima
-                        </FormLabel>
-                        <FormControl>
-                          <Input className={styles.fieldControl} {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={editForm.control}
-                    name="telepon"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-medium text-(--home-muted)">
-                          Nomor Telepon
-                        </FormLabel>
-                        <FormControl>
-                          <Input placeholder="081234567890" className={styles.fieldControl} {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <FormField
-                  control={editForm.control}
-                  name="alamatLengkap"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs font-medium text-(--home-muted)">
-                        Alamat Lengkap (Jalan, RT/RW, Gedung)
-                      </FormLabel>
-                      <FormControl>
-                        <Textarea rows={3} className={cn(styles.textareaControl, "resize-none")} {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <FormField
-                    control={editForm.control}
-                    name="provinsi"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-medium text-(--home-muted)">
-                          Provinsi
-                        </FormLabel>
-                        <FormControl>
-                          <Select value={field.value} onValueChange={field.onChange}>
-                            <SelectTrigger className={cn(styles.fieldControl, "w-full")}>
-                              <SelectValue placeholder="Pilih provinsi" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {PROVINSI_OPTIONS.map((option) => (
-                                <SelectItem key={option} value={option}>
-                                  {option}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={editForm.control}
-                    name="kota"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-medium text-(--home-muted)">
-                          Kota/Kabupaten
-                        </FormLabel>
-                        <FormControl>
-                          <Input className={styles.fieldControl} {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <FormField
-                  control={editForm.control}
-                  name="kodePos"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs font-medium text-(--home-muted)">
-                        Kode Pos
-                      </FormLabel>
-                      <FormControl>
-                        <Input className={styles.fieldControl} {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <SheetFooter className="border-t border-(--home-line) px-4 py-4">
-                <Button type="button" variant="ghost" onClick={() => setIsEditSheetOpen(false)}>
-                  Batal
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={editForm.formState.isSubmitting}
-                  className="bg-(--home-button) text-(--home-button-text) hover:opacity-90"
-                >
-                  Simpan Perubahan
-                </Button>
-              </SheetFooter>
-            </form>
-          </Form>
-        </SheetContent>
-      </Sheet>
+      <AddressSheet
+        open={isEditSheetOpen}
+        onOpenChange={setIsEditSheetOpen}
+        title="Edit Alamat Pengiriman"
+        submitLabel="Simpan Perubahan"
+        form={editForm}
+        onSubmit={onEditSubmit}
+        sheetContentClassName="sm:max-w-lg"
+        sheetTitleClassName="text-(--home-ink)"
+        submitClassName="bg-(--home-button) text-(--home-button-text) hover:opacity-90"
+        fieldsProps={{
+          gridGapClassName: "gap-4",
+          labelClassName: "text-xs font-medium text-(--home-muted)",
+          inputClassName: styles.fieldControl,
+          textareaClassName: styles.textareaControl,
+          selectTriggerClassName: styles.fieldControl,
+        }}
+      />
     </CheckoutShell>
   );
 }
