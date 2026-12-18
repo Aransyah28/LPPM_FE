@@ -1,0 +1,140 @@
+.storeTheme {
+  --home-paper: #fffefb;
+  --home-hero: #eef3ee;
+  --home-ink: #232b25;
+  --home-muted: #505c53;
+  --home-accent: #9b4833;
+  --home-button: #263c32;
+  --home-button-text: #fffefb;
+  --home-line: #deded3;
+  --home-indicator: #8a968b;
+  --home-mat: #f4f2eb;
+  --home-journals: #efeadf;
+  --home-textbooks: #e6efed;
+  --home-reports: #f1e6e0;
+  --background: var(--home-paper);
+  --foreground: var(--home-ink);
+  --card: var(--home-paper);
+  --card-foreground: var(--home-ink);
+  --popover: var(--home-paper);
+  --popover-foreground: var(--home-ink);
+  --primary: var(--home-button);
+  --primary-foreground: var(--home-button-text);
+  --secondary: var(--home-mat);
+  --secondary-foreground: var(--home-ink);
+  --muted: var(--home-mat);
+  --muted-foreground: var(--home-muted);
+  --accent: var(--home-hero);
+  --accent-foreground: var(--home-ink);
+  --border: var(--home-line);
+  --input: var(--home-line);
+  --ring: var(--home-accent);
+  background: var(--home-paper);
+  color: var(--home-ink);
+}
+
+.homeGutter {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: clamp(1.5rem, 4.35vw, 3.5rem);
+}
+
+:global(.dark) .storeTheme {
+  --home-paper: #191d19;
+  --home-hero: #232d26;
+  --home-ink: #f1f1e7;
+  --home-muted: #bec8bc;
+  --home-accent: #e4a38b;
+  --home-button: #e7ede1;
+  --home-button-text: #233629;
+  --home-line: #3b483e;
+  --home-indicator: #a1ada2;
+  --home-mat: #2d372e;
+  --home-journals: #323024;
+  --home-textbooks: #273832;
+  --home-reports: #392f2a;
+  --background: var(--home-paper);
+  --foreground: var(--home-ink);
+  --card: var(--home-paper);
+  --card-foreground: var(--home-ink);
+  --popover: var(--home-paper);
+  --popover-foreground: var(--home-ink);
+  --primary: var(--home-button);
+  --primary-foreground: var(--home-button-text);
+  --secondary: var(--home-mat);
+  --secondary-foreground: var(--home-ink);
+  --muted: var(--home-mat);
+  --muted-foreground: var(--home-muted);
+  --accent: var(--home-hero);
+  --accent-foreground: var(--home-ink);
+  --border: var(--home-line);
+  --input: var(--home-line);
+  --ring: var(--home-accent);
+}
+
+.publicationCard {
+  background: var(--home-paper);
+  border: 1px solid var(--home-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.publicationCard [data-slot="product-cover"] {
+  aspect-ratio: 9 / 10;
+  background: var(--home-mat);
+  border: 0;
+  border-radius: 0;
+  /* Let the shared card's cover image reach the edges of the frame. */
+  padding: 0;
+}
+
+.publicationCard [data-slot="product-cover"] img {
+  box-shadow: none;
+}
+
+.publicationCard [data-slot="product-discount"] {
+  left: 0.5rem;
+  top: 0.5rem;
+  border-radius: 2px;
+  background: var(--home-accent);
+  color: var(--home-paper);
+  box-shadow: none;
+}
+
+.publicationCard [data-slot="product-body"] {
+  padding: 0.875rem 0.75rem;
+}
+
+.publicationCard [data-slot="product-category"] {
+  margin-bottom: 0.5rem;
+  background: none;
+  padding: 0;
+  line-height: 1.25;
+  color: var(--home-muted);
+}
+
+.publicationCard [data-slot="product-category"] svg {
+  display: none;
+}
+
+.publicationCard [data-slot="product-title"],
+.publicationCard [data-slot="product-price"] {
+  color: var(--home-ink);
+}
+
+.publicationCard [data-slot="product-title"] {
+  min-height: 2.5em;
+  font-size: 0.9375rem;
+}
+
+.publicationCard [data-slot="product-add"] {
+  border-color: var(--home-line);
+  background: transparent;
+  color: var(--home-ink);
+}
+
+.publicationCard [data-slot="product-add"]:hover {
+  background: var(--home-button);
+  color: var(--home-button-text);
+}

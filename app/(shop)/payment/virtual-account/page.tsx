@@ -1,12 +1,13 @@
 "use client";
 
-import { BackNavLink } from "@/components/shared/back-nav-link";
 import { Copy, WalletCards } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
+import { CheckoutShell, CheckoutSummaryPanel, type CheckoutSummaryItem } from "@/components/shop/checkout-shell";
+import styles from "@/components/shop/checkout.module.css";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,7 +20,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { useCatalogRequest } from "@/hooks/use-catalog-request";
+import { fetchOrder } from "@/lib/orders";
 import { formatDate, formatRupiah, paymentMethodLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useOrderStore } from "@/stores/order-store";
@@ -27,11 +29,13 @@ import { useOrderStore } from "@/stores/order-store";
 export default function VaPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const getOrderById = useOrderStore((state) => state.getOrderById);
   const markOrderPaid = useOrderStore((state) => state.markOrderPaid);
   const clearCheckout = useOrderStore((state) => state.clearCheckout);
+  const [isConfirming, setIsConfirming] = useState(false);
+
   const orderId = searchParams.get("orderId") ?? "";
-  const order = useMemo(() => getOrderById(orderId), [getOrderById, orderId]);
+  const { response } = useCatalogRequest(orderId, fetchOrder);
+  const order = response?.ok ? response.data : undefined;
 
   const copyVa = async () => {
     if (!order?.vaNumber) return;
@@ -39,150 +43,159 @@ export default function VaPage() {
     toast.success("Nomor VA berhasil disalin.");
   };
 
-  const onPaid = () => {
-    if (!order) return;
-    markOrderPaid(order.id);
+  const onPaid = async () => {
+    if (!order || isConfirming) return;
+    setIsConfirming(true);
+    const result = await markOrderPaid(order.id);
+    if (!result.ok) {
+      setIsConfirming(false);
+      toast.error(result.message ?? "Pembayaran belum bisa dikonfirmasi.");
+      return;
+    }
     clearCheckout();
     router.push(`/payment/success?orderId=${encodeURIComponent(order.id)}`);
   };
 
-  if (!order || order.status !== "pending_payment") {
+  if (!response && orderId) {
     return (
-      <div className="mx-auto w-full max-w-[1440px] px-5 pb-16 pt-4 md:px-8 xl:px-10">
-        <div className="mx-auto max-w-md rounded-xl border border-border bg-card p-8 text-center">
-          <h2 className="mb-2 text-lg font-semibold text-foreground">
-            Nomor VA Tidak Tersedia
-          </h2>
-          <p className="mb-6 text-sm text-muted-foreground">
-            Pesanan tidak ditemukan atau sudah dibayar.
+      <div className={cn(styles.shell, "grid min-h-[55vh] place-items-center px-5 py-12 -mt-6")}>
+        <p className="text-sm text-(--home-muted)">Memuat instruksi pembayaran...</p>
+      </div>
+    );
+  }
+
+  if (!order || !["pending_payment", "menunggu_pembayaran"].includes(order.status)) {
+    return (
+      <div className={cn(styles.shell, "grid min-h-[55vh] place-items-center px-5 py-12 -mt-6")}>
+        <div className={cn(styles.thankCard, "w-full max-w-md p-8 text-center")}>
+          <h1 className="text-lg font-semibold text-(--home-ink)">Nomor VA Tidak Tersedia</h1>
+          <p className="mt-2 text-sm text-(--home-muted)">
+            Pesanan tidak ditemukan atau sudah diselesaikan pembayarannya.
           </p>
-          <Link
-            href="/catalog"
-            className={cn(
-              buttonVariants({ variant: "default" }),
-              "h-12 rounded-full px-8 font-semibold text-base",
-            )}
-          >
-            Kembali
-          </Link>
+          <div className="mt-6">
+            <Link href="/catalog" className={styles.primaryCta}>
+              Kembali ke Etalase
+            </Link>
+          </div>
         </div>
       </div>
     );
   }
 
+  const summaryItems: CheckoutSummaryItem[] = order.items.map((item, index) => ({
+    id: item.bookId || String(index),
+    title: item.judul ?? "Buku LPPM",
+    subtitle: item.penulis,
+    coverUrl: item.coverUrl,
+    qty: item.qty,
+    lineTotal: item.hargaSnapshot * item.qty,
+  }));
+
+  const shippingFee = order.shippingFee ?? 0;
+  const adminFee = order.adminFee ?? order.biayaLayanan ?? 0;
+
+  const instructionsCard = (
+    <div className={styles.thankCard}>
+      <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-(--home-ink)">
+        <WalletCards className="size-4 text-(--home-accent)" aria-hidden="true" />
+        Instruksi Pembayaran
+      </p>
+      <ol className="list-inside list-decimal space-y-1.5 text-xs leading-relaxed text-(--home-muted)">
+        <li>Salin nomor Virtual Account yang tertera di sebelah kiri.</li>
+        <li>Buka aplikasi m-banking atau ATM Bank tujuan Anda.</li>
+        <li>Pilih menu Transfer / Bayar Virtual Account.</li>
+        <li>Masukkan nomor VA dan nominal sesuai total tagihan.</li>
+        <li>Kembali ke halaman ini lalu tekan tombol konfirmasi pembayaran.</li>
+      </ol>
+    </div>
+  );
+
+  const summaryPanel = (
+    <CheckoutSummaryPanel
+      items={summaryItems}
+      rows={[
+        { label: "Subtotal", value: formatRupiah(order.subtotal) },
+        ...(shippingFee > 0 ? [{ label: "Pengiriman", value: formatRupiah(shippingFee) }] : []),
+        { label: "Biaya Admin & Layanan", value: formatRupiah(adminFee) },
+      ]}
+      totalLabel="Total Bayar"
+      totalValue={formatRupiah(order.total)}
+      extra={instructionsCard}
+    />
+  );
+
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-5 pb-16 pt-4 md:px-8 xl:px-10">
-      {/* Header */}
-      <div className="mb-8 flex items-center gap-3">
-        <BackNavLink href="/payment" label="Kembali ke Pembayaran" />
-        <h1 className="text-2xl font-semibold leading-tight tracking-[-0.01em] text-foreground md:text-3xl">
-          Instruksi Pembayaran
-        </h1>
-      </div>
+    <CheckoutShell summary={summaryPanel} summaryTotal={formatRupiah(order.total)}>
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-(--home-line) pb-4">
+          <div>
+            <p className="text-xs font-medium text-(--home-muted)">
+              Pesanan #{order.orderNumber || order.id}
+            </p>
+            <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-(--home-ink)">
+              Instruksi Pembayaran
+            </h1>
+          </div>
+          <Badge className="rounded-md border border-(--home-line) bg-(--home-mat) text-(--home-accent)">
+            Menunggu Pembayaran
+          </Badge>
+        </div>
 
-      <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
-        {/* Left: VA Number + Confirm */}
-        <div className="flex-1">
-          <section className="bg-card border border-border rounded-xl p-6 transition-shadow hover:shadow-md">
-            <h2 className="mb-6 border-b border-border pb-4 text-xl font-bold text-foreground">
-              Nomor Akun Virtual (VA)
-            </h2>
-
-            <div className="mb-4 flex items-center justify-between rounded-lg border border-border bg-muted/30 p-4">
+        <section aria-labelledby="nomor-va-heading" className="space-y-3">
+          <h2 id="nomor-va-heading" className={styles.sectionHeading}>
+            Nomor Virtual Account
+          </h2>
+          <div className={styles.thankCard}>
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="mb-1 text-sm text-muted-foreground">
+                <p className="text-xs font-medium text-(--home-muted)">
                   {paymentMethodLabel(order.paymentMethod)}
                 </p>
-                <p className="text-2xl font-bold tracking-widest text-foreground">
+                <p className="mt-1 text-2xl font-semibold tracking-wider tabular-nums text-(--home-ink)">
                   {order.vaNumber}
                 </p>
               </div>
-              <Button variant="outline" onClick={copyVa} className="shrink-0">
-                <Copy className="mr-1.5 size-4" />
-                Salin
-              </Button>
-            </div>
-
-            <div className="mb-6 space-y-1 text-sm text-muted-foreground">
-              <p>
-                ID Pesanan:{" "}
-                <span className="font-medium text-foreground">{order.id}</span>
-              </p>
-              <p>Dibuat: {formatDate(order.createdAt)}</p>
-            </div>
-
-            <AlertDialog>
-              <AlertDialogTrigger
-                className={cn(
-                  buttonVariants({ variant: "default" }),
-                  "w-full h-12 rounded-full font-semibold text-base hover:opacity-90 active:scale-95 transition-all",
-                )}
+              <button
+                type="button"
+                onClick={copyVa}
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-(--home-line) bg-(--home-paper) px-4 text-xs font-semibold text-(--home-ink) hover:border-(--home-accent) hover:bg-(--home-hero) hover:text-(--home-accent)"
               >
-                Saya Sudah Bayar
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Konfirmasi Pembayaran</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Lanjutkan jika pembayaran akun virtual sudah berhasil.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Batal</AlertDialogCancel>
-                  <AlertDialogAction onClick={onPaid}>Ya, Sudah Bayar</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </section>
-        </div>
-
-        {/* Right: Summary + Instructions (Sticky) */}
-        <aside className="w-full lg:w-[380px]">
-          <div className="sticky top-24 space-y-4">
-            <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
-              <h2 className="mb-6 text-xl font-bold text-foreground">Ringkasan Tagihan</h2>
-              <div className="mb-4 flex flex-col gap-3 border-b border-border pb-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-base text-muted-foreground">Status</span>
-                  <Badge variant="secondary">Menunggu Pembayaran</Badge>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-base text-muted-foreground">Subtotal</span>
-                  <span className="text-base font-medium text-foreground">
-                    {formatRupiah(order.subtotal)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-base text-muted-foreground">Biaya Layanan</span>
-                  <span className="text-base font-medium text-foreground">
-                    {formatRupiah(order.biayaLayanan)}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-end justify-between">
-                <span className="text-lg font-bold text-foreground">Total Bayar</span>
-                <span className="text-2xl font-bold tracking-tight text-foreground">
-                  {formatRupiah(order.total)}
-                </span>
-              </div>
+                <Copy className="size-3.5" aria-hidden="true" />
+                Salin
+              </button>
             </div>
 
-            <div className="bg-card border border-border rounded-xl p-6">
-              <p className="mb-3 flex items-center gap-2 font-semibold text-foreground">
-                <WalletCards className="size-5 text-muted-foreground" />
-                Instruksi Pembayaran
-              </p>
-              <ol className="list-inside list-decimal space-y-2 text-sm text-muted-foreground">
-                <li>Salin nomor VA di sebelah kiri.</li>
-                <li>Buka aplikasi m-banking atau ATM Bank Anda.</li>
-                <li>Pilih menu Transfer / Bayar Virtual Account.</li>
-                <li>Masukkan nomor VA dan nominal sesuai total.</li>
-                <li>Kembali ke halaman ini lalu klik konfirmasi.</li>
-              </ol>
-            </div>
+            <dl className="mt-4 grid gap-2 border-t border-(--home-line) pt-3 text-xs text-(--home-muted)">
+              <div className="flex justify-between gap-2">
+                <dt>Nomor Pesanan</dt>
+                <dd className="font-medium text-(--home-ink)">{order.orderNumber || order.id}</dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt>Dibuat pada</dt>
+                <dd>{formatDate(order.createdAt)}</dd>
+              </div>
+            </dl>
           </div>
-        </aside>
+        </section>
+
+        <AlertDialog>
+          <AlertDialogTrigger className={styles.primaryCta} disabled={isConfirming}>
+            {isConfirming ? "Memverifikasi pembayaran..." : "Saya Sudah Bayar"}
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Konfirmasi Pembayaran</AlertDialogTitle>
+              <AlertDialogDescription>
+                Lanjutkan jika pembayaran Virtual Account sudah berhasil dilakukan.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Batal</AlertDialogCancel>
+              <AlertDialogAction onClick={() => void onPaid()}>Ya, Sudah Bayar</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
-    </div>
+    </CheckoutShell>
   );
 }

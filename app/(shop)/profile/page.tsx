@@ -1,5 +1,6 @@
 "use client";
 
+import { Tabs } from "@base-ui/react/tabs";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Edit, Info, MapPin, Plus, Shield, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -7,9 +8,10 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
-import { BackNavLink } from "@/components/shared/back-nav-link";
+import { ShopFooter } from "@/components/shop/shop-footer";
+import { statePrimaryAction, stateSecondaryAction } from "@/components/shop/store-state";
+import theme from "@/components/shop/store-theme.module.css";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   Form,
   FormControl,
@@ -29,11 +31,13 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { hasShippingDetails } from "@/lib/address";
 import { formatDate } from "@/lib/format";
 import type { Address } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { useProfileStore } from "@/stores/profile-store";
+import styles from "./profile.module.css";
 
 const basicInfoSchema = z.object({
   nama: z.string().min(3, "Nama minimal 3 karakter."),
@@ -239,361 +243,328 @@ export default function ProfilePage() {
   const canAddAddress = alamatList.length < 5;
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] space-y-8 px-5 pb-16 pt-4 md:px-8 xl:px-10">
-      <div className="flex items-center gap-3 px-2">
-        <BackNavLink href="/catalog" label="Kembali ke Katalog" />
-        <h1 className="text-2xl font-semibold leading-tight tracking-[-0.01em] text-foreground md:text-3xl">
+    <div className={cn(theme.storeTheme, "-mt-6")}>
+      <div className="border-b border-(--home-line) bg-(--home-hero) py-7 text-center sm:py-9">
+        <h1 className={cn(theme.homeGutter, "text-3xl font-semibold tracking-tight sm:text-4xl")}>
           Profil Akun
         </h1>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-8 border-b border-border px-2">
-        <button
-          onClick={() => setActiveTab("identitas")}
-          className={cn(
-            "pb-3 text-sm font-medium transition-colors",
-            activeTab === "identitas"
-              ? "border-b-2 border-primary text-primary"
-              : "border-b-2 border-transparent text-muted-foreground hover:border-border hover:text-foreground",
-          )}
-        >
-          Identitas Diri
-        </button>
-        <button
-          onClick={() => setActiveTab("keamanan")}
-          className={cn(
-            "pb-3 text-sm font-medium transition-colors",
-            activeTab === "keamanan"
-              ? "border-b-2 border-primary text-primary"
-              : "border-b-2 border-transparent text-muted-foreground hover:border-border hover:text-foreground",
-          )}
-        >
-          Keamanan
-        </button>
-      </div>
+      <Tabs.Root
+        className={cn(theme.homeGutter, "pb-16 pt-6 sm:pt-10 md:pb-24")}
+        value={activeTab}
+        onValueChange={(value) => setActiveTab(value as typeof activeTab)}
+      >
+        <Tabs.List aria-label="Pengaturan akun" className={styles.tabList}>
+          <Tabs.Tab value="identitas" className={styles.tab}>Identitas Diri</Tabs.Tab>
+          <Tabs.Tab value="keamanan" className={styles.tab}>Keamanan</Tabs.Tab>
+        </Tabs.List>
 
-      {/* Tab Content */}
-      <div className="grid gap-8 lg:grid-cols-12">
-        {/* Info Panel */}
-        <div className="space-y-6 lg:col-span-4 lg:order-2">
-          <Card className="border-border bg-muted/40 p-6 shadow-none">
-            <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
-              {activeTab === "identitas" ? (
-                <Info className="size-5 text-primary" />
-              ) : (
-                <Shield className="size-5 text-primary" />
-              )}
-              {activeTab === "identitas" ? "Informasi Akun" : "Keamanan Akun"}
-            </h3>
-            <p className="text-sm leading-relaxed text-muted-foreground">
+        <div className={styles.layout}>
+          <div className="min-w-0">
+            <Tabs.Panel value="identitas" className="space-y-5">
+
+              {/* Basic Info Card */}
+              <section className={cn(styles.panel, styles.fields)}>
+                <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-(--home-line) pb-4">
+                  <h2 className="text-xl font-semibold tracking-tight text-(--home-ink)">
+                    Informasi Pribadi
+                  </h2>
+                  {!isEditingBasicInfo && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className={stateSecondaryAction}
+                      onClick={() => setIsEditingBasicInfo(true)}
+                    >
+                      <Edit className="mr-2 size-4" /> Edit Profil
+                    </Button>
+                  )}
+                </div>
+
+                <Form {...basicInfoForm}>
+                  <form
+                    onSubmit={basicInfoForm.handleSubmit(onBasicInfoSubmit)}
+                    className="space-y-6"
+                  >
+                    <fieldset
+                      disabled={!isEditingBasicInfo}
+                      className="grid gap-6 sm:grid-cols-2 disabled:opacity-100"
+                    >
+                      <FormField
+                        control={basicInfoForm.control}
+                        name="nama"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-(--home-muted)">Nama Lengkap</FormLabel>
+                            <FormControl>
+                              <Input className="h-11 px-4 text-base bg-background" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={basicInfoForm.control}
+                        name="email"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-(--home-muted)">Email</FormLabel>
+                            <FormControl>
+                              <Input className="h-11 px-4 text-base bg-background" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </fieldset>
+
+                    {isEditingBasicInfo && (
+                      <div className="flex justify-end gap-3 border-t border-(--home-line) pt-6">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          onClick={() => {
+                            basicInfoForm.reset();
+                            setIsEditingBasicInfo(false);
+                          }}
+                        >
+                          Batal
+                        </Button>
+                        <Button
+                          type="submit"
+                          className={statePrimaryAction}
+                          disabled={!basicInfoForm.formState.isDirty || basicInfoForm.formState.isSubmitting}
+                        >
+                          Simpan Perubahan
+                        </Button>
+                      </div>
+                    )}
+                  </form>
+                </Form>
+              </section>
+
+              {/* Address List Card */}
+              <section className={styles.panel}>
+                <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-(--home-line) pb-4">
+                  <h2 className="text-xl font-semibold tracking-tight text-(--home-ink)">
+                    Alamat Saya
+                    <span className="ml-2 text-sm font-normal text-(--home-muted)">
+                      ({alamatList.length}/5)
+                    </span>
+                  </h2>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className={stateSecondaryAction}
+                    onClick={handleOpenAddSheet}
+                    disabled={!canAddAddress}
+                  >
+                    <Plus className="mr-2 size-4" />
+                    Tambah Alamat
+                  </Button>
+                </div>
+
+                {alamatList.length === 0 ? (
+                  <div className="flex flex-col items-center gap-3 border border-(--home-line) bg-(--home-mat) px-4 py-8 text-center">
+                    <MapPin aria-hidden="true" className="size-7 text-(--home-accent)" />
+                    <p className="text-sm text-(--home-muted)">
+                      Belum ada alamat tersimpan.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {alamatList.map((address) => (
+                      <div
+                        key={address.id}
+                        className="flex min-w-0 flex-wrap items-start justify-between gap-4 border border-(--home-line) p-4"
+                      >
+                        <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
+                          <p className="text-sm font-semibold text-(--home-ink)">
+                            {address.namaPenerima}
+                          </p>
+                          {address.telepon && <p className="text-sm text-(--home-muted)">{address.telepon}</p>}
+                          <p className="whitespace-pre-line break-words text-sm text-(--home-muted)">
+                            {address.alamatLengkap}
+                          </p>
+                          <p className="text-sm text-(--home-muted)">
+                            {hasShippingDetails(address)
+                              ? `${address.kota}, ${address.provinsi} ${address.kodePos}`
+                              : "Perlu dilengkapi sebelum pengiriman"}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 gap-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => handleOpenEditSheet(address)}
+                          >
+                            <Edit className="size-4" />
+                            <span className="sr-only">{hasShippingDetails(address) ? "Edit alamat" : "Lengkapi alamat"}</span>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => handleRemoveAddress(address.id)}
+                            className="text-destructive hover:text-destructive"
+                          >
+                            <Trash2 className="size-4" />
+                            <span className="sr-only">Hapus alamat</span>
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {!canAddAddress && (
+                  <p className="mt-4 text-xs text-(--home-muted)">
+                    Batas maksimal 5 alamat tersimpan telah tercapai.
+                  </p>
+                )}
+              </section>
+            </Tabs.Panel>
+
+            <Tabs.Panel value="keamanan">
+              <section className={cn(styles.panel, styles.fields)}>
+                <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-(--home-line) pb-4">
+                  <h2 className="text-xl font-semibold tracking-tight text-(--home-ink)">
+                    Pengaturan Kata Sandi
+                  </h2>
+                  {!isEditingKeamanan && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className={stateSecondaryAction}
+                      onClick={() => setIsEditingKeamanan(true)}
+                    >
+                      <Edit className="mr-2 size-4" /> Ubah Kata Sandi
+                    </Button>
+                  )}
+                </div>
+
+                {isEditingKeamanan && <Form {...keamananForm}>
+                  <form
+                    onSubmit={keamananForm.handleSubmit(onKeamananSubmit)}
+                    className="space-y-6"
+                  >
+                    <fieldset
+                      disabled={!isEditingKeamanan}
+                      className="space-y-6 disabled:opacity-100"
+                    >
+                      <FormField
+                        control={keamananForm.control}
+                        name="passwordSaatIni"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-(--home-muted)">
+                              Kata Sandi Saat Ini
+                            </FormLabel>
+                            <FormControl>
+                              <PasswordInput
+                                className="h-11 px-4 text-base bg-background"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <div className="grid gap-6 sm:grid-cols-2 pt-4 border-t border-(--home-line)">
+                        <FormField
+                          control={keamananForm.control}
+                          name="passwordBaru"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-(--home-muted)">
+                                Kata Sandi Baru
+                              </FormLabel>
+                              <FormControl>
+                                <PasswordInput
+                                  className="h-11 px-4 text-base bg-background"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={keamananForm.control}
+                          name="confirmPasswordBaru"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-(--home-muted)">
+                                Konfirmasi Kata Sandi Baru
+                              </FormLabel>
+                              <FormControl>
+                                <PasswordInput
+                                  className="h-11 px-4 text-base bg-background"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    </fieldset>
+
+                    {isEditingKeamanan && (
+                      <div className="flex justify-end gap-3 border-t border-(--home-line) pt-6">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          onClick={() => {
+                            keamananForm.reset();
+                            setIsEditingKeamanan(false);
+                          }}
+                        >
+                          Batal
+                        </Button>
+                        <Button
+                          type="submit"
+                          className={statePrimaryAction}
+                          disabled={!keamananForm.formState.isDirty || keamananForm.formState.isSubmitting}
+                        >
+                          Simpan Perubahan
+                        </Button>
+                      </div>
+                    )}
+                  </form>
+                </Form>}
+              </section>
+            </Tabs.Panel>
+          </div>
+          <aside className={styles.aside}>
+            <h2 className="mb-2 flex items-center gap-2 font-semibold">
               {activeTab === "identitas"
-                ? "Data identitas diri digunakan untuk keperluan administrasi dan pengiriman pesanan. Tambahkan hingga 5 alamat pengiriman untuk kemudahan bertransaksi."
-                : "Pastikan Anda menggunakan kombinasi password yang kuat. Hindari menggunakan informasi pribadi yang mudah ditebak untuk menjaga keamanan akun Anda."}
+                ? <Info className="size-5 text-(--home-accent)" aria-hidden="true" />
+                : <Shield className="size-5 text-(--home-accent)" aria-hidden="true" />}
+              {activeTab === "identitas" ? "Alamat Pengiriman" : "Keamanan Akun"}
+            </h2>
+            <p className="text-sm leading-relaxed text-(--home-muted)">
+              {activeTab === "identitas"
+                ? "Simpan hingga 5 alamat untuk dipilih saat checkout."
+                : "Gunakan kata sandi yang berbeda dari akun Anda yang lain."}
             </p>
             {lastUpdatedAt && activeTab === "identitas" && (
-              <p className="mt-4 text-xs text-muted-foreground">
-                Update terakhir: {formatDate(lastUpdatedAt)}
+              <p className="mt-4 border-t border-(--home-line) pt-3 text-xs text-(--home-muted)">
+                Terakhir diperbarui {formatDate(lastUpdatedAt)}
               </p>
             )}
-          </Card>
+          </aside>
         </div>
-
-        {/* Form Area */}
-        <div className="space-y-6 lg:col-span-8 lg:order-1">
-
-          {/* IDENTITAS TAB */}
-          <div className={cn(activeTab !== "identitas" && "hidden")}>
-
-            {/* Basic Info Card */}
-            <Card className="p-6 sm:p-8">
-              <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
-                <h2 className="text-xl font-semibold tracking-tight text-foreground">
-                  Informasi Pribadi
-                </h2>
-                {!isEditingBasicInfo && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setIsEditingBasicInfo(true)}
-                  >
-                    <Edit className="mr-2 size-4" /> Edit Profil
-                  </Button>
-                )}
-              </div>
-
-              <Form {...basicInfoForm}>
-                <form
-                  onSubmit={basicInfoForm.handleSubmit(onBasicInfoSubmit)}
-                  className="space-y-6"
-                >
-                  <fieldset
-                    disabled={!isEditingBasicInfo}
-                    className="grid gap-6 sm:grid-cols-2 disabled:opacity-80"
-                  >
-                    <FormField
-                      control={basicInfoForm.control}
-                      name="nama"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-muted-foreground">Nama Lengkap</FormLabel>
-                          <FormControl>
-                            <Input className="h-11 px-4 text-base bg-background" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={basicInfoForm.control}
-                      name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-muted-foreground">Email</FormLabel>
-                          <FormControl>
-                            <Input className="h-11 px-4 text-base bg-background" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </fieldset>
-
-                  {isEditingBasicInfo && (
-                    <div className="flex justify-end gap-3 border-t border-border pt-6">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() => {
-                          basicInfoForm.reset();
-                          setIsEditingBasicInfo(false);
-                        }}
-                      >
-                        Batal
-                      </Button>
-                      <Button
-                        type="submit"
-                        size="lg"
-                        disabled={!basicInfoForm.formState.isDirty}
-                      >
-                        Simpan Perubahan
-                      </Button>
-                    </div>
-                  )}
-                </form>
-              </Form>
-            </Card>
-
-            {/* Address List Card */}
-            <Card className="mt-6 p-6 sm:p-8">
-              <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
-                <h2 className="text-xl font-semibold tracking-tight text-foreground">
-                  Alamat Saya
-                  <span className="ml-2 text-sm font-normal text-muted-foreground">
-                    ({alamatList.length}/5)
-                  </span>
-                </h2>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleOpenAddSheet}
-                  disabled={!canAddAddress}
-                >
-                  <Plus className="mr-2 size-4" />
-                  Tambah Alamat
-                </Button>
-              </div>
-
-              {alamatList.length === 0 ? (
-                <div className="flex flex-col items-center gap-3 py-10 text-center">
-                  <MapPin className="size-10 text-muted-foreground/40" />
-                  <p className="text-sm text-muted-foreground">
-                    Belum ada alamat tersimpan.
-                  </p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleOpenAddSheet}
-                  >
-                    <Plus className="mr-1.5 size-4" />
-                    Tambah Alamat Pertama
-                  </Button>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {alamatList.map((address) => (
-                    <div
-                      key={address.id}
-                      className="flex items-start justify-between gap-4 rounded-lg border border-border p-4"
-                    >
-                      <div className="flex-1 space-y-1">
-                        <p className="text-sm font-semibold text-foreground">
-                          {address.namaPenerima}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {address.telepon}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {address.alamatLengkap}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {address.kota}, {address.provinsi} {address.kodePos}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 gap-1">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => handleOpenEditSheet(address)}
-                        >
-                          <Edit className="size-4" />
-                          <span className="sr-only">Edit alamat</span>
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => handleRemoveAddress(address.id)}
-                          className="text-destructive hover:text-destructive"
-                        >
-                          <Trash2 className="size-4" />
-                          <span className="sr-only">Hapus alamat</span>
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {!canAddAddress && (
-                <p className="mt-4 text-xs text-muted-foreground">
-                  Batas maksimal 5 alamat tersimpan telah tercapai.
-                </p>
-              )}
-            </Card>
-          </div>
-
-          {/* KEAMANAN TAB */}
-          <div className={cn(activeTab !== "keamanan" && "hidden")}>
-            <Card className="p-6 sm:p-8">
-              <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
-                <h2 className="text-xl font-semibold tracking-tight text-foreground">
-                  Pengaturan Kata Sandi
-                </h2>
-                {!isEditingKeamanan && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setIsEditingKeamanan(true)}
-                  >
-                    <Edit className="mr-2 size-4" /> Ubah Kata Sandi
-                  </Button>
-                )}
-              </div>
-
-              <Form {...keamananForm}>
-                <form
-                  onSubmit={keamananForm.handleSubmit(onKeamananSubmit)}
-                  className="space-y-6"
-                >
-                  <fieldset
-                    disabled={!isEditingKeamanan}
-                    className="space-y-6 disabled:opacity-80"
-                  >
-                    <FormField
-                      control={keamananForm.control}
-                      name="passwordSaatIni"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-muted-foreground">
-                            Kata Sandi Saat Ini
-                          </FormLabel>
-                          <FormControl>
-                            <PasswordInput
-                              className="h-11 px-4 text-base bg-background"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <div className="grid gap-6 sm:grid-cols-2 pt-4 border-t border-border">
-                      <FormField
-                        control={keamananForm.control}
-                        name="passwordBaru"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-muted-foreground">
-                              Kata Sandi Baru
-                            </FormLabel>
-                            <FormControl>
-                              <PasswordInput
-                                className="h-11 px-4 text-base bg-background"
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={keamananForm.control}
-                        name="confirmPasswordBaru"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-muted-foreground">
-                              Konfirmasi Kata Sandi Baru
-                            </FormLabel>
-                            <FormControl>
-                              <PasswordInput
-                                className="h-11 px-4 text-base bg-background"
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-                  </fieldset>
-
-                  {isEditingKeamanan && (
-                    <div className="flex justify-end gap-3 border-t border-border pt-6">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() => {
-                          keamananForm.reset();
-                          setIsEditingKeamanan(false);
-                        }}
-                      >
-                        Batal
-                      </Button>
-                      <Button
-                        type="submit"
-                        size="lg"
-                        disabled={!keamananForm.formState.isDirty}
-                      >
-                        Simpan Perubahan
-                      </Button>
-                    </div>
-                  )}
-                </form>
-              </Form>
-            </Card>
-          </div>
-
-        </div>
-      </div>
+      </Tabs.Root>
+      <ShopFooter contentClassName={theme.homeGutter} />
 
       {/* Address Sheet */}
       <Sheet open={isAddressSheetOpen} onOpenChange={setIsAddressSheetOpen}>
-        <SheetContent side="right" className="flex flex-col sm:max-w-lg overflow-hidden">
-          <SheetHeader className="border-b border-border">
+        <SheetContent side="right" className={cn(theme.storeTheme, styles.fields, "gap-0 overflow-hidden border-(--home-line) data-[side=right]:w-full data-[side=right]:sm:max-w-lg")}>
+          <SheetHeader className="border-b border-(--home-line)">
             <SheetTitle>
               {editingAddress ? "Edit Alamat" : "Tambah Alamat"}
             </SheetTitle>
@@ -612,7 +583,7 @@ export default function ProfilePage() {
                     name="namaPenerima"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-muted-foreground">Nama Penerima</FormLabel>
+                        <FormLabel className="text-(--home-muted)">Nama Penerima</FormLabel>
                         <FormControl>
                           <Input className="h-11 px-4 text-base bg-background" {...field} />
                         </FormControl>
@@ -625,7 +596,7 @@ export default function ProfilePage() {
                     name="telepon"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-muted-foreground">Nomor Telepon</FormLabel>
+                        <FormLabel className="text-(--home-muted)">Nomor Telepon</FormLabel>
                         <FormControl>
                           <Input
                             className="h-11 px-4 text-base bg-background"
@@ -644,7 +615,7 @@ export default function ProfilePage() {
                   name="alamatLengkap"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-muted-foreground">
+                      <FormLabel className="text-(--home-muted)">
                         Alamat Lengkap (Jalan, RT/RW, Gedung)
                       </FormLabel>
                       <FormControl>
@@ -665,13 +636,13 @@ export default function ProfilePage() {
                     name="provinsi"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-muted-foreground">Provinsi</FormLabel>
+                        <FormLabel className="text-(--home-muted)">Provinsi</FormLabel>
                         <FormControl>
                           <Select value={field.value} onValueChange={field.onChange}>
                             <SelectTrigger className="h-11 w-full px-4 text-base bg-background">
                               <SelectValue placeholder="Pilih provinsi" />
                             </SelectTrigger>
-                            <SelectContent>
+                            <SelectContent className={cn(theme.storeTheme, "border-(--home-line)")}>
                               {PROVINSI_OPTIONS.map((option) => (
                                 <SelectItem key={option} value={option}>
                                   {option}
@@ -689,7 +660,7 @@ export default function ProfilePage() {
                     name="kota"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-muted-foreground">Kota/Kabupaten</FormLabel>
+                        <FormLabel className="text-(--home-muted)">Kota/Kabupaten</FormLabel>
                         <FormControl>
                           <Input className="h-11 px-4 text-base bg-background" {...field} />
                         </FormControl>
@@ -704,7 +675,7 @@ export default function ProfilePage() {
                   name="kodePos"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-muted-foreground">Kode Pos</FormLabel>
+                      <FormLabel className="text-(--home-muted)">Kode Pos</FormLabel>
                       <FormControl>
                         <Input className="h-11 px-4 text-base bg-background" {...field} />
                       </FormControl>
@@ -714,7 +685,7 @@ export default function ProfilePage() {
                 />
               </div>
 
-              <SheetFooter className="border-t border-border px-4 py-4">
+              <SheetFooter className="border-t border-(--home-line) px-4 py-4">
                 <Button
                   type="button"
                   variant="ghost"
@@ -722,7 +693,7 @@ export default function ProfilePage() {
                 >
                   Batal
                 </Button>
-                <Button type="submit" disabled={addressForm.formState.isSubmitting}>
+                <Button type="submit" className={statePrimaryAction} disabled={addressForm.formState.isSubmitting}>
                   {editingAddress ? "Simpan Perubahan" : "Tambah Alamat"}
                 </Button>
               </SheetFooter>

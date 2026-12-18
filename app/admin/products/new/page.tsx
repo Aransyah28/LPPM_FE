@@ -39,7 +39,6 @@ function BuatProdukInner({
     isbn: prefillSubmission?.isbn || "",
     tahunTerbit: prefillSubmission?.tahunTerbit || "",
     harga: prefillSubmission?.harga ? String(prefillSubmission.harga) : "",
-    stok: "10",
     status: "published",
     berat: "",
     panjang: "",

@@ -1,26 +1,43 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+
 import { GuestGuard } from "@/components/guards/guest-guard";
-import { AUTH_BRANDING_ASSETS } from "@/lib/mock-content";
+import { ShopFooter } from "@/components/shop/shop-footer";
+import { ShopHeader } from "@/components/shop/shop-header";
+import { StoreLoading } from "@/components/shop/store-loading";
+import theme from "@/components/shop/store-theme.module.css";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+
+function AuthFormLoading({ fields }: { fields: number }) {
+  return (
+    <StoreLoading label="Memuat sesi">
+      <div className="space-y-5">
+        <Skeleton className="mx-auto h-9 w-32" />
+        <Skeleton className="mx-auto h-4 w-3/5" />
+        {Array.from({ length: fields }, (_, index) => <Skeleton key={index} className="h-12 w-full" />)}
+        <Skeleton className="h-11 w-28" />
+      </div>
+    </StoreLoading>
+  );
+}
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <GuestGuard>
-      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background p-4 md:p-6">
-        {/* Background image layer for auth pages */}
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-55"
-          style={{ backgroundImage: `url('${AUTH_BRANDING_ASSETS.backgroundImageUrl}')` }}
-        />
-        {/* Gradient fade so image blends softly into the page background */}
-        <div className="absolute inset-0 bg-gradient-to-br from-background/90 via-background/70 to-background/45" />
-        <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/55 to-transparent" />
+  const pathname = usePathname();
+  const fields = pathname === "/register" ? 4 : pathname === "/forgot-password" || pathname === "/verify-otp" ? 1 : 2;
 
-        <div className="relative z-10 flex w-full max-w-[400px] flex-col items-center gap-6">
-          <div className="w-full">{children}</div>
-          <p className="text-center text-xs text-foreground/80">
-            Copyright (c) 2026 LPPM UPN Veteran Jakarta
-          </p>
+  return (
+    <div className={cn(theme.storeTheme, "flex min-h-screen flex-col")}>
+      <ShopHeader authPage />
+      <main className="flex-1">
+        <div className="mx-auto max-w-[680px] px-5 py-8 sm:py-12">
+          <div className="min-h-96 border border-(--home-line) bg-(--home-mat) px-5 py-7 sm:px-10 sm:py-9">
+            <GuestGuard fallback={<AuthFormLoading fields={fields} />}>{children}</GuestGuard>
+          </div>
         </div>
-      </div>
-    </GuestGuard>
+      </main>
+      <ShopFooter />
+    </div>
   );
 }

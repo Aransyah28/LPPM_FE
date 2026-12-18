@@ -35,7 +35,6 @@ export interface ProductFormInitialValues {
   isbn: string;
   tahunTerbit: string;
   harga: string;
-  stok: string;
   status: ProductStatus;
   berat: string;
   panjang: string;
@@ -52,7 +51,6 @@ export interface ProductFormSubmitPayload {
   judul: string;
   penulis: string;
   harga: number;
-  stok: number;
   kategori: string;
   deskripsi: string;
   isbn: string;
@@ -134,7 +132,6 @@ export function ProductForm({
   const [discountPercent, setDiscountPercent] = useState(
     hasInitialDiscount ? String(initialDiscountPct) : "10",
   );
-  const [stok, setStok] = useState(initialValues.stok);
   const [status, setStatus] = useState<ProductStatus>(initialValues.status);
   const [berat, setBerat] = useState(initialValues.berat);
   const [panjang, setPanjang] = useState(initialValues.panjang);
@@ -379,7 +376,6 @@ export function ProductForm({
       const origCheck = Number.parseInt(originalPrice.replace(/\D/g, ""), 10) || 0;
       if (origCheck <= hargaCheck) newErrors.originalPrice = true;
     }
-    if (stok.trim() === "" || Number.isNaN(Number(stok)) || Number(stok) < 0) newErrors.stok = true;
     if (!berat.trim()) newErrors.berat = true;
     if (!panjang.trim()) newErrors.panjang = true;
     if (!lebar.trim()) newErrors.lebar = true;
@@ -405,7 +401,6 @@ export function ProductForm({
 
     try {
       const hargaNum = parseInt(harga.replace(/\D/g, ""), 10) || 0;
-      const stokNum = Math.max(0, parseInt(stok, 10) || 0);
       const primaryAuthor = filteredAuthors[0] || "Admin LPPM";
       const coverUrl =
         gambarList[primaryCoverIndex] ||
@@ -419,7 +414,6 @@ export function ProductForm({
         judul: judul.trim(),
         penulis: primaryAuthor,
         harga: hargaNum,
-        stok: stokNum,
         kategori: kategori || "Umum",
         deskripsi: deskripsi.trim(),
         isbn: isbn.trim(),
@@ -747,34 +741,6 @@ export function ProductForm({
               {errors.tahunTerbit && (
                 <p className="text-xs font-medium text-destructive">Tahun terbit wajib diisi.</p>
               )}
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground">
-                Stok <span className="text-destructive">*</span>
-              </label>
-              <Input
-                type="number"
-                min={0}
-                step={1}
-                placeholder="10"
-                value={stok}
-                onChange={(e) => {
-                  setStok(e.target.value);
-                  clearError("stok");
-                }}
-                aria-invalid={Boolean(errors.stok)}
-                className="tabular-nums"
-              />
-              {errors.stok ? (
-                <p className="text-xs font-medium text-destructive">
-                  Stok wajib diisi (minimal 0).
-                </p>
-              ) : mode === "create" ? (
-                <p className="text-xs font-normal text-muted-foreground">
-                  Nilai default saat membuat produk baru adalah 10 unit.
-                </p>
-              ) : null}
             </div>
 
             {mode === "edit" && (

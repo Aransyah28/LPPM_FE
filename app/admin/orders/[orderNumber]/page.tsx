@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
-import { BookCover } from "@/components/admin/book-cover";
+import { BookCover } from "@/components/shared/book-cover";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { SectionCard } from "@/components/ui/section-card";
@@ -109,9 +109,6 @@ export default function OrderDetailPage({
           <div className="mt-1 font-mono text-sm font-medium text-foreground">
             {order.orderNumber || order.id}
           </div>
-          {order.orderNumber && (
-            <div className="mt-0.5 font-mono text-xs font-normal text-muted-foreground">{order.id}</div>
-          )}
         </div>
         <div className="py-3 md:px-6 md:py-0">
           <span className="text-xs font-medium text-muted-foreground">
@@ -121,11 +118,11 @@ export default function OrderDetailPage({
             {formatOrderDate(order.orderedAt)} WIB
           </div>
         </div>
-        <div className="flex flex-col items-start justify-center pt-3 md:pl-6 md:pt-0">
+        <div className="pt-3 md:pl-6 md:pt-0">
           <span className="text-xs font-medium text-muted-foreground">
             Status Pesanan
           </span>
-          <div className="mt-1.5">
+          <div className="mt-1">
             <StatusBadge status={order.status} domain="order" />
           </div>
         </div>

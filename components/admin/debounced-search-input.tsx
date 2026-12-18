@@ -1,10 +1,9 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import { Search, X } from "lucide-react"
-import { useDebouncedCallback } from "use-debounce"
 
 import { Input } from "@/components/ui/input"
+import { useDebouncedSearch } from "@/hooks/use-debounced-search"
 import { cn } from "@/lib/utils"
 
 interface DebouncedSearchInputProps {
@@ -20,40 +19,11 @@ export function DebouncedSearchInput({
   initialValue = "",
   onDebouncedChange,
   placeholder = "Cari...",
-  delayMs = 1500,
+  delayMs,
   className,
   containerClassName,
 }: DebouncedSearchInputProps) {
-  const [localValue, setLocalValue] = useState(initialValue)
-
-  const debouncedNotify = useDebouncedCallback((next: string) => {
-    onDebouncedChange(next)
-  }, delayMs)
-
-  useEffect(() => {
-    return () => {
-      debouncedNotify.cancel()
-    }
-  }, [debouncedNotify])
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const next = e.target.value
-    setLocalValue(next)
-    debouncedNotify(next)
-  }
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      e.preventDefault()
-      debouncedNotify.flush()
-    }
-  }
-
-  const handleClear = () => {
-    debouncedNotify.cancel()
-    setLocalValue("")
-    onDebouncedChange("")
-  }
+  const search = useDebouncedSearch(onDebouncedChange, initialValue, delayMs)
 
   return (
     <div className={cn("relative w-full", containerClassName)}>
@@ -61,21 +31,21 @@ export function DebouncedSearchInput({
         aria-hidden="true"
         className={cn(
           "pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2",
-          localValue ? "text-foreground" : "text-muted-foreground"
+          search.value ? "text-foreground" : "text-muted-foreground"
         )}
       />
       <Input
         type="text"
-        value={localValue}
-        onChange={handleChange}
-        onKeyDown={handleKeyDown}
+        value={search.value}
+        onChange={search.onChange}
+        onKeyDown={search.onKeyDown}
         placeholder={placeholder}
         className={cn("h-9 pl-9 pr-9 text-sm", className)}
       />
-      {localValue && (
+      {search.value && (
         <button
           type="button"
-          onClick={handleClear}
+          onClick={search.clear}
           aria-label="Bersihkan pencarian"
           className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >

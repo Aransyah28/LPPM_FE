@@ -1,150 +1,127 @@
 "use client";
 
-import { BackNavLink } from "@/components/shared/back-nav-link";
-import { CreditCard, Landmark } from "lucide-react";
+import { CreditCard } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { OrderSummaryCard } from "@/components/shop/order-summary-card";
-import { Button } from "@/components/ui/button";
-import { formatRupiah, paymentMethodLabel } from "@/lib/format";
-import type { PaymentMethod } from "@/lib/types";
-import { cn } from "@/lib/utils";
-import { useCartStore } from "@/stores/cart-store";
+import { CheckoutPaymentMethod, CheckoutShell, CheckoutSummaryPanel, type CheckoutSummaryItem } from "@/components/shop/checkout-shell";
+import styles from "@/components/shop/checkout.module.css";
+import { useCatalogRequest } from "@/hooks/use-catalog-request";
+import { fetchPublishedBooks } from "@/lib/catalog";
+import { formatAuthors, formatRupiah } from "@/lib/format";
+import { useCartStore, useSelectedCartItems } from "@/stores/cart-store";
+import { useCatalogStore } from "@/stores/catalog-store";
 import { useOrderStore } from "@/stores/order-store";
 
-const paymentMethods: PaymentMethod[] = ["BCA_VA", "BNI_VA", "BRI_VA"];
+const SHIPPING_FEE = 25000;
+const ADMIN_FEE = 15000;
 
 export default function PaymentPage() {
   const router = useRouter();
-  const items = useCartStore((state) => state.items);
-  const clearCart = useCartStore((state) => state.clearCart);
+  const { response } = useCatalogRequest(null, fetchPublishedBooks);
+  const cachedBooks = useCatalogStore((state) => state.books);
+  const items = useSelectedCartItems();
+  const consumeOrderedItems = useCartStore((state) => state.consumeOrderedItems);
   const checkoutAddress = useOrderStore((state) => state.checkoutAddress);
-  const selectedPaymentMethod = useOrderStore((state) => state.selectedPaymentMethod);
-  const setSelectedPaymentMethod = useOrderStore((state) => state.setSelectedPaymentMethod);
   const createPendingOrder = useOrderStore((state) => state.createPendingOrder);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const subtotal = items.reduce(
-    (acc, item) => acc + item.hargaSnapshot * item.qty,
-    0,
-  );
-  const shippingFee = 25000;
-  const adminFee = 15000;
   const totalItems = items.reduce((acc, item) => acc + item.qty, 0);
-  const total = subtotal + shippingFee + adminFee;
 
   useEffect(() => {
-    if (!checkoutAddress) {
+    if (isSubmitting) return;
+    if (!items.length) {
+      router.replace("/cart");
+    } else if (!checkoutAddress) {
       router.replace("/checkout");
     }
-  }, [checkoutAddress, router]);
+  }, [checkoutAddress, isSubmitting, items.length, router]);
+
+  const booksById = useMemo(() => {
+    const map = new Map(cachedBooks.map((book) => [book.id, book]));
+    for (const book of response?.data ?? []) {
+      map.set(book.id, book);
+    }
+    return map;
+  }, [cachedBooks, response?.data]);
+
+  const summaryItems: CheckoutSummaryItem[] = useMemo(
+    () =>
+      items.map((item) => {
+        const book = booksById.get(item.bookId);
+        const unitPrice = book?.harga ?? item.hargaSnapshot;
+        return {
+          id: item.bookId,
+          title: book?.judul ?? item.judul ?? "Buku LPPM",
+          subtitle: book ? book.kategori || formatAuthors(book.daftarPenulis, book.penulis) : undefined,
+          coverUrl: book?.coverUrl || item.coverUrl || book?.gambarProduk?.[0] || "",
+          qty: item.qty,
+          lineTotal: unitPrice * item.qty,
+        };
+      }),
+    [booksById, items]
+  );
+
+  const subtotal = summaryItems.reduce((acc, item) => acc + item.lineTotal, 0);
+  const total = subtotal + SHIPPING_FEE + ADMIN_FEE;
 
   const onContinue = async () => {
-    if (!selectedPaymentMethod) {
-      toast.error("Pilih metode pembayaran terlebih dulu.");
-      return;
-    }
-    const order = await createPendingOrder({ items, paymentMethod: selectedPaymentMethod });
+    if (isSubmitting || !items.length) return;
+    setIsSubmitting(true);
+    const order = await createPendingOrder({ items });
     if (!order) {
+      setIsSubmitting(false);
       toast.error("Pesanan gagal dibuat. Periksa data checkout.");
       return;
     }
-    clearCart();
+    await consumeOrderedItems(order.items);
     router.push(`/payment/virtual-account?orderId=${encodeURIComponent(order.id)}`);
   };
 
-  if (!checkoutAddress) return null;
+  if (!checkoutAddress || (!items.length && !isSubmitting)) return null;
+
+  const summaryPanel = (
+    <CheckoutSummaryPanel
+      items={summaryItems}
+      rows={[
+        { label: `Subtotal (${totalItems} item)`, value: formatRupiah(subtotal) },
+        { label: "Pengiriman", value: formatRupiah(SHIPPING_FEE) },
+        { label: "Biaya Admin", value: formatRupiah(ADMIN_FEE) },
+      ]}
+      totalLabel="Total"
+      totalValue={formatRupiah(total)}
+    />
+  );
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-5 pb-16 pt-4 md:px-8 xl:px-10">
-      {/* Header */}
-      <div className="mb-8 flex items-center gap-3">
-        <BackNavLink href="/checkout" label="Kembali ke Checkout" />
-        <h1 className="text-2xl font-semibold leading-tight tracking-[-0.01em] text-foreground md:text-3xl">
-          Metode Pembayaran
-        </h1>
-      </div>
-
-      <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
-        {/* Left: Payment Method Selection */}
-        <div className="flex-1">
-          <section className="bg-card border border-border rounded-xl p-6 transition-shadow hover:shadow-md">
-            <h2 className="mb-6 flex items-center gap-2 border-b border-border pb-4 text-xl font-bold text-foreground">
-              <Landmark className="size-5 text-muted-foreground" />
-              Pilih Metode Pembayaran
-            </h2>
-
-            <div className="mb-6 grid gap-3">
-              {paymentMethods.map((method) => (
-                <button
-                  type="button"
-                  key={method}
-                  onClick={() => setSelectedPaymentMethod(method)}
-                  className={cn(
-                    "flex cursor-pointer items-center gap-3 rounded-lg border p-4 text-left transition-colors",
-                    selectedPaymentMethod === method
-                      ? "border-primary bg-primary/5 ring-1 ring-primary"
-                      : "border-border hover:border-muted-foreground/40",
-                  )}
-                >
-                  <div
-                    className={cn(
-                      "flex size-4 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
-                      selectedPaymentMethod === method
-                        ? "border-primary bg-primary"
-                        : "border-muted-foreground/40 bg-background",
-                    )}
-                  >
-                    {selectedPaymentMethod === method && (
-                      <div className="size-1.5 rounded-full bg-primary-foreground" />
-                    )}
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-sm font-semibold text-foreground">
-                      {paymentMethodLabel(method)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Bayar dengan nomor akun virtual (VA).
-                    </p>
-                  </div>
-                </button>
-              ))}
-            </div>
-
-            <Button
-              className="w-full h-12 rounded-full font-semibold text-base gap-2 hover:opacity-90 active:scale-95 transition-all"
-              onClick={onContinue}
-            >
-              <CreditCard className="size-5" />
-              Buat Nomor VA
-            </Button>
-          </section>
+    <CheckoutShell summary={summaryPanel} summaryTotal={formatRupiah(total)}>
+      <div className="space-y-7">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-(--home-line) pb-4">
+          <h1 className="text-2xl font-semibold tracking-tight text-(--home-ink)">
+            Metode Pembayaran
+          </h1>
+          <Link
+            href="/checkout"
+            className="text-xs font-medium text-(--home-accent) underline underline-offset-4 hover:opacity-80"
+          >
+            Ubah Alamat Checkout
+          </Link>
         </div>
 
-        {/* Right: Order Summary (Sticky) */}
-        <aside className="w-full lg:w-[380px]">
-          <OrderSummaryCard
-            title="Ringkasan Pembayaran"
-            rows={[
-              {
-                label: `Subtotal (${totalItems} item)`,
-                value: formatRupiah(subtotal),
-              },
-              {
-                label: "Pengiriman",
-                value: formatRupiah(shippingFee),
-              },
-              {
-                label: "Biaya Admin",
-                value: formatRupiah(adminFee),
-              },
-            ]}
-            totalLabel="Total Bayar"
-            totalValue={formatRupiah(total)}
-          />
-        </aside>
+        <CheckoutPaymentMethod />
+
+        <button
+          type="button"
+          disabled={isSubmitting}
+          onClick={onContinue}
+          className={styles.primaryCta}
+        >
+          <CreditCard className="size-4" aria-hidden="true" />
+          {isSubmitting ? "Membuat Nomor VA..." : "Buat Nomor VA"}
+        </button>
       </div>
-    </div>
+    </CheckoutShell>
   );
 }

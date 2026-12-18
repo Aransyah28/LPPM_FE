@@ -1,136 +1,265 @@
 "use client";
 
-import { ArrowRight, Lock, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { ArrowRight, LoaderCircle, Minus, Plus, X } from "lucide-react";
 import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { toast } from "sonner";
 
-import { OrderSummaryCard } from "@/components/shop/order-summary-card";
-import { BackNavLink } from "@/components/shared/back-nav-link";
-import { buttonVariants } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { formatRupiah } from "@/lib/format";
+import { BookCover } from "@/components/shared/book-cover";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useCatalogRequest } from "@/hooks/use-catalog-request";
+import { fetchPublishedBooks } from "@/lib/catalog";
+import { formatAuthors, formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useCartStore } from "@/stores/cart-store";
+import { useAuthStore } from "@/stores/auth-store";
+import { MAX_ORDER_ITEM_QUANTITY, useCartStore } from "@/stores/cart-store";
 import { useCatalogStore } from "@/stores/catalog-store";
+import styles from "./cart.module.css";
+
+const CART_BATCH_SIZE = 10;
 
 export default function CartPage() {
+  const { response } = useCatalogRequest(null, fetchPublishedBooks);
+  const currentUserId = useAuthStore((state) => state.currentUserId);
+  const cachedBooks = useCatalogStore((state) => state.books);
   const items = useCartStore((state) => state.items);
+  const syncCart = useCartStore((state) => state.syncCart);
   const increaseQty = useCartStore((state) => state.increaseQty);
   const decreaseQty = useCartStore((state) => state.decreaseQty);
   const removeItem = useCartStore((state) => state.removeItem);
-  const subtotal = useCartStore((state) => state.getSubtotal());
-  const books = useCatalogStore((state) => state.books);
-  const totalItems = items.reduce((acc, item) => acc + item.qty, 0);
+  const clearCart = useCartStore((state) => state.clearCart);
+  const selectedBookIds = useCartStore((state) => state.selectedBookIds);
+  const setBookSelected = useCartStore((state) => state.setBookSelected);
+  const setSelectedBookIds = useCartStore((state) => state.setSelectedBookIds);
+  const [visibleCount, setVisibleCount] = useState(CART_BATCH_SIZE);
+  const [isLoadingMore, startLoadingMore] = useTransition();
+  const loadMoreTarget = useRef<HTMLDivElement>(null);
 
-  const rows = items
-    .map((item) => {
-      const book = books.find((candidate) => candidate.id === item.bookId);
-      if (!book) return null;
-      return { book, item };
-    })
-    .filter(Boolean) as { book: (typeof books)[number]; item: (typeof items)[number] }[];
+  useEffect(() => {
+    if (currentUserId) {
+      void syncCart(currentUserId);
+    }
+  }, [currentUserId, syncCart]);
 
-  if (rows.length === 0) {
-    return (
-      <div className="mx-auto w-full max-w-[1440px] space-y-8 px-5 pb-16 pt-4 md:px-8 xl:px-10">
-        <div className="flex items-center gap-3">
-          <BackNavLink href="/dashboard" label="Kembali ke Dashboard" />
-          <h2 className="text-2xl font-semibold leading-tight tracking-[-0.01em] text-foreground md:text-3xl">Keranjang Belanja</h2>
-        </div>
-        <Card className="flex flex-col items-center justify-center border-border p-12 text-center shadow-sm">
-          <div className="mb-6 flex size-20 items-center justify-center rounded-full bg-muted">
-            <ShoppingBag className="size-10 text-muted-foreground" />
-          </div>
-          <h2 className="mb-2 text-2xl font-semibold text-foreground">Keranjang Anda Kosong</h2>
-          <p className="mb-8 text-muted-foreground">
-            Belum ada buku di keranjang. Ayo cari buku yang Anda butuhkan di katalog kami.
-          </p>
-          <Link href="/catalog" className={cn(buttonVariants({ variant: "default" }), "h-10 px-8 rounded-lg")}>
-            Mulai Belanja
-          </Link>
-        </Card>
-      </div>
-    );
-  }
+  const booksById = useMemo(() => {
+    const books = response?.ok && response.data ? response.data : cachedBooks;
+    return new Map(books.map((book) => [book.id, book]));
+  }, [cachedBooks, response]);
+
+  const rows = items.map((item) => ({ book: booksById.get(item.bookId), item }));
+  const availableIds = rows.flatMap(({ book, item }) => book ? [item.bookId] : []);
+  const selectedIds = new Set(selectedBookIds);
+  const selectedItems = items.filter(({ bookId }) => selectedIds.has(bookId) && booksById.has(bookId));
+  const allSelected = availableIds.length > 0 && selectedItems.length === availableIds.length;
+  const totalItems = selectedItems.reduce((acc, item) => acc + item.qty, 0);
+  const subtotal = selectedItems.reduce(
+    (acc, item) => acc + (booksById.get(item.bookId)?.harga ?? item.hargaSnapshot) * item.qty,
+    0,
+  );
+  const hasMore = visibleCount < rows.length;
+  const loadMore = useCallback(() => {
+    if (!hasMore || isLoadingMore) return;
+    // Grow the rendered range so the earlier rows stay mounted.
+    startLoadingMore(() => setVisibleCount(visibleCount + CART_BATCH_SIZE));
+  }, [hasMore, isLoadingMore, visibleCount]);
+
+  useEffect(() => {
+    const target = loadMoreTarget.current;
+    if (!target || !hasMore || isLoadingMore || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) loadMore();
+    });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hasMore, isLoadingMore, loadMore]);
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] space-y-8 px-5 pb-16 pt-4 md:px-8 xl:px-10">
-      <div className="flex items-center gap-3">
-        <BackNavLink href="/dashboard" label="Kembali ke Dashboard" />
-        <h2 className="text-2xl font-semibold leading-tight tracking-[-0.01em] text-foreground md:text-3xl">Keranjang Belanja</h2>
-      </div>
-      
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        {/* Cart Items */}
-        <div className="lg:col-span-8">
-          <Card className="mb-6 rounded-lg border-border p-4 sm:p-6">
-            {rows.map(({ book, item }) => (
-              <div key={book.id} className="flex flex-col gap-4 border-b border-border py-5 first:pt-0 last:border-0 last:pb-0 sm:flex-row">
-                <div className="relative h-28 w-20 shrink-0 overflow-hidden rounded bg-muted sm:h-32 sm:w-24">
-                  <img alt={book.judul} className="h-full w-full object-cover" src={book.coverUrl} />
-                </div>
-                <div className="flex flex-grow flex-col justify-between py-1">
-                  <div>
-                    <h3 className="mb-1 text-base font-semibold leading-tight text-foreground sm:text-lg">{book.judul}</h3>
-                    <p className="mb-2 text-sm text-muted-foreground">{book.penulis}</p>
-                    <span className="inline-block rounded bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground sm:text-xs">{book.kategori}</span>
-                  </div>
-                  <div className="mt-4 flex items-center justify-between sm:mt-0">
-                    <div className="text-base font-semibold text-foreground sm:text-lg">{formatRupiah(item.hargaSnapshot)}</div>
-                    <div className="flex items-center gap-3 sm:gap-4">
-                      <div className="flex items-center rounded border border-border">
-                        <button onClick={() => decreaseQty(book.id)} aria-label="Kurangi jumlah" className="px-2 py-1 text-muted-foreground transition-colors hover:bg-muted sm:px-3">
-                          <Minus className="size-3 sm:size-4" />
-                        </button>
-                        <span className="w-6 px-1 text-center text-sm sm:w-8 sm:px-2 sm:text-base">{item.qty}</span>
-                        <button onClick={() => increaseQty(book)} disabled={item.qty >= book.stok} aria-label="Tambah jumlah" className="px-2 py-1 text-muted-foreground transition-colors hover:bg-muted disabled:opacity-50 sm:px-3">
-                          <Plus className="size-3 sm:size-4" />
-                        </button>
-                      </div>
-                      <button onClick={() => removeItem(book.id)} aria-label="Hapus produk" className="p-1.5 text-destructive transition-colors hover:text-destructive/80 sm:p-2">
-                        <Trash2 className="size-4 sm:size-5" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </Card>
-        </div>
-
-        {/* Order Summary */}
-        <div className="lg:col-span-4">
-          <OrderSummaryCard
-            title="Ringkasan Pesanan"
-            rows={[
-              {
-                label: `Subtotal (${totalItems} item)`,
-                value: formatRupiah(subtotal),
-              },
-            ]}
-            totalLabel="Total Harga"
-            totalValue={formatRupiah(subtotal)}
-            stickyTopClassName="top-32"
-            action={
-              <Link
-                href="/checkout"
-                className={cn(
-                  buttonVariants({ variant: "default" }),
-                  "flex h-12 w-full items-center justify-center gap-2 rounded-lg",
-                )}
-              >
-                Lanjut Checkout
-                <ArrowRight className="size-4" />
+    <>
+        {rows.length === 0 ? (
+          <section aria-label="Status keranjang" className="mx-auto max-w-lg py-10 text-center">
+            <p className="text-lg font-medium text-(--home-ink) sm:text-xl">
+              Keranjang Anda saat ini masih kosong.
+            </p>
+            <div className="mt-6">
+              <Link href="/catalog" className={styles.emptyAction}>
+                Lanjut Belanja
               </Link>
-            }
-            footer={
-              <p className="flex items-center justify-center gap-1 text-center text-xs text-muted-foreground">
-                <Lock className="size-3" />
-                Pembayaran aman dan terenkripsi oleh LPPM UPNVJ.
+            </div>
+          </section>
+        ) : (
+          <section aria-label="Daftar item keranjang">
+            <div className={styles.summaryGrid}>
+              <section aria-labelledby="informasi-belanja" className={styles.summaryCard}>
+                <h2 id="informasi-belanja" className={styles.summaryTitle}>Informasi Belanja</h2>
+                <dl className="flex flex-wrap justify-between gap-2 text-sm" aria-live="polite">
+                  <dt className="font-medium">Buku dipilih</dt>
+                  <dd className="tabular-nums">{totalItems} buku</dd>
+                </dl>
+                <p className="mt-3 text-sm leading-relaxed text-(--home-muted)">
+                  Centang buku yang ingin dibeli. Ongkos kirim dan pembayaran ditampilkan saat checkout.
+                </p>
+              </section>
+
+              <section aria-labelledby="ringkasan-keranjang" className={styles.summaryCard}>
+                <h2 id="ringkasan-keranjang" className={styles.summaryTitle}>Ringkasan Belanja</h2>
+                <dl className={styles.totalRow} aria-live="polite">
+                  <dt>Subtotal</dt>
+                  <dd className="font-semibold tabular-nums">{formatRupiah(subtotal)}</dd>
+                </dl>
+                {selectedItems.length > 0 ? (
+                  <Link
+                    href="/checkout"
+                    className={styles.checkoutButton}
+                    onClick={() => setSelectedBookIds(selectedItems.map(({ bookId }) => bookId))}
+                  >
+                    Lanjut Checkout <ArrowRight className="size-4" aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <button type="button" disabled className={styles.checkoutButton}>Lanjut Checkout</button>
+                )}
+              </section>
+            </div>
+
+            <div className="mb-3 mt-7 flex flex-wrap items-center justify-between gap-3 sm:mt-10">
+              <div className="flex items-center gap-2.5 text-sm">
+                <Checkbox
+                  aria-label="Pilih semua buku"
+                  checked={allSelected || (selectedItems.length > 0 ? "indeterminate" : false)}
+                  disabled={!availableIds.length}
+                  onCheckedChange={() => setSelectedBookIds(allSelected ? [] : availableIds)}
+                  className={styles.checkbox}
+                />
+                <span>Pilih semua buku</span>
+              </div>
+              <p className="text-sm text-(--home-muted)" aria-live="polite">
+                {Math.min(visibleCount, rows.length)} dari {rows.length} produk
               </p>
-            }
-          />
-        </div>
-      </div>
-    </div>
+            </div>
+
+            <div className={styles.tableWrap}>
+              <table className={styles.cartTable} aria-label="Buku di keranjang" role="table">
+                <thead>
+                  <tr>
+                    <th scope="col">Pilih</th>
+                    <th scope="col">Gambar</th>
+                    <th scope="col">Produk</th>
+                    <th scope="col">Harga</th>
+                    <th scope="col">Jumlah</th>
+                    <th scope="col">Subtotal</th>
+                    <th scope="col">Hapus</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.slice(0, visibleCount).map(({ book, item }) => {
+                    const title = book?.judul ?? item.judul ?? "Buku LPPM";
+                    const href = book ? `/catalog/${encodeURIComponent(book.slug || book.id)}` : null;
+                    const meta = book
+                      ? book.kategori || formatAuthors(book.daftarPenulis, book.penulis)
+                      : !response ? "Memuat informasi buku…" : "Buku tidak tersedia untuk dibeli";
+
+                    return (
+                      <tr key={item.bookId} role="row">
+                        <td className={styles.pickCell} role="cell">
+                          <Checkbox
+                            aria-label={`Pilih ${title}`}
+                            checked={Boolean(book) && selectedIds.has(item.bookId)}
+                            disabled={!book}
+                            onCheckedChange={(checked) => setBookSelected(item.bookId, checked)}
+                            className={styles.checkbox}
+                          />
+                        </td>
+                        <td className={styles.coverCell} role="cell">
+                          {book && href ? (
+                            <Link href={href} className={styles.thumbnailLink} aria-label={title}>
+                              <BookCover src={book.coverUrl || book.gambarProduk?.[0] || ""} alt="" fill sizes="110px" className="object-cover" />
+                            </Link>
+                          ) : (
+                            <div className={styles.thumbnailLink}>
+                              {item.coverUrl ? <BookCover src={item.coverUrl} alt="" fill sizes="110px" className="object-cover" /> : <BookCover src="" alt="" />}
+                            </div>
+                          )}
+                        </td>
+                        <td className={styles.productCell} role="cell">
+                          {href ? <Link href={href} className={styles.productTitle}>{title}</Link> : <span className={styles.productTitle}>{title}</span>}
+                          {meta ? <p className={styles.productMeta}>{meta}</p> : null}
+                        </td>
+                        <td className={cn(styles.moneyCell, styles.priceCell)} role="cell">
+                          {formatRupiah(book?.harga ?? item.hargaSnapshot)}
+                        </td>
+                        <td className={styles.quantityCell} role="cell">
+                          <div className={styles.qtyStepper}>
+                            <button
+                              type="button"
+                              onClick={() => void decreaseQty(item.bookId).then((res) => { if (!res.ok) toast.error(res.message); })}
+                              aria-label={`Kurangi jumlah ${title}`}
+                              className={styles.qtyButton}
+                            >
+                              <Minus className="size-3.5" aria-hidden="true" />
+                            </button>
+                            <span className={styles.qtyValue} aria-live="polite">
+                              {item.qty}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void increaseQty(item.bookId).then((res) => { if (!res.ok) toast.error(res.message); })}
+                              disabled={!book || item.qty >= MAX_ORDER_ITEM_QUANTITY}
+                              aria-label={`Tambah jumlah ${title}`}
+                              className={styles.qtyButton}
+                            >
+                              <Plus className="size-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </td>
+                        <td className={cn(styles.moneyCell, styles.subtotalCell)} role="cell">
+                          <span className={styles.mobileSubtotal}>Subtotal</span>
+                          {formatRupiah((book?.harga ?? item.hargaSnapshot) * item.qty)}
+                        </td>
+                        <td className={styles.deleteCell} role="cell">
+                          <button
+                            type="button"
+                            onClick={() => void removeItem(item.bookId).then((res) => { if (!res.ok) toast.error(res.message); })}
+                            aria-label={`Hapus ${title} dari keranjang`}
+                            className={styles.removeButton}
+                          >
+                            <X className="size-4" aria-hidden="true" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {hasMore && (
+              <div ref={loadMoreTarget} className="mt-4 flex justify-center">
+                <button type="button" onClick={loadMore} disabled={isLoadingMore} className={cn(styles.actionButton, styles.actionButtonMuted)}>
+                  {isLoadingMore ? (
+                    <span role="status" className="flex items-center gap-2">
+                      <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" /> Memuat buku…
+                    </span>
+                  ) : (
+                    `Tampilkan ${Math.min(CART_BATCH_SIZE, rows.length - visibleCount)} buku lagi`
+                  )}
+                </button>
+              </div>
+            )}
+
+            <div className={styles.actionsRow}>
+              <Link href="/catalog" className={styles.actionButton}>
+                Lanjut Belanja
+              </Link>
+              <button
+                type="button"
+                onClick={() => void clearCart().then((res) => { if (!res.ok) toast.error(res.message); })}
+                className={cn(styles.actionButton, styles.actionButtonMuted)}
+              >
+                Kosongkan Keranjang
+              </button>
+            </div>
+
+          </section>
+        )}
+    </>
   );
 }

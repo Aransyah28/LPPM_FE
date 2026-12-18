@@ -12,7 +12,7 @@ import {
 import { AdminDataTable, type AdminTableColumn } from "@/components/admin/admin-data-table";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminPagination } from "@/components/admin/admin-pagination";
-import { BookCover } from "@/components/admin/book-cover";
+import { BookCover } from "@/components/shared/book-cover";
 import { BookPriceCell } from "@/components/admin/book-price-cell";
 import { DebouncedSearchInput } from "@/components/admin/debounced-search-input";
 import { ProductFilterDialog } from "@/components/admin/product-filter-dialog";
@@ -32,7 +32,7 @@ import { formatAuthors, parseFlexibleDate } from "@/lib/format";
 import type { Book, ProductStatus } from "@/lib/types";
 import { bulkDiscountBooks, setProductStatus, useAdminStore } from "@/stores/admin-store";
 
-type ProductSortField = "judul" | "kategori" | "harga" | "stok" | "status" | "terakhirDiubah";
+type ProductSortField = "judul" | "kategori" | "harga" | "status" | "terakhirDiubah";
 
 const PRODUCT_STATUS_RANK: Record<ProductStatus, number> = {
   published: 1,
@@ -138,8 +138,6 @@ export default function KelolaProdukPage() {
           comparison = a.kategori.localeCompare(b.kategori, "id");
         } else if (sortField === "harga") {
           comparison = a.harga - b.harga;
-        } else if (sortField === "stok") {
-          comparison = (a.stok ?? 0) - (b.stok ?? 0);
         } else if (sortField === "status") {
           comparison = PRODUCT_STATUS_RANK[a.status] - PRODUCT_STATUS_RANK[b.status];
         } else if (sortField === "terakhirDiubah") {
@@ -339,15 +337,6 @@ export default function KelolaProdukPage() {
       numeric: true,
       cellClassName: "whitespace-nowrap font-normal text-foreground",
       render: (book) => <BookPriceCell price={book.harga} discount={book.discount} />,
-    },
-    {
-      key: "stok",
-      header: "Stok",
-      sortKey: "stok",
-      align: "center",
-      numeric: true,
-      cellClassName: "whitespace-nowrap font-normal text-foreground",
-      render: (book) => `${book.stok ?? 0}`,
     },
     {
       key: "status",

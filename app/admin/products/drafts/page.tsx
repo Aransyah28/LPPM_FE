@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { AdminDataTable, type AdminTableColumn } from "@/components/admin/admin-data-table";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminPagination } from "@/components/admin/admin-pagination";
-import { BookCover } from "@/components/admin/book-cover";
+import { BookCover } from "@/components/shared/book-cover";
 import { BookPriceCell } from "@/components/admin/book-price-cell";
 import { DebouncedSearchInput } from "@/components/admin/debounced-search-input";
 import { ProductFilterDialog } from "@/components/admin/product-filter-dialog";
@@ -33,7 +33,7 @@ import { formatAuthors, parseFlexibleDate } from "@/lib/format";
 import type { Book } from "@/lib/types";
 import { setProductStatus, updateBook, useAdminStore } from "@/stores/admin-store";
 
-type DraftSortField = "judul" | "kategori" | "harga" | "stok" | "terakhirDiubah";
+type DraftSortField = "judul" | "kategori" | "harga" | "terakhirDiubah";
 
 export default function DraftProdukPage() {
   const books = useAdminStore((state) => state.books);
@@ -63,7 +63,6 @@ export default function DraftProdukPage() {
   const [formPenulis, setFormPenulis] = useState("");
   const [formKategori, setFormKategori] = useState("");
   const [formHarga, setFormHarga] = useState("");
-  const [formStok, setFormStok] = useState("10");
 
   const draftBooks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -104,8 +103,6 @@ export default function DraftProdukPage() {
           comparison = a.kategori.localeCompare(b.kategori, "id");
         } else if (sortField === "harga") {
           comparison = a.harga - b.harga;
-        } else if (sortField === "stok") {
-          comparison = (a.stok ?? 0) - (b.stok ?? 0);
         } else if (sortField === "terakhirDiubah") {
           const tsA = parseFlexibleDate(a.updatedAt, a.terakhirDiubah);
           const tsB = parseFlexibleDate(b.updatedAt, b.terakhirDiubah);
@@ -137,7 +134,6 @@ export default function DraftProdukPage() {
     setFormPenulis(book.penulis);
     setFormKategori(book.kategori);
     setFormHarga(book.harga.toString());
-    setFormStok(book.stok.toString());
   };
 
   const handleSaveEdit = async (e: React.FormEvent) => {
@@ -150,7 +146,6 @@ export default function DraftProdukPage() {
       daftarPenulis: [formPenulis, ...(editingBook.daftarPenulis || []).slice(1)],
       kategori: formKategori,
       harga: parseInt(formHarga, 10) || 0,
-      stok: parseInt(formStok, 10) || 0,
     });
     if (!result.ok) {
       toast.error(result.message);
@@ -230,15 +225,6 @@ export default function DraftProdukPage() {
       numeric: true,
       cellClassName: "whitespace-nowrap font-normal text-foreground",
       render: (book) => <BookPriceCell price={book.harga} discount={book.discount} />,
-    },
-    {
-      key: "stok",
-      header: "Stok",
-      sortKey: "stok",
-      align: "center",
-      numeric: true,
-      cellClassName: "whitespace-nowrap font-normal text-foreground",
-      render: (book) => `${book.stok ?? 0}`,
     },
     {
       key: "terakhirDiubah",
@@ -416,19 +402,6 @@ export default function DraftProdukPage() {
                   required
                 />
               </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground">Stok (unit) *</label>
-              <Input
-                type="number"
-                min={0}
-                step={1}
-                value={formStok}
-                onChange={(e) => setFormStok(e.target.value)}
-                className="tabular-nums"
-                required
-              />
             </div>
 
             <DialogFooter>

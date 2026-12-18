@@ -1,6 +1,7 @@
 "use client";
 
 import { ShoppingCart } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -12,15 +13,24 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { getAuthToken } from "@/lib/api";
 import { formatRupiah } from "@/lib/format";
 import type { Book } from "@/lib/types";
+import { useAuthStore } from "@/stores/auth-store";
 import { useCartStore } from "@/stores/cart-store";
 
 export function BookCard({ book }: { book: Book }) {
+  const router = useRouter();
+  const currentUserId = useAuthStore((state) => state.currentUserId);
   const addItem = useCartStore((state) => state.addItem);
 
-  const onAdd = () => {
-    const result = addItem(book);
+  const onAdd = async () => {
+    if (!currentUserId || !getAuthToken()) {
+      toast.info("Silakan masuk terlebih dahulu untuk menambahkan buku ke keranjang.");
+      router.push("/login");
+      return;
+    }
+    const result = await addItem(book);
     if (!result.ok) toast.error(result.message);
   };
 
@@ -44,12 +54,6 @@ export function BookCard({ book }: { book: Book }) {
           <Badge variant="outline" className="rounded-full text-[10px]">
             {book.kategori}
           </Badge>
-          <Badge
-            variant={book.stok > 0 ? "secondary" : "destructive"}
-            className="text-[10px]"
-          >
-            {book.stok > 0 ? `Stok ${book.stok}` : "Habis"}
-          </Badge>
         </div>
         <div className="mt-auto flex items-center justify-between gap-3">
           <p className="text-base font-semibold tracking-tight xl:text-sm 2xl:text-base">
@@ -58,7 +62,6 @@ export function BookCard({ book }: { book: Book }) {
           <Button
             className="size-9 rounded-full border border-border bg-background text-foreground shadow-none hover:bg-primary hover:text-primary-foreground"
             size="icon-sm"
-            disabled={book.stok <= 0}
             onClick={onAdd}
             aria-label={`Tambah ${book.judul} ke keranjang`}
           >

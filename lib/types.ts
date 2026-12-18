@@ -62,7 +62,6 @@ export interface Book {
   judul: string;
   penulis: string;
   harga: number;
-  stok: number;
   coverUrl: string;
   kategori: string;
   status: ProductStatus;
@@ -91,11 +90,31 @@ export interface Book {
   } | null;
 }
 
+export interface BookSearchMatch {
+  matchedIn: Array<"judul" | "deskripsi">;
+  matchedTerms: string[];
+  isSemanticOnly: boolean;
+  relevancePercent: number;
+}
+
+export interface BookSearchResult extends Book {
+  searchMatch: BookSearchMatch;
+}
+
+export interface BookSearchMeta {
+  query: string;
+  total: number;
+  returned: number;
+  queryTerms: string[];
+  relatedTerms: string[];
+}
+
 export interface CartItem {
   bookId: string;
   qty: number;
   hargaSnapshot: number;
   judul?: string;
+  penulis?: string;
   coverUrl?: string;
 }
 
@@ -140,11 +159,4 @@ export interface Order {
   customerEmail?: string;
   firstProductTitle?: string;
   otherProductsCount?: number;
-}
-
-export interface ForgotPasswordToken {
-  email: string;
-  otp: string;
-  expiresAt: string;
-  verified: boolean;
 }

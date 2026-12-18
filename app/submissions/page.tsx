@@ -13,9 +13,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { StoreLoading } from "@/components/shop/store-loading";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SectionCard } from "@/components/ui/section-card";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -28,6 +30,7 @@ import { apiRequest } from "@/lib/api";
 import { fileToBase64, inferUploadMimeType } from "@/lib/file";
 import { formatAuthors, formatRupiah } from "@/lib/format";
 import type { PublishSubmission } from "@/lib/types";
+import { adminToken } from "@/stores/admin-store";
 
 interface PublicCategory {
   id: string;
@@ -55,7 +58,7 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
 }
 
-export default function PublicSubmissionFormPage() {
+export default function SubmissionFormPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const previewInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -269,7 +272,7 @@ export default function PublicSubmissionFormPage() {
             files: encodedFiles,
           }),
         },
-        null,
+        adminToken(),
       );
 
       if (!res.ok || !res.data) {
@@ -543,7 +546,7 @@ export default function PublicSubmissionFormPage() {
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <label className="block text-sm font-medium text-foreground">
+                  <label htmlFor={loadingCategories ? undefined : "submission-category"} className="block text-sm font-medium text-foreground">
                     Kategori <span className="text-destructive">*</span>
                   </label>
                   {categoryLoadError && (
@@ -557,27 +560,31 @@ export default function PublicSubmissionFormPage() {
                     </Button>
                   )}
                 </div>
-                <Select
-                  value={kategori}
-                  disabled={loadingCategories || categories.length === 0}
-                  onValueChange={(val) => {
-                    setKategori(val ?? "");
-                    clearError("kategori");
-                  }}
-                >
-                  <SelectTrigger aria-invalid={Boolean(errors.kategori)} className="w-full">
-                    <SelectValue
-                      placeholder={loadingCategories ? "Memuat kategori..." : "Pilih kategori"}
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories.map((cat) => (
-                      <SelectItem key={cat.id} value={cat.nama}>
-                        {cat.nama}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                {loadingCategories ? (
+                  <StoreLoading label="Memuat kategori pengajuan">
+                    <Skeleton className="h-9 w-full" />
+                  </StoreLoading>
+                ) : (
+                  <Select
+                    value={kategori}
+                    disabled={categories.length === 0}
+                    onValueChange={(val) => {
+                      setKategori(val ?? "");
+                      clearError("kategori");
+                    }}
+                  >
+                    <SelectTrigger id="submission-category" aria-invalid={Boolean(errors.kategori)} className="w-full">
+                      <SelectValue placeholder="Pilih kategori" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories.map((cat) => (
+                        <SelectItem key={cat.id} value={cat.nama}>
+                          {cat.nama}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
                 {categoryLoadError && (
                   <p className="text-xs font-medium text-destructive">{categoryLoadError}</p>
                 )}

@@ -19,7 +19,7 @@ import {
   OrderVolumeTrendChart,
   SalesValueTrendChart,
 } from "@/components/admin/analytics-charts";
-import { BookCover } from "@/components/admin/book-cover";
+import { BookCover } from "@/components/shared/book-cover";
 import { BookPriceCell } from "@/components/admin/book-price-cell";
 import { KpiStatCard } from "@/components/admin/kpi-stat-card";
 import { StatusBadge } from "@/components/admin/status-badge";

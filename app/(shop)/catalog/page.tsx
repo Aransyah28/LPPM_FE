@@ -1,65 +1,103 @@
 "use client";
 
-import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ChevronDown, ChevronLeft, ChevronRight, RotateCw, Search, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-import { BookTypeIcon } from "@/components/shop/book-type-icon";
 import { ProductCard } from "@/components/shop/product-card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+import { ShopFooter } from "@/components/shop/shop-footer";
+import { BookGridSkeleton, StoreLoading } from "@/components/shop/store-loading";
+import { StoreState, statePrimaryAction, stateSecondaryAction } from "@/components/shop/store-state";
+import theme from "@/components/shop/store-theme.module.css";
+import { Button } from "@/components/ui/button";
+import { InputWithIcon } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useCatalogRequest } from "@/hooks/use-catalog-request";
+import { useDebouncedSearch } from "@/hooks/use-debounced-search";
+import { fetchPublishedBooks } from "@/lib/catalog";
+import { formatAuthors } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useCatalogStore } from "@/stores/catalog-store";
-import { DISCOUNT_BY_BOOK_ID } from "@/lib/discounts";
+import styles from "./catalog.module.css";
 
-type SortOption = "newest" | "judul-asc" | "judul-desc" | "harga-asc" | "harga-desc";
+const sortOptions = [
+  { value: "newest", label: "Terbaru" },
+  { value: "judul-asc", label: "Judul A–Z" },
+  { value: "judul-desc", label: "Judul Z–A" },
+  { value: "harga-asc", label: "Harga terendah" },
+  { value: "harga-desc", label: "Harga tertinggi" },
+] as const;
+
+type SortOption = typeof sortOptions[number]["value"];
+type PageToken = number | "ellipsis-left" | "ellipsis-right";
+
+const CATALOG_PAGE_SIZE = 15;
+
+function buildPageTokens(current: number, total: number): PageToken[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, index) => index + 1);
+  }
+
+  const tokens: PageToken[] = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+
+  if (start > 2) {
+    tokens.push(start === 3 ? 2 : "ellipsis-left");
+  }
+
+  for (let page = start; page <= end; page += 1) {
+    tokens.push(page);
+  }
+
+  if (end < total - 1) {
+    tokens.push(end === total - 2 ? total - 1 : "ellipsis-right");
+  }
+
+  tokens.push(total);
+  return tokens;
+}
 
 export default function EtalasePage() {
-  const books = useCatalogStore((state) => state.books);
-  const fetchBooks = useCatalogStore((state) => state.fetchBooks);
-  const fetchCategories = useCatalogStore((state) => state.fetchCategories);
-
-  useEffect(() => {
-    void fetchBooks();
-    void fetchCategories();
-  }, [fetchBooks, fetchCategories]);
-
-  const publishedBooks = useMemo(
-    () => books.filter((b) => b.status === "published"),
-    [books]
-  );
-  const [selectedCategory, setSelectedCategory] = useState("Semua");
-  const [searchInput, setSearchInput] = useState("");
+  const { response, retry } = useCatalogRequest(null, fetchPublishedBooks);
+  const books = response?.data;
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchKeyword, setSearchKeyword] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("newest");
+  const [currentPage, setCurrentPage] = useState(1);
+  const search = useDebouncedSearch((value) => {
+    setSearchKeyword(value);
+    setCurrentPage(1);
+  });
+
+  useEffect(() => {
+    const initialQuery = new URLSearchParams(window.location.search).get("q")?.trim();
+    if (initialQuery) {
+      search.apply(initialQuery);
+    }
+    // Apply initial query parameter once on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const categories = useMemo(() => {
-    const grouped = publishedBooks.reduce<Record<string, number>>((acc, book) => {
-      acc[book.kategori] = (acc[book.kategori] ?? 0) + 1;
-      return acc;
-    }, {});
-
-    const sortedCategories = Object.keys(grouped).sort((a, b) => a.localeCompare(b));
-    return [{ name: "Semua", count: publishedBooks.length }, ...sortedCategories.map((name) => ({ name, count: grouped[name] }))];
-  }, [publishedBooks]);
+    const grouped = new Map<string | null, number>([[null, books?.length ?? 0]]);
+    for (const book of books ?? []) {
+      if (book.kategori) grouped.set(book.kategori, (grouped.get(book.kategori) ?? 0) + 1);
+    }
+    return [...grouped].sort(([a], [b]) => (a ?? "").localeCompare(b ?? "", "id"));
+  }, [books]);
 
   const filteredBooks = useMemo(() => {
     const normalizedKeyword = searchKeyword.trim().toLowerCase();
-    const result = publishedBooks.filter((book) => {
-      const matchCategory = selectedCategory === "Semua" || book.kategori === selectedCategory;
+    const result = (books ?? []).filter((book) => {
+      const matchCategory = selectedCategory === null || book.kategori === selectedCategory;
       const matchKeyword =
         normalizedKeyword.length === 0 ||
         book.judul.toLowerCase().includes(normalizedKeyword) ||
-        book.penulis.toLowerCase().includes(normalizedKeyword);
+        formatAuthors(book.daftarPenulis, book.penulis).toLowerCase().includes(normalizedKeyword) ||
+        book.isbn?.toLowerCase().includes(normalizedKeyword);
       return matchCategory && matchKeyword;
     });
 
-    return [...result].sort((a, b) => {
+    return result.sort((a, b) => {
       if (sortBy === "judul-asc") return a.judul.localeCompare(b.judul);
       if (sortBy === "judul-desc") return b.judul.localeCompare(a.judul);
       if (sortBy === "harga-asc") return a.harga - b.harga;
@@ -67,109 +105,223 @@ export default function EtalasePage() {
       return 0; // "newest" keeps original order
     });
   }, [books, searchKeyword, selectedCategory, sortBy]);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const resultsSection = useRef<HTMLElement>(null);
+  const resultCount = filteredBooks.length;
+  const totalCount = books?.length ?? 0;
+  const totalPages = Math.max(1, Math.ceil(resultCount / CATALOG_PAGE_SIZE));
+  const safePage = Math.min(Math.max(1, currentPage), totalPages);
+  const startIndex = (safePage - 1) * CATALOG_PAGE_SIZE;
+  const paginatedBooks = filteredBooks.slice(startIndex, startIndex + CATALOG_PAGE_SIZE);
+  const pageTokens = buildPageTokens(safePage, totalPages);
+
+  function handleCategoryChange(category: string | null) {
+    setSelectedCategory(category);
+    setCurrentPage(1);
+  }
+
+  function handleSortChange(nextSort: SortOption) {
+    setSortBy(nextSort);
+    setCurrentPage(1);
+  }
+
+  function handlePageChange(nextPage: number) {
+    const clamped = Math.min(Math.max(1, nextPage), totalPages);
+    setCurrentPage(clamped);
+    resultsSection.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function clearSearch() {
+    search.clear();
+    setCurrentPage(1);
+    searchInput.current?.focus();
+  }
+
+  function clearFilters() {
+    setSelectedCategory(null);
+    clearSearch();
+  }
 
   return (
-    <section className="-mt-6 bg-slate-50 pb-16 md:-mt-8">
-      <div className="mx-auto w-full max-w-[1440px] px-5 pt-6 md:px-8 md:pt-8">
-        <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-          <aside className="sticky hidden h-fit rounded-xl border border-slate-200 bg-white p-5 shadow-[0_8px_20px_-16px_rgba(15,23,42,0.45)] lg:block">
-            <div className="mb-5 border-b border-slate-200 pb-4">
-              <h2 className="text-lg font-semibold tracking-[-0.01em] text-slate-900">Kategori</h2>
-              <p className="mt-1 text-xs font-medium text-slate-500">Disiplin Akademik</p>
-            </div>
-            <div className="space-y-1.5">
-              {categories.map((category) => (
-                <button
-                  key={category.name}
-                  type="button"
-                  onClick={() => setSelectedCategory(category.name)}
-                  className={cn(
-                    "flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-all",
-                    selectedCategory === category.name
-                      ? "bg-slate-100 text-slate-900"
-                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                  )}
-                >
-                  <span className="flex items-center gap-2 truncate text-left">
-                    <BookTypeIcon type={category.name} className="size-4 shrink-0" />
-                    {category.name}
-                  </span>
-                  <span className="ml-2 text-xs text-slate-500">{category.count}</span>
-                </button>
-              ))}
-            </div>
-          </aside>
-
-          <div>
-            <div className="mb-6 rounded-xl border border-slate-200 bg-white p-4 shadow-[0_8px_20px_-16px_rgba(15,23,42,0.45)]">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h1 className="text-2xl font-semibold tracking-[-0.01em] text-slate-900">Semua Buku</h1>
-                <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
-                  <div className="relative flex-1 sm:w-64">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-                    <Input
-                      value={searchInput}
-                      onChange={(event) => {
-                        const value = event.target.value;
-                        setSearchInput(value);
-                        setSearchKeyword(value.trim());
-                      }}
-                      placeholder="Cari judul atau penulis..."
-                      className="h-10 w-full rounded-md border-slate-300 bg-white pl-9 text-slate-900 placeholder:text-slate-400"
-                    />
-                  </div>
-                  
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      className={cn(
-                        "inline-flex h-10 shrink-0 items-center rounded-md border border-slate-300 bg-white px-3 text-sm transition-colors outline-none hover:bg-slate-50",
-                        "focus-visible:ring-2 focus-visible:ring-slate-300"
-                      )}
-                    >
-                      <SlidersHorizontal className="mr-2 size-4 text-slate-500" />
-                      <span className="font-normal text-slate-700">Urutkan</span>
-                      <ChevronDown className="ml-2 size-4 text-slate-500" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-56">
-                      <DropdownMenuRadioGroup value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
-                        <DropdownMenuRadioItem value="newest">Terbaru</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="judul-asc">Judul A-Z</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="judul-desc">Judul Z-A</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="harga-asc">Harga: Murah ke Mahal</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="harga-desc">Harga: Mahal ke Murah</DropdownMenuRadioItem>
-                      </DropdownMenuRadioGroup>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              </div>
-
-            </div>
-
-            {filteredBooks.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-12 text-center">
-                <p className="text-sm font-medium text-slate-900">Buku tidak ditemukan.</p>
-                <p className="mt-1 text-xs text-slate-500">Coba kata kunci atau kategori lain.</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                {filteredBooks.map((book) => {
-                  const discount = DISCOUNT_BY_BOOK_ID[book.id];
-                  return (
-                  <ProductCard
-                    key={book.id}
-                    book={book}
-                    imageUrl={book.coverUrl}
-                    meta={book.kategori}
-                    originalPrice={discount?.originalPrice}
-                    discountLabel={discount?.discountLabel}
-                  />
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
+    <div className={cn(theme.storeTheme, "-mt-6")}>
+      <div className="border-b border-(--home-line) bg-(--home-hero) py-7 text-center sm:py-9">
+        <h1 className={cn(theme.homeGutter, "text-3xl font-semibold tracking-tight sm:text-4xl")}>Etalase Buku</h1>
       </div>
-    </section>
+
+      <div className={cn(theme.homeGutter, styles.layout, "pb-16 pt-7 sm:pt-10 md:pb-24")}>
+        <aside className={styles.sidebar} aria-labelledby="kategori-katalog">
+          <h2 id="kategori-katalog" className="border-b border-(--home-line) pb-3 text-lg font-semibold tracking-tight">
+            Kategori
+          </h2>
+          {!response ? (
+            <div aria-hidden="true" className="space-y-2 py-3">
+              {Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-8 w-full motion-reduce:animate-none" />)}
+            </div>
+          ) : response.ok && (
+            <ul className="pt-2">
+              {categories.map(([name, count]) => (
+                <li key={name === null ? "all" : `category:${name}`}>
+                  <button
+                    type="button"
+                    onClick={() => handleCategoryChange(name)}
+                    aria-pressed={selectedCategory === name}
+                    className={styles.category}
+                  >
+                    <span className="min-w-0 text-left [overflow-wrap:anywhere]">{name ?? "Semua kategori"}</span>
+                    <span className="shrink-0 text-xs tabular-nums">{count}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </aside>
+
+        <section ref={resultsSection} aria-labelledby="hasil-katalog" className="min-w-0 scroll-mt-24">
+          <h2 id="hasil-katalog" className="sr-only">Hasil katalog</h2>
+          <div className={styles.toolbar}>
+            <div className={cn(styles.search, "relative")}>
+              <InputWithIcon
+                ref={searchInput}
+                icon={Search}
+                type="text"
+                role="searchbox"
+                enterKeyHint="search"
+                value={search.value}
+                onChange={search.onChange}
+                onKeyDown={search.onKeyDown}
+                aria-label="Cari judul, penulis, atau ISBN"
+                placeholder="Cari judul, penulis, atau ISBN"
+                className={cn(styles.control, "pl-9 pr-10")}
+                iconClassName="text-(--home-muted)"
+              />
+              {search.value && (
+                <button
+                  type="button"
+                  onClick={clearSearch}
+                  aria-label="Bersihkan pencarian"
+                  className="absolute right-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-sm text-(--home-muted) hover:bg-(--home-hero) focus-visible:outline-2 focus-visible:outline-(--home-accent)"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            {/* Both category controls synchronize with the same selected value. */}
+            <label className={styles.mobileCategory} htmlFor="kategori-ponsel">
+              <span className="text-xs font-medium text-(--home-muted)">Kategori</span>
+              <span className="relative block min-w-0">
+                <select
+                  id="kategori-ponsel"
+                  className={cn(styles.control, styles.select)}
+                  value={selectedCategory ?? ""}
+                  disabled={!response?.ok}
+                  onChange={(event) => handleCategoryChange(event.target.value || null)}
+                >
+                  {categories.map(([name]) => (
+                    <option key={name === null ? "all" : `category:${name}`} value={name ?? ""}>{name ?? "Semua kategori"}</option>
+                  ))}
+                </select>
+                <ChevronDown className={styles.chevron} aria-hidden="true" />
+              </span>
+            </label>
+
+            <label className={styles.sort} htmlFor="urutan-buku">
+              <span className="text-xs font-medium text-(--home-muted)">Urutkan</span>
+              <span className="relative block min-w-0">
+                <select id="urutan-buku" value={sortBy} onChange={(event) => handleSortChange(event.target.value as SortOption)} className={cn(styles.control, styles.select)}>
+                  {sortOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                </select>
+                <ChevronDown className={styles.chevron} aria-hidden="true" />
+              </span>
+            </label>
+          </div>
+
+          {!response ? (
+            <StoreLoading label="Memuat katalog buku">
+              <BookGridSkeleton count={6} className={styles.grid} publication />
+            </StoreLoading>
+          ) : !response.ok ? (
+            <StoreState kind="error" title="Katalog gagal dimuat" description="Coba muat ulang untuk melihat koleksi buku LPPM Store.">
+              <Button className={statePrimaryAction} onClick={retry}>
+                <RotateCw aria-hidden="true" /> Coba lagi
+              </Button>
+            </StoreState>
+          ) : totalCount === 0 ? (
+            <StoreState kind="empty" title="Belum ada buku di etalase" description="Terbitan LPPM UPNVJ akan muncul setelah dipublikasikan." />
+          ) : resultCount === 0 ? (
+            <StoreState kind="empty" title="Buku tidak ditemukan" description="Coba kata kunci atau kategori lain.">
+              <Button variant="outline" className={stateSecondaryAction} onClick={clearFilters}>Reset pencarian dan kategori</Button>
+            </StoreState>
+          ) : (
+            <>
+              <div className={styles.grid}>
+                {paginatedBooks.map((book) => (
+                  <ProductCard key={book.id} book={book} className={cn(theme.publicationCard, styles.catalogCard)} />
+                ))}
+              </div>
+
+              <div className={styles.pagination}>
+                <p className={styles.paginationSummary}>
+                  Menampilkan <span className="font-semibold text-(--home-ink)">{startIndex + 1}–{startIndex + paginatedBooks.length}</span> dari{" "}
+                  <span className="font-semibold text-(--home-ink)">{resultCount}</span> buku
+                </p>
+
+                <nav aria-label="Navigasi halaman etalase" className={styles.paginationNav}>
+                  <button
+                    type="button"
+                    disabled={safePage <= 1}
+                    onClick={() => handlePageChange(safePage - 1)}
+                    className={styles.pageButton}
+                    aria-label="Halaman sebelumnya"
+                  >
+                    <ChevronLeft className="size-4" aria-hidden="true" />
+                    <span className="hidden sm:inline">Sebelumnya</span>
+                  </button>
+
+                  <div className="flex flex-wrap items-center gap-1">
+                    {pageTokens.map((token) => {
+                      if (typeof token !== "number") {
+                        return (
+                          <span key={token} className="px-1.5 text-sm text-(--home-muted)" aria-hidden="true">
+                            ...
+                          </span>
+                        );
+                      }
+
+                      const isActive = token === safePage;
+                      return (
+                        <button
+                          key={token}
+                          type="button"
+                          onClick={() => handlePageChange(token)}
+                          aria-current={isActive ? "page" : undefined}
+                          aria-label={`Halaman ${token}`}
+                          className={cn(styles.pageNumber, isActive && styles.pageNumberActive)}
+                        >
+                          {token}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={safePage >= totalPages}
+                    onClick={() => handlePageChange(safePage + 1)}
+                    className={styles.pageButton}
+                    aria-label="Halaman berikutnya"
+                  >
+                    <span className="hidden sm:inline">Berikutnya</span>
+                    <ChevronRight className="size-4" aria-hidden="true" />
+                  </button>
+                </nav>
+              </div>
+            </>
+          )}
+        </section>
+      </div>
+
+      <ShopFooter contentClassName={theme.homeGutter} />
+    </div>
   );
 }

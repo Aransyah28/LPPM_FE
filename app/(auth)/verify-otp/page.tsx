@@ -2,119 +2,138 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
 import { z } from "zod";
 
-import { OtpCodeInput } from "@/components/auth/otp-code-input";
-import { BackNavLink } from "@/components/shared/back-nav-link";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-} from "@/components/ui/card";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
+import { authFieldStyle, authSubmitStyle } from "../auth-form-styles";
+import { RecoveryHeading, RecoveryStartOver } from "../recovery-content";
 
 const otpSchema = z.object({
-  otp: z
-    .string()
-    .length(6, "OTP harus 6 digit.")
-    .regex(/^\d+$/, "OTP hanya boleh angka."),
+  otp: z.string().regex(/^\d{6}$/, "Masukkan kode verifikasi 6 digit."),
 });
 
 type OtpInput = z.infer<typeof otpSchema>;
 
 export default function VerifyOtpPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const verifyOtp = useAuthStore((state) => state.verifyOtp);
-  const forgotToken = useAuthStore((state) => state.forgotPasswordToken);
-  const initialEmail = searchParams.get("email") ?? "";
-
+  const requestPasswordReset = useAuthStore((state) => state.requestPasswordReset);
+  const recovery = useAuthStore((state) => state.passwordRecovery);
+  const [isResending, setIsResending] = useState(false);
+  const [resendMessage, setResendMessage] = useState("");
   const form = useForm<OtpInput>({
     resolver: zodResolver(otpSchema),
-    defaultValues: {
-      otp: "",
-    },
+    defaultValues: { otp: "" },
   });
 
-  const onSubmit = async (values: OtpInput) => {
-    if (!initialEmail) {
-      toast.error("Email tidak ditemukan. Silakan ulangi dari halaman lupa kata sandi.");
-      router.push("/forgot-password");
-      return;
-    }
+  if (!recovery) return <RecoveryStartOver />;
 
-    const result = await verifyOtp(initialEmail, values.otp);
+  const { email, emailSent, otp, verified } = recovery;
+  const canVerify = Boolean(otp || emailSent);
+  const title = verified ? "Kode terverifikasi" : otp ? "Kode verifikasi siap" : emailSent ? "Email sudah terkirim" : "Kode belum tersedia";
+
+  const onSubmit = async ({ otp: code }: OtpInput) => {
+    setResendMessage("");
+    const result = await verifyOtp(email, code);
     if (!result.ok) {
-      toast.error(result.message);
+      form.setError("root", { message: result.message });
       return;
     }
-
-    router.push(`/reset-password?email=${encodeURIComponent(initialEmail)}`);
+    router.push("/reset-password");
   };
 
+  async function resendCode() {
+    setIsResending(true);
+    setResendMessage("");
+    form.clearErrors();
+    try {
+      const result = await requestPasswordReset(email);
+      if (!result.ok) {
+        form.setError("root", { message: result.message });
+        return;
+      }
+      form.reset();
+      setResendMessage("Permintaan kode baru diproses.");
+    } finally {
+      setIsResending(false);
+    }
+  }
+
   return (
-    <Card className="w-full rounded-xl border border-border bg-background shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.05),0px_4px_6px_-4px_rgba(0,0,0,0.05)]">
-      <CardContent className="space-y-8 p-8">
-        <div className="flex items-start gap-3">
-          <BackNavLink href="/forgot-password" label="Kembali" className="mt-1" />
-          <div className="flex-1 space-y-2 pr-9 text-center">
-            <h1 className="text-3xl font-semibold tracking-[-0.01em] text-foreground">
-              Verifikasi OTP
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Masukkan kode OTP 6 digit untuk melanjutkan reset kata sandi
-            </p>
-          </div>
+    <div className="space-y-6">
+      <RecoveryHeading title={title}>
+        {verified && "Lanjutkan untuk membuat kata sandi baru."}
+        {!verified && otp && "Masukkan kode simulasi di bawah untuk melanjutkan."}
+        {!verified && !otp && emailSent && (
+          <>Cek kotak masuk atau folder spam di <strong className="text-(--home-ink)">{email}</strong> untuk kode 6 digit.</>
+        )}
+        {!verified && !canVerify && "Pengiriman kode lewat email belum tersedia. Coba minta kode baru."}
+      </RecoveryHeading>
+      {otp && !verified && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border border-(--home-line) bg-(--home-paper) px-4 py-3 text-sm">
+          <span className="text-(--home-muted)">Kode simulasi untuk <strong className="break-all text-(--home-ink)">{email}</strong></span>
+          <code className="font-mono text-lg font-semibold tracking-[0.15em]">{otp}</code>
         </div>
-        <Alert>
-          <AlertTitle>OTP Simulasi</AlertTitle>
-          <AlertDescription className="space-y-1">
-            <p>OTP dummy: {forgotToken?.otp ?? "-"}</p>
-            <p>Kedaluwarsa: {forgotToken?.expiresAt ?? "-"}</p>
-          </AlertDescription>
-        </Alert>
-        <Form {...form}>
-          <form className="space-y-6" onSubmit={form.handleSubmit(onSubmit)}>
-            <FormField
-              control={form.control}
-              name="otp"
-              render={({ field }) => (
-                <FormItem className="space-y-1.5">
-                  <FormLabel>Kode OTP</FormLabel>
-                  <FormControl>
-                    <OtpCodeInput value={field.value} onChange={field.onChange} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <Button
-              type="submit"
-              disabled={form.formState.isSubmitting}
-              className="h-10 w-full rounded-lg"
+      )}
+      {verified ? (
+        <div className="text-center">
+          <Link href="/reset-password" className={cn(buttonVariants(), authSubmitStyle)}>Buat kata sandi baru</Link>
+        </div>
+      ) : (
+        <>
+          {canVerify && (
+            <Form {...form}>
+              <form noValidate className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
+                <FormField
+                  control={form.control}
+                  name="otp"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Kode verifikasi</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          placeholder="6 digit"
+                          className={cn("h-12 font-mono", authFieldStyle)}
+                          onChange={(event) => field.onChange(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <Button type="submit" disabled={form.formState.isSubmitting || isResending} className={authSubmitStyle}>
+                  {form.formState.isSubmitting ? "Memverifikasi..." : "Verifikasi kode"}
+                </Button>
+              </form>
+            </Form>
+          )}
+          {form.formState.errors.root?.message && (
+            <p className="text-sm text-destructive" role="alert">{form.formState.errors.root.message}</p>
+          )}
+          {resendMessage && <p role="status" className="text-sm text-(--home-muted)">{resendMessage}</p>}
+          <div className="flex flex-wrap justify-between gap-3 border-t border-(--home-line) pt-4 text-sm font-semibold text-(--home-accent)">
+            <button
+              type="button"
+              onClick={resendCode}
+              disabled={isResending || form.formState.isSubmitting}
+              className="hover:underline disabled:opacity-60"
             >
-              {form.formState.isSubmitting ? "Memverifikasi..." : "Verifikasi OTP"}
-            </Button>
-          </form>
-        </Form>
-        <p className="text-center text-sm text-muted-foreground">
-          <Link href="/forgot-password" className="font-medium text-primary hover:underline">
-            Kembali kirim ulang OTP
-          </Link>
-        </p>
-      </CardContent>
-    </Card>
+              {isResending ? "Meminta kode..." : "Kirim ulang kode"}
+            </button>
+            <Link href="/forgot-password" className="hover:underline">Ganti email</Link>
+          </div>
+        </>
+      )}
+    </div>
   );
 }

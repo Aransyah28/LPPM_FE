@@ -37,7 +37,7 @@ type AdminLoginInput = z.infer<typeof adminLoginSchema>;
 
 const ADMIN_HIGHLIGHTS = [
   "Verifikasi pengajuan publish dan terbitkan naskah ke katalog.",
-  "Kelola produk, stok draft, kategori, dan rincian pesanan.",
+  "Kelola produk, draft, kategori, dan rincian pesanan.",
   "Pantau ringkasan pendapatan dan laporan performa penjualan.",
 ];
 

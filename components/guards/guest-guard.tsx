@@ -7,7 +7,7 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import { getAuthToken } from "@/lib/api";
 import { useAuthStore } from "@/stores/auth-store";
 
-export function GuestGuard({ children }: { children: React.ReactNode }) {
+export function GuestGuard({ children, fallback }: { children: React.ReactNode; fallback: React.ReactNode }) {
   const router = useRouter();
   const hydrated = useHydrated();
   const currentUserId = useAuthStore((state) => state.currentUserId);
@@ -24,14 +24,9 @@ export function GuestGuard({ children }: { children: React.ReactNode }) {
     });
   }, [ensureValidSession, hydrated, router]);
 
-  if (!hydrated || (hasToken && !sessionValidated)) {
-    return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
-        Memuat...
-      </div>
-    );
+  if (!hydrated || (hasToken && (!sessionValidated || currentUserId))) {
+    return <>{fallback}</>;
   }
 
-  if (currentUserId && hasToken) return null;
   return <>{children}</>;
 }

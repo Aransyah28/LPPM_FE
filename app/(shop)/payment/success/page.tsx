@@ -1,107 +1,189 @@
 "use client";
 
-import { CheckCircle2 } from "lucide-react";
+import { Check, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useMemo } from "react";
 
+import { CheckoutShell, CheckoutSummaryPanel, type CheckoutSummaryItem } from "@/components/shop/checkout-shell";
+import styles from "@/components/shop/checkout.module.css";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
-import { formatDate, formatRupiah } from "@/lib/format";
+import { useCatalogRequest } from "@/hooks/use-catalog-request";
+import { fetchOrder } from "@/lib/orders";
+import { formatDate, formatRupiah, paymentMethodLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useOrderStore } from "@/stores/order-store";
 
 export default function PaymentSuccessPage() {
   const searchParams = useSearchParams();
   const orderId = searchParams.get("orderId") ?? "";
-  const getOrderById = useOrderStore((state) => state.getOrderById);
-  const order = useMemo(() => getOrderById(orderId), [getOrderById, orderId]);
+  const { response } = useCatalogRequest(orderId, fetchOrder);
+  const order = response?.ok ? response.data : undefined;
 
-  if (!order || order.status !== "paid") {
+  const isPaidOrder =
+    order &&
+    ["paid", "menunggu_pengiriman", "sedang_dikirim", "selesai"].includes(order.status);
+
+  if (!response && orderId) {
     return (
-      <div className="mx-auto w-full max-w-[1440px] px-5 pb-16 pt-4 md:px-8 xl:px-10">
-        <div className="mx-auto max-w-md rounded-xl border border-border bg-card p-8 text-center">
-          <h2 className="mb-2 text-lg font-semibold text-foreground">
-            Data pembayaran tidak ditemukan.
-          </h2>
-          <Link
-            href="/catalog"
-            className={cn(
-              buttonVariants({ variant: "default" }),
-              "mt-4 h-12 rounded-full px-8 font-semibold text-base",
-            )}
-          >
-          </Link>
+      <div className={cn(styles.shell, "grid min-h-[55vh] place-items-center px-5 py-12 -mt-6")}>
+        <p className="text-sm text-(--home-muted)">Memuat konfirmasi pesanan...</p>
+      </div>
+    );
+  }
+
+  if (!order || !isPaidOrder) {
+    return (
+      <div className={cn(styles.shell, "grid min-h-[55vh] place-items-center px-5 py-12 -mt-6")}>
+        <div className={cn(styles.thankCard, "w-full max-w-md p-8 text-center")}>
+          <h1 className="text-lg font-semibold text-(--home-ink)">
+            Data pembayaran tidak ditemukan
+          </h1>
+          <p className="mt-2 text-sm text-(--home-muted)">
+            Pesanan belum dibayar atau tautan konfirmasi tidak valid.
+          </p>
+          <div className="mt-6">
+            <Link href="/catalog" className={styles.primaryCta}>
+              Kembali ke Etalase
+            </Link>
+          </div>
         </div>
       </div>
     );
   }
 
+  const recipientName = order.address?.namaPenerima || order.customerName || "Pelanggan";
+  const summaryItems: CheckoutSummaryItem[] = order.items.map((item, index) => ({
+    id: item.bookId || String(index),
+    title: item.judul ?? "Buku LPPM",
+    subtitle: item.penulis,
+    coverUrl: item.coverUrl,
+    qty: item.qty,
+    lineTotal: item.hargaSnapshot * item.qty,
+  }));
+
+  const shippingFee = order.shippingFee ?? 0;
+  const adminFee = order.adminFee ?? order.biayaLayanan ?? 0;
+
+  const summaryPanel = (
+    <CheckoutSummaryPanel
+      items={summaryItems}
+      rows={[
+        { label: "Subtotal", value: formatRupiah(order.subtotal) },
+        ...(shippingFee > 0 ? [{ label: "Ongkos Kirim", value: formatRupiah(shippingFee) }] : []),
+        { label: "Biaya Admin & Layanan", value: formatRupiah(adminFee) },
+      ]}
+      totalLabel="Total Dibayar"
+      totalValue={formatRupiah(order.total)}
+    />
+  );
+
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-5 pb-16 pt-4 md:px-8 xl:px-10">
-      <div className="mx-auto max-w-xl">
-        {/* Success Header */}
-        <div className="mb-8 flex flex-col items-center text-center">
-          <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/20">
-            <CheckCircle2 className="size-9 text-emerald-600" />
+    <CheckoutShell summary={summaryPanel} summaryTotal={formatRupiah(order.total)}>
+      <div className="space-y-6">
+        {/* Thank You Header */}
+        <div className="flex items-start gap-4">
+          <div className="mt-0.5 grid size-12 shrink-0 place-items-center rounded-full border-2 border-(--home-button) text-(--home-button)">
+            <Check className="size-6" strokeWidth={2.25} aria-hidden="true" />
           </div>
-          <h1 className="text-2xl font-bold text-foreground md:text-3xl">
-            Pembayaran Berhasil!
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Terima kasih. Pesanan Anda sudah berhasil dibayar.
-          </p>
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-(--home-muted)">
+              Konfirmasi #{order.orderNumber || order.id}
+            </p>
+            <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-(--home-ink)">
+              Terima kasih, {recipientName}!
+            </h1>
+          </div>
         </div>
 
-        {/* Order Detail Card */}
-        <div className="mb-6 rounded-xl border border-border bg-card p-6">
-          <h2 className="mb-4 border-b border-border pb-3 text-base font-semibold text-foreground">
+        {/* Confirmation Status Card */}
+        <section aria-labelledby="status-konfirmasi" className={styles.thankCard}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <h2 id="status-konfirmasi" className="text-base font-semibold text-(--home-ink)">
+                Pesanan Anda telah dikonfirmasi
+              </h2>
+              <p className="text-sm leading-relaxed text-(--home-muted)">
+                Pembayaran telah diverifikasi pada {formatDate(order.paidAt || order.createdAt)}. Kami akan segera menyiapkan pengiriman buku Anda.
+              </p>
+            </div>
+            <Badge className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700">
+              <CheckCircle2 className="size-3.5" aria-hidden="true" />
+              LUNAS
+            </Badge>
+          </div>
+        </section>
+
+        {/* Order Details 2-column Grid Card */}
+        <section aria-labelledby="detail-pesanan-heading" className={styles.thankCard}>
+          <h2 id="detail-pesanan-heading" className="mb-4 text-base font-semibold text-(--home-ink)">
             Detail Pesanan
           </h2>
-          <div className="grid gap-3 text-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">ID Pesanan</span>
-              <span className="font-medium text-foreground">{order.id}</span>
+
+          <div className="grid gap-5 text-sm sm:grid-cols-2">
+            <div>
+              <h3 className="text-xs font-semibold text-(--home-muted)">Informasi Kontak</h3>
+              <p className="mt-1 font-medium text-(--home-ink)">
+                {order.customerName || recipientName}
+              </p>
+              {order.customerEmail ? (
+                <p className="mt-0.5 text-(--home-muted)">{order.customerEmail}</p>
+              ) : null}
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Waktu Pembayaran</span>
-              <span className="text-foreground">{formatDate(order.createdAt)}</span>
+
+            <div>
+              <h3 className="text-xs font-semibold text-(--home-muted)">Metode Pembayaran</h3>
+              <p className="mt-1 font-medium text-(--home-ink)">
+                {paymentMethodLabel(order.paymentMethod)} —{" "}
+                <span className="tabular-nums">{formatRupiah(order.total)}</span>
+              </p>
+              {order.vaNumber ? (
+                <p className="mt-0.5 text-xs tabular-nums text-(--home-muted)">
+                  VA: {order.vaNumber}
+                </p>
+              ) : null}
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Status</span>
-              <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400">
-                LUNAS
-              </Badge>
+
+            <div>
+              <h3 className="text-xs font-semibold text-(--home-muted)">Alamat Pengiriman</h3>
+              <p className="mt-1 font-medium text-(--home-ink)">{recipientName}</p>
+              {order.address?.telepon ? (
+                <p className="text-(--home-muted)">{order.address.telepon}</p>
+              ) : null}
+              <p className="mt-0.5 text-(--home-muted)">{order.address?.alamatLengkap}</p>
+              <p className="text-(--home-muted)">
+                {[order.address?.kota, order.address?.provinsi, order.address?.kodePos]
+                  .filter(Boolean)
+                  .join(", ")}
+              </p>
             </div>
-            <div className="flex items-center justify-between border-t border-border pt-3 text-base font-semibold">
-              <span>Total Dibayar</span>
-              <span>{formatRupiah(order.total)}</span>
+
+            <div>
+              <h3 className="text-xs font-semibold text-(--home-muted)">Metode Pengiriman</h3>
+              <p className="mt-1 font-medium text-(--home-ink)">
+                {order.shipping?.courier ?? "Kurir belum tercatat"}
+              </p>
+              <p className="mt-0.5 text-xs text-(--home-muted)">
+                Nomor Pesanan: {order.orderNumber || order.id}
+              </p>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Action Buttons */}
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Link
-            href="/catalog"
-            className={cn(
-              buttonVariants({ variant: "default" }),
-              "h-12 flex-1 justify-center rounded-full font-semibold text-base hover:opacity-90 active:scale-95 transition-all",
-            )}
-          >
-            Belanja Lagi
-          </Link>
+        {/* Footer Actions */}
+        <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
           <Link
             href={`/orders?orderId=${encodeURIComponent(order.id)}`}
-            className={cn(
-              buttonVariants({ variant: "outline" }),
-              "h-12 flex-1 justify-center rounded-full font-semibold text-base",
-            )}
+            className={styles.secondaryLink}
           >
             Lacak Pesanan
           </Link>
+          <Link
+            href="/catalog"
+            className={cn(styles.primaryCta, styles.thankContinueCta)}
+          >
+            Lanjut Belanja
+          </Link>
         </div>
       </div>
-    </div>
+    </CheckoutShell>
   );
 }

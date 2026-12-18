@@ -64,7 +64,6 @@ function UbahProdukInner({ targetBook }: { targetBook: Book }) {
     isbn: targetBook.isbn || "",
     tahunTerbit: targetBook.tahunTerbit || "",
     harga: String(targetBook.harga ?? ""),
-    stok: String(targetBook.stok ?? 0),
     status: targetBook.status || "published",
     berat: formatDimensionValue(targetBook.berat),
     panjang: formatDimensionValue(targetBook.panjang),

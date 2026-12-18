@@ -14,6 +14,6 @@ export function BookCover({ src, alt, ...props }: Omit<ImageProps, "src"> & { sr
       </div>
     );
   }
-  // External catalog covers load in the browser and fall back when unavailable.
+  // External covers load in the browser and fall back when unavailable.
   return <Image {...props} src={src} alt={alt} unoptimized={remote} onError={() => setFailedUrl(src)} />;
 }

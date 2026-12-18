@@ -4,13 +4,21 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { apiRequest, getAuthToken, setAuthToken } from "@/lib/api";
-import type { Address, ForgotPasswordToken, User } from "@/lib/types";
+import type { Address, User } from "@/lib/types";
+import { useCartStore } from "@/stores/cart-store";
+import { useOrderStore } from "@/stores/order-store";
 
 type Result = { ok: boolean; message: string };
-type ResetResult = Result & { otp?: string; expiresAt?: string };
+type PasswordRecovery = {
+  email: string;
+  otp?: string;
+  emailSent: boolean;
+  verified: boolean;
+};
 
 type RegisterInput = {
   nama: string;
+  alamat: string;
   email: string;
   password: string;
 };
@@ -39,14 +47,14 @@ function mapBackendUser(u: BackendUser): User {
 type AuthState = {
   users: User[];
   currentUserId: string | null;
-  forgotPasswordToken: ForgotPasswordToken | null;
+  passwordRecovery: PasswordRecovery | null;
   sessionValidated: boolean;
   ensureValidSession: () => Promise<boolean>;
   register: (payload: RegisterInput) => Promise<Result>;
   login: (email: string, password: string) => Promise<Result>;
   loginAdmin: (email: string, password: string) => Promise<Result>;
   logout: () => Promise<void>;
-  requestPasswordReset: (email: string) => Promise<ResetResult>;
+  requestPasswordReset: (email: string) => Promise<Result>;
   verifyOtp: (email: string, otp: string) => Promise<Result>;
   resetPassword: (email: string, password: string) => Promise<Result>;
   updateCurrentUserProfile: (payload: { nama: string; email: string }) => Promise<Result>;
@@ -65,12 +73,13 @@ export const useAuthStore = create<AuthState>()(
     (set, get) => ({
       users: [],
       currentUserId: null,
-      forgotPasswordToken: null,
+      passwordRecovery: null,
       sessionValidated: false,
 
       ensureValidSession: async () => {
         const token = getAuthToken();
         if (!token) {
+          useCartStore.getState().resetCartState();
           if (get().currentUserId !== null || !get().sessionValidated) {
             set({ currentUserId: null, sessionValidated: true });
           }
@@ -78,6 +87,10 @@ export const useAuthStore = create<AuthState>()(
         }
 
         if (get().sessionValidated && get().currentUserId) {
+          const userId = get().currentUserId!;
+          if (useCartStore.getState().syncedUserId !== userId) {
+            void useCartStore.getState().syncCart(userId);
+          }
           return true;
         }
 
@@ -95,11 +108,13 @@ export const useAuthStore = create<AuthState>()(
                 currentUserId: mapped.id,
                 sessionValidated: true,
               }));
+              void useCartStore.getState().syncCart(mapped.id);
               return true;
             }
 
             if (res.status === 401 || res.status === 403 || !res.status) {
               setAuthToken(null);
+              useCartStore.getState().resetCartState();
               set({ currentUserId: null, sessionValidated: true });
               return false;
             }
@@ -114,10 +129,10 @@ export const useAuthStore = create<AuthState>()(
         return pendingSessionCheck;
       },
 
-      register: async ({ nama, email, password }) => {
+      register: async ({ nama, alamat, email, password }) => {
         const res = await apiRequest<{ user: BackendUser; token: string }>("/auth/register", {
           method: "POST",
-          body: JSON.stringify({ nama: nama.trim(), email: email.trim().toLowerCase(), password }),
+          body: JSON.stringify({ nama: nama.trim(), alamat: alamat.trim(), email: email.trim().toLowerCase(), password }),
         });
         if (!res.ok || !res.data) {
           return { ok: false, message: res.message || "Pendaftaran gagal." };
@@ -129,6 +144,8 @@ export const useAuthStore = create<AuthState>()(
           currentUserId: mapped.id,
           sessionValidated: true,
         }));
+        useCartStore.getState().resetCartState();
+        void useCartStore.getState().syncCart(mapped.id);
         return { ok: true, message: res.message || "Pendaftaran berhasil." };
       },
 
@@ -147,6 +164,8 @@ export const useAuthStore = create<AuthState>()(
           currentUserId: mapped.id,
           sessionValidated: true,
         }));
+        useCartStore.getState().resetCartState();
+        void useCartStore.getState().syncCart(mapped.id);
         return { ok: true, message: res.message || "Login berhasil." };
       },
 
@@ -173,35 +192,51 @@ export const useAuthStore = create<AuthState>()(
           await apiRequest("/auth/logout", { method: "POST" });
         } finally {
           setAuthToken(null);
+          useCartStore.getState().resetCartState();
+          useOrderStore.getState().clearCheckout();
           set({ currentUserId: null, sessionValidated: false });
         }
       },
 
       requestPasswordReset: async (email) => {
-        const res = await apiRequest<{ otp?: string; expiresAt?: string }>("/auth/forgot-password", {
+        const normalizedEmail = email.trim().toLowerCase();
+        const res = await apiRequest<{ otp?: string; emailSent?: boolean }>("/auth/forgot-password", {
           method: "POST",
-          body: JSON.stringify({ email: email.trim().toLowerCase() }),
+          body: JSON.stringify({ email: normalizedEmail }),
         });
         if (!res.ok) {
-          return { ok: false, message: res.message || "Gagal mengirim OTP." };
+          return { ok: false, message: res.message || "Gagal meminta kode verifikasi." };
         }
-        return {
-          ok: true,
-          message: res.message || "Kode OTP berhasil dikirim.",
-          otp: res.data?.otp,
-          expiresAt: res.data?.expiresAt,
-        };
+        // Keep the development code in memory for this recovery flow only.
+        set({
+          passwordRecovery: {
+            email: normalizedEmail,
+            otp: res.data?.otp,
+            emailSent: res.data?.emailSent === true,
+            verified: false,
+          },
+        });
+        return { ok: true, message: res.message || "Permintaan kode diterima." };
       },
 
       verifyOtp: async (email, otp) => {
+        const normalizedEmail = email.trim().toLowerCase();
+        const recovery = get().passwordRecovery;
+        if (recovery?.email !== normalizedEmail) {
+          return { ok: false, message: "Minta kode verifikasi baru untuk melanjutkan." };
+        }
         const res = await apiRequest("/auth/verify-otp", {
           method: "POST",
-          body: JSON.stringify({ email: email.trim().toLowerCase(), otp: otp.trim() }),
+          body: JSON.stringify({ email: normalizedEmail, otp: otp.trim() }),
         });
         if (!res.ok) {
           return { ok: false, message: res.message || "Kode OTP tidak valid." };
         }
-        return { ok: true, message: res.message || "OTP terverifikasi." };
+        if (get().passwordRecovery !== recovery) {
+          return { ok: false, message: "Gunakan kode verifikasi dari permintaan terbaru." };
+        }
+        set({ passwordRecovery: { ...recovery, otp: undefined, verified: true } });
+        return { ok: true, message: res.message || "Kode terverifikasi." };
       },
 
       resetPassword: async (email, password) => {
@@ -212,7 +247,7 @@ export const useAuthStore = create<AuthState>()(
         if (!res.ok) {
           return { ok: false, message: res.message || "Gagal mereset password." };
         }
-        set({ forgotPasswordToken: null });
+        set({ passwordRecovery: null });
         return { ok: true, message: res.message || "Password berhasil diubah." };
       },
 
@@ -338,7 +373,6 @@ export const useAuthStore = create<AuthState>()(
       partialize: (state) => ({
         users: state.users,
         currentUserId: state.currentUserId,
-        forgotPasswordToken: state.forgotPasswordToken,
       }),
     }
   )
