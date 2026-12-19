@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -12,29 +13,43 @@ import { RecoveryHeading, RecoveryStartOver } from "../recovery-content";
 
 export default function VerifyOtpPage() {
   const { form, recovery, isResending, resendMessage, onSubmit, resendCode } = useVerifyOtpForm();
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldownSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownSeconds]);
 
   if (!recovery) return <RecoveryStartOver />;
 
-  const { email, emailSent, otp, verified } = recovery;
-  const canVerify = Boolean(otp || emailSent);
-  const title = verified ? "Kode terverifikasi" : otp ? "Kode verifikasi siap" : emailSent ? "Email sudah terkirim" : "Kode belum tersedia";
+  const { email, verified } = recovery;
+  const canVerify = true;
+  const title = verified ? "Kode terverifikasi" : "Email sudah terkirim";
+
+  const handleResend = async () => {
+    if (cooldownSeconds > 0 || isResending) return;
+    await resendCode();
+    setCooldownSeconds(300);
+  };
+
+  const formatCooldown = (totalSec: number) => {
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  };
 
   return (
     <div className="space-y-6">
       <RecoveryHeading title={title}>
         {verified && "Lanjutkan untuk membuat kata sandi baru."}
-        {!verified && otp && "Masukkan kode simulasi di bawah untuk melanjutkan."}
-        {!verified && !otp && emailSent && (
+        {!verified && canVerify && (
           <>Cek kotak masuk atau folder spam di <strong className="text-(--home-ink)">{email}</strong> untuk kode 6 digit.</>
         )}
         {!verified && !canVerify && "Pengiriman kode lewat email belum tersedia. Coba minta kode baru."}
       </RecoveryHeading>
-      {otp && !verified && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border border-(--home-line) bg-(--home-paper) px-4 py-3 text-sm">
-          <span className="text-(--home-muted)">Kode simulasi untuk <strong className="break-all text-(--home-ink)">{email}</strong></span>
-          <code className="font-mono text-lg font-semibold tracking-[0.15em]">{otp}</code>
-        </div>
-      )}
       {verified ? (
         <div className="text-center">
           <Link href="/reset-password" className={cn(buttonVariants(), authSubmitStyle)}>Buat kata sandi baru</Link>
@@ -65,11 +80,15 @@ export default function VerifyOtpPage() {
           <div className="flex flex-wrap justify-between gap-3 border-t border-(--home-line) pt-4 text-sm font-semibold text-(--home-accent)">
             <button
               type="button"
-              onClick={resendCode}
-              disabled={isResending || form.formState.isSubmitting}
-              className="hover:underline disabled:opacity-60"
+              onClick={handleResend}
+              disabled={isResending || form.formState.isSubmitting || cooldownSeconds > 0}
+              className="hover:underline disabled:opacity-60 disabled:no-underline"
             >
-              {isResending ? "Meminta kode..." : "Kirim ulang kode"}
+              {isResending
+                ? "Meminta kode..."
+                : cooldownSeconds > 0
+                  ? `Kirim ulang dalam ${formatCooldown(cooldownSeconds)}`
+                  : "Kirim ulang kode"}
             </button>
             <Link href="/forgot-password" className="hover:underline">Ganti email</Link>
           </div>
