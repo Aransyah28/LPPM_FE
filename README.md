@@ -11,6 +11,8 @@ Dokumentasi arsitektur, tech stack, fitur/menu, dan panduan perawatan frontend *
 | [docs/03-halaman-admin.md](docs/03-halaman-admin.md) | Arsitektur fitur & menu admin (`/admin/*`) dan intake pengajuan terbuka (`/submissions`), cache, SSE, & komponen tabel/form |
 | [docs/04-panduan-maintenance.md](docs/04-panduan-maintenance.md) | Setup `.env.local`, perintah verifikasi wajib (`tsc`, `lint`, `build`), checklist perubahan, dan changelog |
 
+> **Fitur rekomendasi:** beranda "Rekomendasi untukmu", daftar "Untukmu" di dialog pencarian, buku serupa + tombol **Simpan**/**Tidak tertarik** di detail buku, dan pencarian semantik di `/catalog` memakai endpoint rekomendasi backend (`/recommendations/*`, `/books/:id/similar`, `/books/search`). Sesi anonim disimpan di `localStorage` (`lppm.rec_session`). Panduan lengkap: [`RECOMMENDATIONS.md`](RECOMMENDATIONS.md).
+
 ## Tech Stack Ringkas
 
 - **Framework:** Next.js `16.2.4` (App Router, Turbopack), React `19.2.4`, TypeScript `5`

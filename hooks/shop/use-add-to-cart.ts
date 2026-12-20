@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { getAuthToken } from "@/lib/api";
+import { trackBookSignal } from "@/lib/shop/recommendations";
 import type { Book } from "@/lib/types";
 import { useAuthStore } from "@/stores/auth-store";
 import { useCartStore } from "@/stores/cart-store";
@@ -22,6 +23,7 @@ export function useAddToCart() {
 
     const result = await addItem(book);
     if (result.ok) {
+      trackBookSignal("cart", book.id);
       if (notifySuccess) toast.success(result.message);
       return true;
     }

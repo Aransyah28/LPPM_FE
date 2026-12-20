@@ -68,8 +68,8 @@ export default function EtalasePage() {
                 value={catalog.search.value}
                 onChange={catalog.search.onChange}
                 onKeyDown={catalog.search.onKeyDown}
-                aria-label="Cari judul, penulis, atau ISBN"
-                placeholder="Cari judul, penulis, atau ISBN"
+                aria-label="Cari judul, topik, penulis, atau ISBN"
+                placeholder="Cari judul, topik, penulis, atau ISBN"
                 className={cn(styles.control, "pl-9 pr-10")}
                 iconClassName="text-(--home-muted)"
               />
@@ -119,6 +119,13 @@ export default function EtalasePage() {
             </label>
           </div>
 
+          {catalog.isSemanticSearch && !catalog.searchLoading && !catalog.searchError && (
+            <p className="mb-5 text-sm leading-relaxed text-(--home-muted)" aria-live="polite">
+              Hasil paling relevan secara semantik untuk{" "}
+              <span className="font-semibold text-(--home-ink)">&ldquo;{catalog.appliedKeyword}&rdquo;</span>.
+            </p>
+          )}
+
           {!response ? (
             <StoreLoading label="Memuat katalog buku">
               <BookGridSkeleton count={6} className={styles.grid} publication />
@@ -126,6 +133,16 @@ export default function EtalasePage() {
           ) : !response.ok ? (
             <StoreState kind="error" title="Katalog gagal dimuat" description="Coba muat ulang untuk melihat koleksi buku LPPM Store.">
               <Button className={statePrimaryAction} onClick={catalog.retry}>
+                <RotateCw aria-hidden="true" /> Coba lagi
+              </Button>
+            </StoreState>
+          ) : catalog.isSemanticSearch && catalog.searchLoading ? (
+            <StoreLoading label="Mencari buku yang relevan">
+              <BookGridSkeleton count={6} className={styles.grid} publication />
+            </StoreLoading>
+          ) : catalog.isSemanticSearch && catalog.searchError ? (
+            <StoreState kind="error" title="Pencarian gagal dimuat" description="Coba muat ulang pencarian atau gunakan kata kunci lain.">
+              <Button className={statePrimaryAction} onClick={catalog.retrySearch}>
                 <RotateCw aria-hidden="true" /> Coba lagi
               </Button>
             </StoreState>

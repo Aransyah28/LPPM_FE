@@ -1,29 +1,49 @@
 "use client";
 
+import { useEffect } from "react";
 import { toast } from "sonner";
 
 import { useAddToCart } from "@/hooks/shop/use-add-to-cart";
+import { useBookFeedback } from "@/hooks/shop/use-session-feedback";
 import { useCatalogRequest } from "@/hooks/use-catalog-request";
+import type { ApiResponse } from "@/lib/api";
 import {
   buildBookDetailMetadata,
   fetchPublishedBook,
-  fetchPublishedBooks,
   getBookPreview,
-  getRecommendedBooks,
 } from "@/lib/shop/catalog";
 import { getBookDiscount } from "@/lib/shop/discounts";
+import { fetchSimilarBooks, trackBookSignal } from "@/lib/shop/recommendations";
+import type { RecommendedBook } from "@/lib/types";
+
+const SIMILAR_LIMIT = 6;
+
+function loadSimilarBooks(
+  bookId: string,
+  signal: AbortSignal,
+): Promise<ApiResponse<RecommendedBook[]>> {
+  if (!bookId) return Promise.resolve({ ok: true, data: [] });
+  return fetchSimilarBooks(bookId, SIMILAR_LIMIT, signal);
+}
 
 export function useProductDetail(identifier: string) {
   const { response, retry } = useCatalogRequest(identifier, fetchPublishedBook, {
     refreshOnFocus: true,
   });
+  const book = response?.data;
+  const bookId = book?.id;
   const { response: recommendationResponse, retry: retryRecommendations } = useCatalogRequest(
-    7,
-    fetchPublishedBooks,
+    bookId ?? "",
+    loadSimilarBooks,
   );
   const addToCart = useAddToCart();
+  const feedback = useBookFeedback(bookId);
 
-  const book = response?.data;
+  // Viewing a book is a recommendation signal for the rest of the session.
+  useEffect(() => {
+    if (bookId) trackBookSignal("view", bookId);
+  }, [bookId]);
+
   const discount = book ? getBookDiscount(book) : null;
   const preview = book ? getBookPreview(book) : null;
   const bookImages = book
@@ -31,9 +51,7 @@ export function useProductDetail(identifier: string) {
     : [];
   const hasSynopsis = Boolean(book?.deskripsi?.trim());
   const details = book ? buildBookDetailMetadata(book) : [];
-  const recommendedBooks = book
-    ? getRecommendedBooks(recommendationResponse?.data, book.id, 6)
-    : [];
+  const recommendedBooks = recommendationResponse?.data ?? [];
 
   async function onAddToCart() {
     if (!book) return;
@@ -68,6 +86,7 @@ export function useProductDetail(identifier: string) {
     hasSynopsis,
     details,
     recommendedBooks,
+    feedback,
     onAddToCart,
     onShare,
   };

@@ -11,6 +11,7 @@ import { useCatalogRequest } from "@/hooks/use-catalog-request";
 import { fetchBookCollections } from "@/lib/shop/catalog";
 import { cn } from "@/lib/utils";
 import { BookCollectionsLoading, BookCollectionsSection } from "./book-collections";
+import { ForYouSection } from "./for-you-section";
 import { HomeHero } from "./home-hero";
 import styles from "./home.module.css";
 
@@ -61,6 +62,8 @@ export default function DashboardPage() {
             ))}
           </div>
         </section>
+
+        <ForYouSection />
 
         <section className="mt-14 md:mt-20" aria-labelledby="koleksi-buku">
           <div className="mx-auto mb-7 max-w-xl text-center sm:mb-9">

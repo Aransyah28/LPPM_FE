@@ -1,7 +1,7 @@
 "use client";
 
 import { Tabs } from "@base-ui/react/tabs";
-import { ArrowRight, FileText, RotateCw, Share, ShoppingCart } from "lucide-react";
+import { ArrowRight, FileText, Heart, RotateCw, Share, ShoppingCart, ThumbsDown } from "lucide-react";
 import Link from "next/link";
 import { notFound, useParams } from "next/navigation";
 
@@ -40,6 +40,7 @@ function BookDetails({ identifier }: { identifier: string }) {
     hasSynopsis,
     details,
     recommendedBooks,
+    feedback,
     onAddToCart,
     onShare,
   } = useProductDetail(identifier);
@@ -110,6 +111,28 @@ function BookDetails({ identifier }: { identifier: string }) {
               <Button variant="ghost" size="lg" className={styles.secondaryAction} onClick={onShare}>
                 <Share /> Bagikan
               </Button>
+              <Button
+                variant="ghost"
+                size="lg"
+                className={cn(styles.secondaryAction, feedback.liked && styles.feedbackActive)}
+                onClick={feedback.toggleLike}
+                disabled={!feedback.sessionReady || feedback.pending !== null}
+                aria-pressed={feedback.liked}
+              >
+                <Heart className={cn(feedback.liked && "fill-current")} />
+                {feedback.liked ? "Tersimpan" : "Simpan"}
+              </Button>
+              <Button
+                variant="ghost"
+                size="lg"
+                className={cn(styles.secondaryAction, feedback.disliked && styles.feedbackActive)}
+                onClick={feedback.toggleDislike}
+                disabled={!feedback.sessionReady || feedback.pending !== null}
+                aria-pressed={feedback.disliked}
+              >
+                <ThumbsDown className={cn(feedback.disliked && "fill-current")} />
+                Tidak tertarik
+              </Button>
             </div>
           </div>
         </section>
@@ -145,9 +168,12 @@ function BookDetails({ identifier }: { identifier: string }) {
         )}
 
         <section aria-labelledby="rekomendasi-buku" className="mt-12 border-t border-(--home-line) pt-10 md:mt-16 md:pt-12">
-          <h2 id="rekomendasi-buku" className="mb-7 text-center text-2xl font-semibold tracking-tight sm:text-3xl">
+          <h2 id="rekomendasi-buku" className="mb-2 text-center text-2xl font-semibold tracking-tight sm:text-3xl">
             Rekomendasi <span className="text-(--home-accent)">Buku Lainnya</span>
           </h2>
+          <p className="mx-auto mb-7 max-w-xl text-center text-sm leading-relaxed text-(--home-muted) sm:mb-9">
+            Dipilih dari kemiripan topik, judul, dan sinopsis dengan buku ini.
+          </p>
           {!recommendationResponse ? (
             <StoreLoading label="Memuat rekomendasi buku">
               <BookGridSkeleton count={6} className={recommendationGrid} publication />
@@ -164,7 +190,14 @@ function BookDetails({ identifier }: { identifier: string }) {
             <StoreState kind="empty" title="Belum ada rekomendasi" description="Buku lain akan muncul di sini setelah tersedia di katalog." />
           ) : (
             <div className={recommendationGrid}>
-              {recommendedBooks.map((item) => <ProductCard key={item.id} book={item} className={styles.recommendation} />)}
+              {recommendedBooks.map((item) => (
+                <ProductCard
+                  key={item.id}
+                  book={item}
+                  reason={item.recommendation.reason}
+                  className={styles.recommendation}
+                />
+              ))}
             </div>
           )}
           <div className="mt-6 flex justify-center">

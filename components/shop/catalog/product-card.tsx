@@ -1,6 +1,6 @@
 "use client";
 
-import { ShoppingCart } from "lucide-react";
+import { ShoppingCart, Sparkles } from "lucide-react";
 import Link from "next/link";
 
 import { BookCover } from "@/components/shared/book-cover";
@@ -11,7 +11,15 @@ import { getBookDiscount } from "@/lib/shop/discounts";
 import type { Book } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export function ProductCard({ book, className }: { book: Book; className?: string }) {
+export function ProductCard({
+  book,
+  className,
+  reason,
+}: {
+  book: Book;
+  className?: string;
+  reason?: string;
+}) {
   const addToCart = useAddToCart();
   const href = `/catalog/${encodeURIComponent(book.slug || book.id)}`;
   const discount = getBookDiscount(book);
@@ -45,6 +53,15 @@ export function ProductCard({ book, className }: { book: Book; className?: strin
           {book.judul}
         </Link>
         <p className="mb-2 mt-1 text-sm text-muted-foreground">{formatAuthors(book.daftarPenulis, book.penulis)}</p>
+        {reason ? (
+          <p
+            data-slot="product-reason"
+            className="mb-3 flex items-start gap-1.5 text-[11px] font-medium leading-snug text-muted-foreground"
+          >
+            <Sparkles className="mt-px size-3 shrink-0 text-primary" aria-hidden="true" />
+            <span className="line-clamp-2">{reason}</span>
+          </p>
+        ) : null}
         <div className="mt-auto flex items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <p data-slot="product-price" className="text-sm font-bold text-foreground">{formatRupiah(book.harga)}</p>

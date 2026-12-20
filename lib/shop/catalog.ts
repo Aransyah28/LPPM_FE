@@ -1,6 +1,5 @@
 import { apiRequest, type ApiResponse } from "@/lib/api";
 import { formatAuthors, formatDimensionValue } from "@/lib/format";
-import { getBookDiscount } from "@/lib/shop/discounts";
 import type { Book, BookSearchMeta, BookSearchResult } from "@/lib/types";
 import { useCatalogStore } from "@/stores/catalog-store";
 
@@ -125,6 +124,16 @@ export function groupBookCategories(books: Book[] | undefined): Array<[string | 
   return [...grouped].sort(([a], [b]) => (a ?? "").localeCompare(b ?? "", "id"));
 }
 
+export function sortCatalogBooks<T extends Book>(books: T[], sortBy: CatalogSortOption): T[] {
+  return [...books].sort((a, b) => {
+    if (sortBy === "judul-asc") return a.judul.localeCompare(b.judul);
+    if (sortBy === "judul-desc") return b.judul.localeCompare(a.judul);
+    if (sortBy === "harga-asc") return a.harga - b.harga;
+    if (sortBy === "harga-desc") return b.harga - a.harga;
+    return 0;
+  });
+}
+
 export function filterAndSortCatalogBooks(
   books: Book[] | undefined,
   searchKeyword: string,
@@ -142,13 +151,7 @@ export function filterAndSortCatalogBooks(
     return matchCategory && matchKeyword;
   });
 
-  return result.sort((a, b) => {
-    if (sortBy === "judul-asc") return a.judul.localeCompare(b.judul);
-    if (sortBy === "judul-desc") return b.judul.localeCompare(a.judul);
-    if (sortBy === "harga-asc") return a.harga - b.harga;
-    if (sortBy === "harga-desc") return b.harga - a.harga;
-    return 0;
-  });
+  return sortCatalogBooks(result, sortBy);
 }
 
 export function buildCatalogPageTokens(current: number, total: number): CatalogPageToken[] {
@@ -174,18 +177,6 @@ export function buildCatalogPageTokens(current: number, total: number): CatalogP
 
   tokens.push(total);
   return tokens;
-}
-
-export function getRecommendedBooks(
-  books: Book[] | undefined,
-  currentBookId: string,
-  limit = 6,
-): Book[] {
-  const recommendations = books?.filter((item) => item.id !== currentBookId) ?? [];
-  const featuredDiscount = recommendations.find((item) => getBookDiscount(item));
-  return featuredDiscount
-    ? [featuredDiscount, ...recommendations.filter((item) => item.id !== featuredDiscount.id)].slice(0, limit)
-    : recommendations.slice(0, limit);
 }
 
 export function buildBookDetailMetadata(book: Book) {

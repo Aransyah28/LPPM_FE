@@ -300,6 +300,12 @@
   text-underline-offset: 0.25em;
 }
 
+.feedbackActive,
+.feedbackActive:hover {
+  color: var(--home-accent);
+  font-weight: 600;
+}
+
 .tabList {
   display: flex;
   flex-wrap: wrap;

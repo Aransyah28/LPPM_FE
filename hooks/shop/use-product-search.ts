@@ -4,12 +4,18 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useDebouncedCallback } from "use-debounce";
 
+import { useSessionRecommendations } from "@/hooks/shop/use-session-recommendations";
 import { searchPublishedBooks } from "@/lib/shop/catalog";
+import { trackSearchSignal } from "@/lib/shop/recommendations";
 import {
   filterSearchResultsByScope,
   type SearchMatchScope,
 } from "@/lib/shop/search";
 import type { BookSearchMeta, BookSearchResult } from "@/lib/types";
+
+// Only queries that stay unchanged this long are recorded, so intermediate
+// keystrokes from the live search never pollute the session profile.
+const SEARCH_SIGNAL_DELAY_MS = 1200;
 
 export function useProductSearchDialog(
   open: boolean,
@@ -18,6 +24,7 @@ export function useProductSearchDialog(
 ) {
   const router = useRouter();
   const abortRef = useRef<AbortController | null>(null);
+  const searchSignalTimer = useRef<number | null>(null);
 
   const [inputValue, setInputValue] = useState("");
   const [activeQuery, setActiveQuery] = useState("");
@@ -27,9 +34,20 @@ export function useProductSearchDialog(
   const [results, setResults] = useState<BookSearchResult[]>([]);
   const [searchMeta, setSearchMeta] = useState<BookSearchMeta | undefined>(undefined);
 
+  const hasQuery = activeQuery.length > 0 || inputValue.trim().length > 0;
+  const forYou = useSessionRecommendations({ limit: 6, enabled: open && !hasQuery });
+
+  const cancelSearchTracking = () => {
+    if (searchSignalTimer.current !== null) {
+      window.clearTimeout(searchSignalTimer.current);
+      searchSignalTimer.current = null;
+    }
+  };
+
   const executeSearch = async (raw: string) => {
     const trimmed = raw.trim();
     abortRef.current?.abort();
+    cancelSearchTracking();
 
     if (!trimmed) {
       setActiveQuery("");
@@ -60,6 +78,12 @@ export function useProductSearchDialog(
 
     setResults(res.data);
     setSearchMeta(res.searchMeta);
+
+    // Record the query once the user pauses on it.
+    searchSignalTimer.current = window.setTimeout(() => {
+      searchSignalTimer.current = null;
+      trackSearchSignal(trimmed);
+    }, SEARCH_SIGNAL_DELAY_MS);
   };
 
   const debouncedSearch = useDebouncedCallback((value: string) => {
@@ -73,12 +97,14 @@ export function useProductSearchDialog(
     }
     debouncedSearch.cancel();
     abortRef.current?.abort();
+    cancelSearchTracking();
   }, [open, debouncedSearch, inputRef]);
 
   useEffect(() => {
     return () => {
       debouncedSearch.cancel();
       abortRef.current?.abort();
+      if (searchSignalTimer.current !== null) window.clearTimeout(searchSignalTimer.current);
     };
   }, [debouncedSearch]);
 
@@ -134,7 +160,6 @@ export function useProductSearchDialog(
     router.push(trimmed ? `/catalog?q=${encodeURIComponent(trimmed)}` : "/catalog");
   };
 
-  const hasQuery = activeQuery.length > 0 || inputValue.trim().length > 0;
   const totalCount = searchMeta?.total ?? results.length;
 
   return {
@@ -151,6 +176,7 @@ export function useProductSearchDialog(
     filteredResults,
     hasQuery,
     totalCount,
+    forYou,
     handleInputChange,
     handleSuggestionClick,
     handleClear,

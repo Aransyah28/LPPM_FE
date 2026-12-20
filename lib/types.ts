@@ -109,6 +109,36 @@ export interface BookSearchMeta {
   relatedTerms: string[];
 }
 
+export type RecommendationEventType = "search" | "view" | "cart" | "like" | "dislike";
+
+export interface RecommendationMeta {
+  score: number;
+  reason: string;
+}
+
+export interface RecommendedBook extends Book {
+  recommendation: RecommendationMeta;
+}
+
+export interface SessionEvent {
+  id: string;
+  type: RecommendationEventType;
+  timestamp: number;
+  bookId: string | null;
+  query: string | null;
+}
+
+export interface RecommendationSession {
+  sessionId: string;
+  events: SessionEvent[];
+}
+
+export interface SessionRecommendationPayload {
+  sessionId: string | null;
+  events: number;
+  results: RecommendedBook[];
+}
+
 export interface CartItem {
   bookId: string;
   qty: number;

@@ -62,8 +62,10 @@ export function ProductSearchDialog({
             Cari Buku LPPM
           </DialogTitle>
           <DialogDescription className="text-xs text-(--home-muted) sm:text-sm">
-            Menelusuri relevansi berdasarkan <strong className="font-semibold text-(--home-ink)">judul</strong> dan{" "}
-            <strong className="font-semibold text-(--home-ink)">sinopsis</strong> setiap buku.
+            Menelusuri relevansi <strong className="font-semibold text-(--home-ink)">semantik lintas bahasa</strong>{" "}
+            dari <strong className="font-semibold text-(--home-ink)">judul</strong> dan{" "}
+            <strong className="font-semibold text-(--home-ink)">sinopsis</strong> setiap buku — cari dalam bahasa
+            Indonesia atau Inggris.
           </DialogDescription>
         </DialogHeader>
 
@@ -158,6 +160,69 @@ export function ProductSearchDialog({
         <div className={styles.resultsBody}>
           {!search.hasQuery ? (
             <div className="py-3">
+              {(search.forYou.isLoading || search.forYou.results.length > 0) && (
+                <div className="mb-6">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-(--home-muted)">
+                      <Sparkles className="size-3.5 text-(--home-accent)" aria-hidden="true" />
+                      Untukmu
+                    </p>
+                    <span className="text-[11px] text-(--home-muted)">
+                      {search.forYou.personalized ? "Sesuai aktivitasmu" : "Pilihan populer"}
+                    </span>
+                  </div>
+                  {search.forYou.isLoading && search.forYou.results.length === 0 ? (
+                    <div className="flex items-center justify-center gap-2.5 py-8 text-sm text-(--home-muted)">
+                      <Loader2 className="size-4 animate-spin text-(--home-accent)" aria-hidden="true" />
+                      Menyiapkan rekomendasi...
+                    </div>
+                  ) : (
+                    <ul className="mt-3 space-y-2" aria-label="Rekomendasi untukmu">
+                      {search.forYou.results.slice(0, 5).map((book) => {
+                        const href = `/catalog/${encodeURIComponent(book.slug || book.id)}`;
+                        return (
+                          <li key={book.id}>
+                            <Link href={href} onClick={() => onOpenChange(false)} className={styles.resultItem}>
+                              <div className={styles.resultThumb}>
+                                <BookCover
+                                  src={book.coverUrl || book.gambarProduk?.[0] || ""}
+                                  alt={book.judul}
+                                  fill
+                                  sizes="80px"
+                                  className="object-cover"
+                                />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  {book.kategori ? (
+                                    <span className="text-[11px] font-medium text-(--home-muted)">
+                                      {book.kategori}
+                                    </span>
+                                  ) : (
+                                    <span />
+                                  )}
+                                  <span className="text-xs font-semibold tabular-nums text-(--home-ink)">
+                                    {formatRupiah(book.harga)}
+                                  </span>
+                                </div>
+                                <h3 className="mt-1 text-sm font-semibold leading-snug text-(--home-ink) sm:text-base">
+                                  {book.judul}
+                                </h3>
+                                <p className="mt-0.5 text-xs text-(--home-muted)">
+                                  {formatAuthors(book.daftarPenulis, book.penulis)}
+                                </p>
+                                <p className="mt-1.5 line-clamp-1 text-[11px] font-medium text-(--home-accent)">
+                                  {book.recommendation.reason}
+                                </p>
+                              </div>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              )}
               <p className="text-xs font-semibold uppercase tracking-wider text-(--home-muted)">
                 Contoh Topik Pencarian
               </p>
@@ -174,15 +239,14 @@ export function ProductSearchDialog({
                 ))}
               </div>
               <p className="mt-4 text-xs leading-relaxed text-(--home-muted)">
-                Hasil diurutkan otomatis berdasarkan kemiripan dan kemunculan kata kunci pada{" "}
-                <span className="font-medium text-(--home-ink)">judul</span> serta{" "}
-                <span className="font-medium text-(--home-ink)">sinopsis</span> buku.
+                Hasil diurutkan berdasarkan kemiripan makna judul dan sinopsis, digabung dengan kemunculan kata
+                kunci. Coba juga pertanyaan dalam bahasa Inggris untuk buku berbahasa Indonesia.
               </p>
             </div>
           ) : search.isLoading ? (
             <div className="flex items-center justify-center gap-2.5 py-12 text-sm text-(--home-muted)">
               <Loader2 className="size-4 animate-spin text-(--home-accent)" aria-hidden="true" />
-              Mencari kecocokan pada judul &amp; sinopsis...
+              Mencari kecocokan makna pada judul &amp; sinopsis...
             </div>
           ) : search.errorMessage ? (
             <div className="py-10 text-center">
@@ -207,7 +271,7 @@ export function ProductSearchDialog({
               <p className="mt-1 text-xs text-(--home-muted)">
                 {search.results.length > 0
                   ? "Pilih tab Semua untuk melihat seluruh kecocokan."
-                  : "Coba gunakan kata kunci topik umum yang mungkin ada di sinopsis atau judul buku."}
+                  : "Coba gunakan kata kunci topik umum, atau tulis topiknya dalam bahasa Inggris."}
               </p>
             </div>
           ) : (
