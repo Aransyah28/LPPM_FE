@@ -2,7 +2,7 @@
 
 Dokumen ini menjelaskan fitur **semantic search lintas bahasa**, **buku serupa**, dan **rekomendasi sesi** yang terpasang di LPPM Store (frontend di repo ini, backend Express di repo `ecommerce-backend`, dan sidecar di `ecommerce-backend/recommendation-service/`), cara menjalankan ketiga layanan, kontrak endpoint publik, mekanisme fallback, serta cara menonaktifkan/mengembalikan fitur.
 
-Untuk konsep umum dan panduan memindahkan fitur ke marketplace lain, lihat prototipe di `D:\College Stuff\Project` (`README.md` + `INTEGRATION.md`).
+Seluruh kode dan dokumentasi fitur ini mandiri di dalam repo frontend ini dan repo backend (`ecommerce-backend`, termasuk `recommendation-service/`); tidak ada berkas di luar kedua repo yang dibutuhkan untuk menjalankannya.
 
 ---
 
@@ -55,7 +55,7 @@ Express 5 + TypeScript (repo ecommerce-backend, port 8001)
 | `app/catalog.py` | `Book.from_lppm`, `document_text()`, indeks lexical, matriks vektor |
 | `app/recommend.py` | hybrid search, similar, popular, session recommender, MMR, alasan |
 | `app/sessions.py` | `SessionStore` (TTL, dedupe, batas event, persistensi JSON) |
-| `setup.ps1`, `run.ps1`, `requirements.txt`, `.env.example`, `.gitignore`, `README.md` | Setup, menjalankan, dokumentasi |
+| `setup.ps1`, `run.ps1`, `download_model.py`, `requirements.txt`, `.env.example`, `.gitignore`, `README.md` | Setup `.venv` + dependensi + unduh model ke `models/`, menjalankan sidecar, dokumentasi |
 
 **Backend — repo `ecommerce-backend`**:
 
@@ -110,11 +110,12 @@ Urutan yang disarankan: **sidecar → backend → frontend**. Di Windows gunakan
 ```powershell
 # jalankan dari root repo ecommerce-backend
 cd recommendation-service
-.\setup.ps1          # sekali: buat .venv + pip install -r requirements.txt
+.\setup.ps1          # sekali: buat .venv, pip install, unduh model ke .\models
 .\run.ps1            # uvicorn di http://127.0.0.1:8100
 ```
 
-- Start pertama mengunduh model (±118 MB) ke `models/` (butuh internet sekali). Bila sudah punya salinan (mis. `D:\College Stuff\Project\models`), set `MODEL_DIR` di `.env` ke folder itu.
+- `setup.ps1` membuat `.venv`, memasang dependensi, lalu mengunduh model (±118 MB) ke `recommendation-service/models/` dan memverifikasi model bisa dimuat (butuh internet sekali). Jika sudah punya salinan `model_quint8_avx2.onnx` + `tokenizer.json`, letakkan di `recommendation-service/models/` sebelum menjalankan `setup.ps1` agar tidak mengunduh ulang. Folder `models/`, `.venv/`, dan `cache/` ada di dalam `recommendation-service/` dan sudah masuk `.gitignore` (tidak di-commit).
+- Bila PowerShell memblokir skrip: `powershell -ExecutionPolicy Bypass -File .\setup.ps1` lalu `powershell -ExecutionPolicy Bypass -File .\run.ps1`.
 - Verifikasi: `Invoke-RestMethod http://127.0.0.1:8100/status` → harus `ready: true`, `backend: "onnx-local"`, `degraded: false`. Jika `degraded: true` / `hash-fallback`, model gagal dimuat (lihat README sidecar bagian Troubleshooting).
 - Detail variabel `.env`, endpoint internal, dan cache: `ecommerce-backend/recommendation-service/README.md`.
 
@@ -400,6 +401,7 @@ Jalankan berurutan setelah instalasi atau perubahan:
 | Rekomendasi kosong padahal ada buku | Semua buku mungkin sudah disentuh di sesi tsb.; beranda otomatis fallback ke populer. Hapus sesi dengan `DELETE /api/v1/recommendations/session/<sid>`. |
 | `degraded: true` di `/status` | Model ONNX gagal dimuat. Hapus `models/` dan start ulang (butuh internet), atau salin model valid ke `MODEL_DIR`. Set `ALLOW_FALLBACK=0` di produksi agar gagal keras. |
 | Port 8100 terpakai | `Get-NetTCPConnection -LocalPort 8100 -State Listen \| Stop-Process -Force`, atau ubah port di `run.ps1` dan `RECOMMENDATION_SERVICE_URL`. |
+| `.\setup.ps1` / `.\run.ps1` diblokir (`running scripts is disabled`) | PowerShell Execution Policy. Jalankan `powershell -ExecutionPolicy Bypass -File .\setup.ps1` lalu `powershell -ExecutionPolicy Bypass -File .\run.ps1`, atau `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. |
 
 ---
 
@@ -411,4 +413,3 @@ Jalankan berurutan setelah instalasi atau perubahan:
 - `ecommerce-backend/docs/04-panduan-maintenance.md` — env backend, verifikasi, changelog.
 - [`docs/02-halaman-publik.md`](docs/02-halaman-publik.md) — perilaku halaman publik & sesi rekomendasi.
 - [`docs/04-panduan-maintenance.md`](docs/04-panduan-maintenance.md) — verifikasi frontend & changelog.
-- `D:\College Stuff\Project\INTEGRATION.md` — panduan konseptual untuk marketplace lain (prototipe).
